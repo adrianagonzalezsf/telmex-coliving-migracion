@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>API Catálogo de Productos — Telmex TAC · MuleSoft</title>
+<style>
+  :root {
+    --sf-blue: #0176d3; --sf-dark: #032d60; --sf-mid: #1b5297;
+    --sf-light: #e8f4fd; --sf-green: #2e844a; --sf-green-bg: #f3fbf0;
+    --sf-orange: #dd5a00; --sf-orange-bg: #fef4e6;
+    --sf-red: #ba0517; --sf-red-bg: #fef1ee;
+    --sf-gray: #3e3e3c; --sf-gray-light: #f3f3f3;
+    --sf-border: #dddbda; --sf-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    --radius: 6px; --mono: 'Cascadia Code','Fira Code','Consolas',monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Salesforce Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif; color: var(--sf-gray); background: #f8f8f8; line-height: 1.6; }
+  header { background: var(--sf-dark); color: #fff; padding: 0 2rem; display: flex; align-items: center; gap: 1rem; height: 56px; position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 6px rgba(0,0,0,.3); }
+  header .logo { font-size: 1.1rem; font-weight: 700; }
+  header .logo span { color: #4bc7e8; }
+  header .badge { margin-left: auto; background: var(--sf-blue); padding: 3px 10px; border-radius: 20px; font-size: .75rem; font-weight: 600; }
+  .layout { display: flex; min-height: calc(100vh - 56px); }
+  nav { width: 240px; min-width: 240px; background: #fff; border-right: 1px solid var(--sf-border); padding: 1.5rem 0; position: sticky; top: 56px; height: calc(100vh - 56px); overflow-y: auto; }
+  nav .nav-section { padding: .4rem 1.2rem .2rem; font-size: .68rem; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: #9e9e9e; margin-top: .8rem; }
+  nav a { display: block; padding: .45rem 1.4rem; font-size: .85rem; color: var(--sf-gray); text-decoration: none; border-left: 3px solid transparent; transition: all .15s; }
+  nav a:hover { background: var(--sf-light); color: var(--sf-blue); }
+  nav a.active { border-left-color: var(--sf-blue); color: var(--sf-blue); font-weight: 600; background: var(--sf-light); }
+  main { flex: 1; padding: 2rem 2.5rem; max-width: 1000px; }
+  section { margin-bottom: 3rem; }
+  h1 { font-size: 1.75rem; color: var(--sf-dark); margin-bottom: .3rem; }
+  h2 { font-size: 1.25rem; color: var(--sf-dark); margin: 2rem 0 .8rem; padding-bottom: .4rem; border-bottom: 2px solid var(--sf-light); }
+  h3 { font-size: 1rem; color: var(--sf-mid); margin: 1.5rem 0 .5rem; }
+  h4 { font-size: .9rem; font-weight: 600; color: var(--sf-gray); margin: 1rem 0 .4rem; }
+  .subtitle { color: #706e6b; font-size: .95rem; margin-bottom: 1.5rem; }
+  .method { font-weight: 700; font-size: .8rem; padding: 3px 10px; border-radius: 4px; font-family: var(--mono); }
+  .GET  { background: #d4edda; color: #155724; }
+  .POST { background: #fff3cd; color: #856404; }
+  pre { background: #1e1e2e; color: #cdd6f4; border-radius: var(--radius); padding: 1rem 1.2rem; font-size: .82rem; font-family: var(--mono); line-height: 1.7; overflow-x: auto; position: relative; margin: .6rem 0; }
+  .copy-btn { position: absolute; top: .5rem; right: .6rem; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.2); color: #cdd6f4; padding: 3px 10px; border-radius: 4px; font-size: .72rem; cursor: pointer; transition: background .15s; }
+  .copy-btn:hover { background: rgba(255,255,255,.2); }
+  .copy-btn.copied { background: var(--sf-green); color: #fff; border-color: var(--sf-green); }
+  .k  { color: #89b4fa; } .s  { color: #a6e3a1; } .n  { color: #f38ba8; }
+  .b  { color: #fab387; } .c  { color: #585b70; font-style: italic; }
+  .p  { color: #cba6f7; } .sq { color: #94e2d5; } .sf { color: #f9e2af; }
+  .so { color: #cba6f7; } .url{ color: #89dceb; }
+  .badge-new { background: var(--sf-green); color: #fff; font-size: .7rem; padding: 1px 6px; border-radius: 10px; font-weight: 700; margin-left: .4rem; vertical-align: middle; }
+  .badge-key { background: #f59e0b; color: #fff; font-size: .7rem; padding: 1px 6px; border-radius: 10px; font-weight: 700; margin-left: .4rem; vertical-align: middle; }
+  .callout { border-radius: var(--radius); padding: .8rem 1rem; margin: .8rem 0; font-size: .85rem; display: flex; gap: .6rem; align-items: flex-start; }
+  .callout-icon { flex-shrink: 0; }
+  .callout.info    { background: var(--sf-light); border-left: 3px solid var(--sf-blue); }
+  .callout.warn    { background: var(--sf-orange-bg); border-left: 3px solid var(--sf-orange); }
+  .callout.success { background: var(--sf-green-bg); border-left: 3px solid var(--sf-green); }
+  .callout.error   { background: var(--sf-red-bg); border-left: 3px solid var(--sf-red); }
+  table { width: 100%; border-collapse: collapse; font-size: .85rem; background: #fff; border-radius: var(--radius); overflow: hidden; border: 1px solid var(--sf-border); box-shadow: var(--sf-shadow); margin: .8rem 0; }
+  th { background: var(--sf-gray-light); text-align: left; padding: .6rem .9rem; font-size: .78rem; font-weight: 700; letter-spacing: .4px; text-transform: uppercase; color: #706e6b; border-bottom: 1px solid var(--sf-border); }
+  td { padding: .55rem .9rem; border-bottom: 1px solid #f0f0f0; vertical-align: top; }
+  tr:last-child td { border-bottom: none; }
+  code { font-family: var(--mono); font-size: .82rem; background: #f0f0f0; padding: 1px 5px; border-radius: 3px; color: var(--sf-dark); }
+  .status-pill { display: inline-block; font-family: var(--mono); font-weight: 700; font-size: .82rem; padding: 2px 10px; border-radius: 12px; margin-right: .4rem; }
+  .s200 { background: #d4edda; color: #155724; }
+  .s400 { background: #fff3cd; color: #856404; }
+  .s401 { background: #fde8e8; color: var(--sf-red); }
+  .s503 { background: #f8d7da; color: #721c24; }
+  .badge-req { background: #fde8e8; color: var(--sf-red); font-size: .72rem; padding: 1px 7px; border-radius: 10px; font-weight: 600; }
+  .badge-opt { background: #e8f4fd; color: var(--sf-blue); font-size: .72rem; padding: 1px 7px; border-radius: 10px; font-weight: 600; }
+  .flow { background: #fff; border: 1px solid var(--sf-border); border-radius: var(--radius); padding: 1.2rem 1.4rem; margin: .8rem 0; }
+  .flow-label { font-size: .72rem; font-weight: 700; letter-spacing: .8px; text-transform: uppercase; color: #9e9e9e; margin-bottom: .4rem; }
+  .flow-parallel { display: flex; gap: .5rem; flex-wrap: wrap; margin: .4rem 0; }
+  .flow-step { background: var(--sf-light); border: 1px solid #9ecaed; border-radius: var(--radius); padding: .4rem .8rem; font-size: .82rem; font-family: var(--mono); color: var(--sf-mid); }
+  .flow-arrow { text-align: center; color: #9e9e9e; font-size: 1rem; margin: .25rem 0; }
+  .tabs { display: flex; gap: 0; border-bottom: 2px solid var(--sf-border); margin-bottom: 1rem; }
+  .tab { padding: .5rem 1.1rem; font-size: .85rem; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -2px; color: #706e6b; font-weight: 500; transition: all .15s; }
+  .tab:hover { color: var(--sf-blue); }
+  .tab.active { color: var(--sf-blue); border-bottom-color: var(--sf-blue); font-weight: 600; }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+  .obj-grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(220px,1fr)); gap: .7rem; margin: .8rem 0; }
+  .obj-card { background: #fff; border: 1px solid var(--sf-border); border-radius: var(--radius); padding: .7rem .9rem; font-size: .82rem; }
+  .obj-name { font-family: var(--mono); color: var(--sf-mid); font-weight: 600; font-size: .78rem; word-break: break-all; }
+  .obj-count { font-size: .75rem; color: #9e9e9e; margin-top: .2rem; }
+  .obj-desc  { font-size: .78rem; color: #706e6b; margin-top: .3rem; }
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-thumb { background: #c0c0c0; border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Telmex TAC · <span>Catálogo API</span></div>
+  <span style="font-size:.8rem;color:#aaa;">MuleSoft Anypoint · Salesforce Communications Cloud · Vlocity EPC</span>
+  <div class="badge">v2.0 · SIT</div>
+</header>
+
+<div class="layout">
+<nav id="sidebar">
+  <div class="nav-section">General</div>
+  <a href="#overview" class="active">Visión general</a>
+  <a href="#model">Modelo de datos</a>
+  <a href="#auth">Autenticación</a>
+  <div class="nav-section">Endpoints</div>
+  <a href="#ep1">GET /catalog/products</a>
+  <a href="#ep2">POST /catalog/products/search</a>
+  <a href="#ep3">GET /catalog/billing-codes <span class="badge-new">nuevo</span></a>
+  <div class="nav-section">Consultas SOQL</div>
+  <a href="#queries-catalog">Escenario 1 — Catálogo completo</a>
+  <a href="#queries-search">Escenario 2 — Por código facturación</a>
+  <a href="#queries-billing">Escenario 3 — Códigos de producto</a>
+  <div class="nav-section">Referencia</div>
+  <a href="#errors">Errores</a>
+  <a href="#limits">Límites y paginación</a>
+</nav>
+
+<main>
+
+<!-- ── OVERVIEW ── -->
+<section id="overview">
+  <h1>API Catálogo de Productos</h1>
+  <p class="subtitle">Especificación de implementación MuleSoft — Salesforce Communications Cloud (Vlocity EPC) · org <code>telmexSit</code>. Versión 2.0 — consultas corregidas.</p>
+
+  <div class="callout success">
+    <span class="callout-icon">✅</span>
+    <div><strong>Fuentes de datos verificadas en v2.0.</strong> Los atributos y códigos de facturación provienen de <code>vlocity_cmt__AttributeAssignment__c.vlocity_cmt__Value__c</code> — la fuente autoritativa del EPC. <code>CachedPriceBookEntryAttributeValue__c</code> fue descartado: es una tabla desnormalizada por PricebookEntry, no por producto, y produce mappings incorrectos.</div>
+  </div>
+
+  <h2>Base URL</h2>
+  <pre><span class="c"># Sandbox SIT</span>
+https://telmex-api-sit.anypoint.mulesoft.com/api/v1</pre>
+
+  <h2>Endpoints</h2>
+  <table>
+    <tr><th>Método</th><th>Path</th><th>Descripción</th></tr>
+    <tr><td><span class="method GET">GET</span></td><td><code>/catalog/products</code></td><td>Catálogo completo jerarquizado con atributos y promociones</td></tr>
+    <tr><td><span class="method POST">POST</span></td><td><code>/catalog/products/search</code></td><td>Búsqueda por uno o varios códigos de facturación</td></tr>
+    <tr><td><span class="method GET">GET</span></td><td><code>/catalog/billing-codes</code></td><td>Todos los productos con su Id SF y código de facturación <span class="badge-new">nuevo</span></td></tr>
+  </table>
+</section>
+
+<!-- ── MODEL ── -->
+<section id="model">
+  <h2>Modelo de datos — objetos Vlocity EPC</h2>
+
+  <div class="callout info">
+    <span class="callout-icon">ℹ️</span>
+    <div><strong>Cambio clave v2.0:</strong> los atributos de producto se leen de <code>vlocity_cmt__AttributeAssignment__c.vlocity_cmt__Value__c</code>. El ID del atributo se resuelve con <code>vlocity_cmt__Attribute__c</code>. La tabla de caché <code>CachedPriceBookEntryAttributeValue__c</code> ya no se usa.</div>
+  </div>
+
+  <div class="obj-grid">
+    <div class="obj-card">
+      <div class="obj-name">Product2</div>
+      <div class="obj-count">155 registros</div>
+      <div class="obj-desc">Productos y ofertas del catálogo</div>
+    </div>
+    <div class="obj-card">
+      <div class="obj-name">vlocity_cmt__ProductChildItem__c</div>
+      <div class="obj-count">786 registros</div>
+      <div class="obj-desc">Relaciones padre-hijo — jerarquía</div>
+    </div>
+    <div class="obj-card" style="border-color:#2e844a;">
+      <div class="obj-name">vlocity_cmt__AttributeAssignment__c</div>
+      <div class="obj-count">333 registros con valor</div>
+      <div class="obj-desc"><strong>Fuente autoritativa</strong> de atributos y códigos de facturación por producto</div>
+    </div>
+    <div class="obj-card">
+      <div class="obj-name">vlocity_cmt__Attribute__c</div>
+      <div class="obj-count">88 registros</div>
+      <div class="obj-desc">Catálogo de definiciones de atributos — resuelve Id → código</div>
+    </div>
+    <div class="obj-card">
+      <div class="obj-name">vlocity_cmt__AttributeCategory__c</div>
+      <div class="obj-count">7 registros</div>
+      <div class="obj-desc">Categorías de atributos</div>
+    </div>
+    <div class="obj-card">
+      <div class="obj-name">vlocity_cmt__Catalog__c</div>
+      <div class="obj-count">4 registros</div>
+      <div class="obj-desc">Catálogos raíz</div>
+    </div>
+    <div class="obj-card">
+      <div class="obj-name">vlocity_cmt__PriceList__c</div>
+      <div class="obj-count">6 registros</div>
+      <div class="obj-desc">Listas de precio por segmento</div>
+    </div>
+    <div class="obj-card">
+      <div class="obj-name">vlocity_cmt__Promotion__c</div>
+      <div class="obj-count">22 registros</div>
+      <div class="obj-desc">Promociones del catálogo</div>
+    </div>
+    <div class="obj-card" style="border-color:#ba0517;opacity:.6;">
+      <div class="obj-name">vlocity_cmt__CachedPriceBookEntryAttributeValue__c</div>
+      <div class="obj-count" style="color:#ba0517;">❌ DESCARTADO</div>
+      <div class="obj-desc">Caché desnormalizado por PBE — no mapea 1-a-1 con productos</div>
+    </div>
+  </div>
+</section>
+
+<!-- ── AUTH ── -->
+<section id="auth">
+  <h2>Autenticación</h2>
+  <pre><button class="copy-btn" onclick="copyCode(this)">Copiar</button><span class="k">Authorization</span>: Bearer &lt;JWT_TOKEN&gt;
+<span class="k">X-Correlation-ID</span>: &lt;UUID v4&gt;
+<span class="k">Content-Type</span>: application/json   <span class="c"># solo POST</span></pre>
+  <div class="callout info">
+    <span class="callout-icon">🔐</span>
+    <div>JWT Bearer via <strong>External Client App + certificate</strong> (ADR-003). El Salesforce Connector de MuleSoft autentica con Integration User (<code>adriana.gonzalez@telmex.sit</code>) mediante <code>vlocity_cmt__AttributeAssignment__c</code> read access.</div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════
+     EP1 — Catálogo completo
+══════════════════════════════════════ -->
+<section id="ep1">
+  <h2>GET /catalog/products</h2>
+  <p class="subtitle">Catálogo completo jerarquizado con atributos (excluyendo PS y CFS) y promociones.</p>
+
+  <h3>Request</h3>
+  <pre><button class="copy-btn" onclick="copyCode(this)">Copiar</button><span class="k">GET</span> /api/v1/catalog/products HTTP/1.1
+Host: telmex-api-sit.anypoint.mulesoft.com
+Authorization: Bearer eyJhbGci...
+Accept: application/json
+X-Correlation-ID: a3f7c2d1-8e4b-4a9f-b1c5-2d3e4f5a6b7c</pre>
+
+  <h3>Response <span class="status-pill s200">200 OK</span></h3>
+<pre><button class="copy-btn" onclick="copyCode(this)">Copiar</button>{
+  <span class="p">"correlationId"</span>: <span class="s">"a3f7c2d1-8e4b-4a9f-b1c5-2d3e4f5a6b7c"</span>,
+  <span class="p">"extractedAt"</span>: <span class="s">"2026-10-21T12:00:05Z"</span>,
+  <span class="p">"source"</span>: { <span class="p">"org"</span>: <span class="s">"telmexSit"</span>, <span class="p">"instanceUrl"</span>: <span class="s">"https://telmex--sit.sandbox.my.salesforce.com"</span> },
+  <span class="p">"summary"</span>: {
+    <span class="p">"totalProducts"</span>: <span class="n">124</span>,
+    <span class="p">"totalWithBillingCode"</span>: <span class="n">49</span>,
+    <span class="p">"totalHierarchyRelations"</span>: <span class="n">786</span>,
+    <span class="p">"totalAttributeValues"</span>: <span class="n">333</span>
+  },
+  <span class="p">"products"</span>: [
+    {
+      <span class="p">"id"</span>: <span class="s">"01tHp00000CwX9lIAF"</span>,
+      <span class="p">"name"</span>: <span class="s">"Infinitum 649"</span>,
+      <span class="p">"productCode"</span>: <span class="s">"OFF_TMX_INFINITUM_649"</span>,
+      <span class="p">"isActive"</span>: <span class="b">true</span>,
+      <span class="p">"isRootOffer"</span>: <span class="b">true</span>,
+      <span class="p">"billingCode"</span>: <span class="s">"PFRA8"</span>,
+      <span class="p">"attributes"</span>: [
+        { <span class="p">"code"</span>: <span class="s">"ATT_Velocidad_Bajada"</span>,  <span class="p">"value"</span>: <span class="s">"800"</span> },
+        { <span class="p">"code"</span>: <span class="s">"ATT_Velocidad_Subida"</span>,  <span class="p">"value"</span>: <span class="s">"350"</span> },
+        { <span class="p">"code"</span>: <span class="s">"ATT_Medida_Velocidad"</span>,  <span class="p">"value"</span>: <span class="s">"Megabytes (MB)"</span> }
+      ],
+      <span class="p">"children"</span>: [
+        {
+          <span class="p">"id"</span>: <span class="s">"01tHp00000CwX91IAF"</span>,
+          <span class="p">"name"</span>: <span class="s">"Internet"</span>,
+          <span class="p">"productCode"</span>: <span class="s">"OFF_TMX_INTERNET"</span>,
+          <span class="p">"billingCode"</span>: <span class="b">null</span>,
+          <span class="p">"attributes"</span>: [
+            { <span class="p">"code"</span>: <span class="s">"ATT_TMX_SERVICIO_TELEFONIA"</span>, <span class="p">"value"</span>: <span class="s">"VOIP"</span> }
+          ],
+          <span class="p">"children"</span>: [
+            {
+              <span class="p">"id"</span>: <span class="s">"01tHp00000CwX96IAF"</span>,
+              <span class="p">"name"</span>: <span class="s">"F1TV"</span>,
+              <span class="p">"productCode"</span>: <span class="s">"OFF_TMX_F1TV"</span>,
+              <span class="p">"billingCode"</span>: <span class="s">"F1001"</span>,
+              <span class="p">"attributes"</span>: [
+                { <span class="p">"code"</span>: <span class="s">"ATT_Nombre_Producto"</span>, <span class="p">"value"</span>: <span class="s">"F1 TV"</span> },
+                { <span class="p">"code"</span>: <span class="s">"ATT_URL_LANDING"</span>,     <span class="p">"value"</span>: <span class="s">"https://telmex.com/web/contrata/vincula-tu-cuenta"</span> }
+              ],
+              <span class="p">"children"</span>: []
+            },
+            {
+              <span class="p">"id"</span>: <span class="s">"01tHp00000CwXCAIA3"</span>,
+              <span class="p">"name"</span>: <span class="s">"Netflix 2HD"</span>,
+              <span class="p">"productCode"</span>: <span class="s">"OFF_NETFLIX_2HD"</span>,
+              <span class="p">"billingCode"</span>: <span class="s">"NFX02"</span>,
+              <span class="p">"attributes"</span>: [
+                { <span class="p">"code"</span>: <span class="s">"ATT_Nombre_Producto"</span>, <span class="p">"value"</span>: <span class="s">"Netflix 2HD"</span> },
+                { <span class="p">"code"</span>: <span class="s">"ATT_URL_LANDING"</span>,     <span class="p">"value"</span>: <span class="s">"https://telmex.com/web/contrata/vincula-tu-cuenta"</span> }
+              ],
+              <span class="p">"children"</span>: []
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}</pre>
+</section>
+
+<!-- ══════════════════════════════════════
+     EP2 — Búsqueda por billing code
+══════════════════════════════════════ -->
+<section id="ep2">
+  <h2>POST /catalog/products/search</h2>
+  <p class="subtitle">Busca productos por uno o varios códigos de facturación. Devuelve el producto con su jerarquía ascendente y/o sus atributos según los flags del request.</p>
+
+  <h4>Request</h4>
+  <pre><button class="copy-btn" onclick="copyCode(this)">Copiar</button><span class="k">POST</span> /api/v1/catalog/products/search HTTP/1.1
+Authorization: Bearer eyJhbGci...
+Content-Type: application/json
+X-Correlation-ID: b4e8d3c2-1f5a-4b6e-9c7d-3e2f1a0b8c9d
+
+{
+  <span class="p">"billingCodes"</span>: [<span class="s">"NFX02"</span>, <span class="s">"F1001"</span>, <span class="s">"RTACL"</span>],
+  <span class="p">"includeHierarchy"</span>: <span class="b">true</span>,
+  <span class="p">"includeAttributes"</span>: <span class="b">true</span>
+}</pre>
+
+  <h4>Flags del request</h4>
+  <div class="callout" style="background:var(--sf-light);border-left:4px solid var(--sf-blue);margin:.8rem 0;">
+    <div>
+      <p style="margin-bottom:.6rem;font-size:.85rem;"><strong>includeHierarchy</strong> <code>boolean</code> — default <code>false</code></p>
+      <ul style="font-size:.83rem;padding-left:1.2rem;line-height:1.8;">
+        <li><code>true</code>: la respuesta incluye el objeto <code>hierarchy</code> con <code>depth</code>, <code>rootOfferId</code>, <code>rootOfferName</code> y <code>path[]</code> desde la oferta raíz hasta el producto.</li>
+        <li><code>false</code> o ausente: el campo <code>hierarchy</code> <strong>no se incluye</strong> en el producto. MuleSoft omite QS4 (jerarquía ascendente) para reducir queries a Salesforce.</li>
+      </ul>
+      <p style="margin:0.8rem 0 .6rem;font-size:.85rem;"><strong>includeAttributes</strong> <code>boolean</code> — default <code>false</code></p>
+      <ul style="font-size:.83rem;padding-left:1.2rem;line-height:1.8;">
+        <li><code>true</code>: la respuesta incluye el array <code>attributes[]</code> con todos los atributos del producto (fuente: <code>vlocity_cmt__AttributeAssignment__c</code>).</li>
+        <li><code>false</code> o ausente: el campo <code>attributes</code> <strong>no se incluye</strong>. MuleSoft omite QS3 (valores de atributos) para reducir queries.</li>
+      </ul>
+      <p style="font-size:.82rem;color:#706e6b;margin-top:.6rem;">Ambos flags son independientes. Enviar <code>false</code> o no incluir el campo produce el mismo resultado.</p>
+    </div>
+  </div>
+
+  <h4>Ejemplos de combinaciones</h4>
+  <table style="width:100%;font-size:.82rem;border-collapse:collapse;margin:.6rem 0;">
+    <thead><tr style="background:var(--sf-light);">
+      <th style="padding:6px 10px;text-align:left;border-bottom:2px solid var(--sf-border);">includeHierarchy</th>
+      <th style="padding:6px 10px;text-align:left;border-bottom:2px solid var(--sf-border);">includeAttributes</th>
+      <th style="padding:6px 10px;text-align:left;border-bottom:2px solid var(--sf-border);">Respuesta incluye</th>
+      <th style="padding:6px 10px;text-align:left;border-bottom:2px solid var(--sf-border);">Queries ejecutadas</th>
+    </tr></thead>
+    <tbody>
+      <tr><td style="padding:6px 10px;border-bottom:1px solid var(--sf-border);"><code>true</code></td><td style="padding:6px 10px;border-bottom:1px solid var(--sf-border);"><code>true</code></td><td style="padding:6px 10px;border-bottom:1px solid var(--sf-border);">id, name, productCode, billingCode, <strong>attributes[]</strong>, <strong>hierarchy{}</strong></td><td style="padding:6px 10px;border-bottom:1px solid var(--sf-border);">QS1 → QS2 → QS3 → QS4</td></tr>
+      <tr><td style="padding:6px 10px;border-bottom:1px solid var(--sf-border);"><code>true</code></td><td style="padding:6px 10px;border-bottom:1px solid var(--sf-border);"><code>false</code></td><td style="padding:6px 10px;border-bottom:1px solid var(--sf-border);">id, name, productCode, billingCode, <strong>hierarchy{}</strong></td><td style="padding:6px 10px;border-bottom:1px solid var(--sf-border);">QS1 → QS2 → QS4</td></tr>
+      <tr><td style="padding:6px 10px;border-bottom:1px solid var(--sf-border);"><code>false</code></td><td style="padding:6px 10px;border-bottom:1px solid var(--sf-border);"><code>true</code></td><td style="padding:6px 10px;border-bottom:1px solid var(--sf-border);">id, name, productCode, billingCode, <strong>attributes[]</strong></td><td style="padding:6px 10px;border-bottom:1px solid var(--sf-border);">QS1 → QS2 → QS3</td></tr>
+      <tr><td style="padding:6px 10px;"><code>false</code></td><td style="padding:6px 10px;"><code>false</code></td><td style="padding:6px 10px;">id, name, productCode, billingCode</td><td style="padding:6px 10px;">QS1 → QS2</td></tr>
+    </tbody>
+  </table>
+
+  <h4>Response <span class="status-pill s200">200 OK</span></h4>
+<pre><button class="copy-btn" onclick="copyCode(this)">Copiar</button>{
+  <span class="p">"correlationId"</span>: <span class="s">"b4e8d3c2-1f5a-4b6e-9c7d-3e2f1a0b8c9d"</span>,
+  <span class="p">"query"</span>: { <span class="p">"billingCodes"</span>: [<span class="s">"NFX02"</span>, <span class="s">"F1001"</span>, <span class="s">"RTACL"</span>] },
+  <span class="p">"summary"</span>: { <span class="p">"requested"</span>: <span class="n">3</span>, <span class="p">"found"</span>: <span class="n">3</span>, <span class="p">"notFound"</span>: <span class="n">0</span> },
+  <span class="p">"results"</span>: [
+    {
+      <span class="p">"billingCode"</span>: <span class="s">"NFX02"</span>,
+      <span class="p">"found"</span>: <span class="b">true</span>,
+      <span class="p">"product"</span>: {
+        <span class="p">"id"</span>: <span class="s">"01tHp00000CwXCAIA3"</span>,
+        <span class="p">"name"</span>: <span class="s">"Netflix 2HD"</span>,
+        <span class="p">"productCode"</span>: <span class="s">"OFF_NETFLIX_2HD"</span>,
+        <span class="p">"billingCode"</span>: <span class="s">"NFX02"</span>,
+        <span class="p">"attributes"</span>: [
+          { <span class="p">"code"</span>: <span class="s">"ATT_Nombre_Producto"</span>, <span class="p">"value"</span>: <span class="s">"Netflix 2HD"</span> },
+          { <span class="p">"code"</span>: <span class="s">"ATT_URL_LANDING"</span>,     <span class="p">"value"</span>: <span class="s">"https://telmex.com/web/contrata/vincula-tu-cuenta"</span> }
+        ],
+        <span class="p">"hierarchy"</span>: {
+          <span class="p">"depth"</span>: <span class="n">3</span>,
+          <span class="p">"rootOfferId"</span>: <span class="s">"01tHp00000CwXAnIAN"</span>,
+          <span class="p">"rootOfferName"</span>: <span class="s">"Infinitum 349"</span>,
+          <span class="p">"path"</span>: [<span class="s">"Infinitum 349"</span>, <span class="s">"Entretenimiento"</span>, <span class="s">"NETFLIX"</span>, <span class="s">"Netflix 2HD"</span>]
+        }
+      }
+    },
+    {
+      <span class="p">"billingCode"</span>: <span class="s">"F1001"</span>,
+      <span class="p">"found"</span>: <span class="b">true</span>,
+      <span class="p">"product"</span>: {
+        <span class="p">"id"</span>: <span class="s">"01tHp00000CwX96IAF"</span>,
+        <span class="p">"name"</span>: <span class="s">"F1TV"</span>,
+        <span class="p">"productCode"</span>: <span class="s">"OFF_TMX_F1TV"</span>,
+        <span class="p">"billingCode"</span>: <span class="s">"F1001"</span>,
+        <span class="p">"attributes"</span>: [
+          { <span class="p">"code"</span>: <span class="s">"ATT_Nombre_Producto"</span>, <span class="p">"value"</span>: <span class="s">"F1 TV"</span> },
+          { <span class="p">"code"</span>: <span class="s">"ATT_URL_LANDING"</span>,     <span class="p">"value"</span>: <span class="s">"https://telmex.com/web/contrata/vincula-tu-cuenta"</span> }
+        ],
+        <span class="p">"hierarchy"</span>: {
+          <span class="p">"depth"</span>: <span class="n">2</span>,
+          <span class="p">"rootOfferId"</span>: <span class="s">"01tHp00000CwXAnIAN"</span>,
+          <span class="p">"rootOfferName"</span>: <span class="s">"Infinitum 349"</span>,
+          <span class="p">"path"</span>: [<span class="s">"Infinitum 349"</span>, <span class="s">"Entretenimiento"</span>, <span class="s">"F1TV"</span>]
+        }
+      }
+    }
+  ]
+}</pre>
+</section>
+
+<!-- ══════════════════════════════════════
+     EP3 — Códigos de producto (NUEVO)
+══════════════════════════════════════ -->
+<section id="ep3">
+  <h2>GET /catalog/billing-codes <span class="badge-new">nuevo</span></h2>
+  <p class="subtitle">Devuelve todos los productos con su Salesforce Id, ProductCode y código de facturación. Equivalente a la pestaña "Codigos de producto" del Excel. Sin jerarquía, sin atributos adicionales — solo la tabla de lookup.</p>
+
+  <h3>Request</h3>
+  <pre><button class="copy-btn" onclick="copyCode(this)">Copiar</button><span class="k">GET</span> /api/v1/catalog/billing-codes HTTP/1.1
+Authorization: Bearer eyJhbGci...
+Accept: application/json
+X-Correlation-ID: c5f9e4d3-2a6b-5c7f-0d8e-4f3a2b1c9d0e</pre>
+
+  <h3>Response <span class="status-pill s200">200 OK</span></h3>
+<pre><button class="copy-btn" onclick="copyCode(this)">Copiar</button>{
+  <span class="p">"correlationId"</span>: <span class="s">"c5f9e4d3-2a6b-5c7f-0d8e-4f3a2b1c9d0e"</span>,
+  <span class="p">"extractedAt"</span>: <span class="s">"2026-10-21T12:10:00Z"</span>,
+  <span class="p">"summary"</span>: {
+    <span class="p">"totalProducts"</span>: <span class="n">124</span>,
+    <span class="p">"totalWithBillingCode"</span>: <span class="n">49</span>,
+    <span class="p">"totalWithoutBillingCode"</span>: <span class="n">75</span>
+  },
+  <span class="p">"products"</span>: [
+    {
+      <span class="p">"id"</span>: <span class="s">"01tHp00000CwX8xIAF"</span>,
+      <span class="p">"productCode"</span>: <span class="s">"OFF_TMX_1_LINEA_ADICIONAL"</span>,
+      <span class="p">"name"</span>: <span class="s">"1 Línea Adicional"</span>,
+      <span class="p">"billingCode"</span>: <span class="s">"LAP01"</span>
+    },
+    {
+      <span class="p">"id"</span>: <span class="s">"01tHp00000CwX96IAF"</span>,
+      <span class="p">"productCode"</span>: <span class="s">"OFF_TMX_F1TV"</span>,
+      <span class="p">"name"</span>: <span class="s">"F1TV"</span>,
+      <span class="p">"billingCode"</span>: <span class="s">"F1001"</span>
+    },
+    {
+      <span class="p">"id"</span>: <span class="s">"01tHp00000CwXCAIA3"</span>,
+      <span class="p">"productCode"</span>: <span class="s">"OFF_NETFLIX_2HD"</span>,
+      <span class="p">"name"</span>: <span class="s">"Netflix 2HD"</span>,
+      <span class="p">"billingCode"</span>: <span class="s">"NFX02"</span>
+    },
+    {
+      <span class="p">"id"</span>: <span class="s">"01tHp00000CwXBHIA3"</span>,
+      <span class="p">"productCode"</span>: <span class="s">"OFF_TMX_INFINITUM_649"</span>,
+      <span class="p">"name"</span>: <span class="s">"Infinitum 649"</span>,
+      <span class="p">"billingCode"</span>: <span class="s">"PFRA8"</span>
+    },
+    {
+      <span class="p">"id"</span>: <span class="s">"01tHp00000CwXAnIAN"</span>,
+      <span class="p">"productCode"</span>: <span class="s">"OFF_TMX_SERVICIOS_OTT"</span>,
+      <span class="p">"name"</span>: <span class="s">"Entretenimiento"</span>,
+      <span class="p">"billingCode"</span>: <span class="b">null</span>   <span class="c">// sin código configurado en el org</span>
+    }
+  ]
+}</pre>
+</section>
+
+<!-- ══════════════════════════════════════
+     SOQL — Escenario 1
+══════════════════════════════════════ -->
+<section id="queries-catalog">
+  <h2>Consultas SOQL — Escenario 1: Catálogo completo</h2>
+
+  <div class="callout success">
+    <span class="callout-icon">✅</span>
+    <div><strong>Fuente verificada:</strong> todos los atributos y códigos de facturación vienen de <code>vlocity_cmt__AttributeAssignment__c.vlocity_cmt__Value__c</code>. El <code>AttributeId</code> se resuelve contra <code>vlocity_cmt__Attribute__c.vlocity_cmt__Code__c</code>. MuleSoft ejecuta <strong>5 consultas</strong> — las primeras 4 en paralelo.</div>
+  </div>
+
+  <div class="flow">
+    <div class="flow-label">Grupo 1 — Paralelo</div>
+    <div class="flow-parallel">
+      <div class="flow-step"><strong>Q1</strong> Productos</div>
+      <div class="flow-step"><strong>Q2</strong> Definiciones de atributos (lookup)</div>
+      <div class="flow-step"><strong>Q3</strong> Jerarquía</div>
+      <div class="flow-step"><strong>Q4</strong> Promociones</div>
+    </div>
+    <div class="flow-arrow">↓ barrier — todas completas</div>
+    <div class="flow-label">Grupo 2 — usa IDs de Q2 para resolver nombres</div>
+    <div class="flow-parallel">
+      <div class="flow-step"><strong>Q5</strong> Valores de atributos (AttributeAssignment)</div>
+    </div>
+    <div class="flow-arrow">↓ MuleSoft ensambla árbol + atributos → Response</div>
+  </div>
+
+  <h3>Q1 — Productos (sin PS, sin CFS)</h3>
+  <pre><button class="copy-btn" onclick="copyCode(this)">Copiar</button><span class="sq">SELECT</span>
+  <span class="sf">Id</span>, <span class="sf">Name</span>, <span class="sf">ProductCode</span>, <span class="sf">IsActive</span>, <span class="sf">Description</span>
+<span class="sq">FROM</span> <span class="so">Product2</span>
+<span class="sq">WHERE</span> <span class="sf">IsActive</span> = <span class="b">true</span>
+  <span class="sq">AND</span> <span class="sf">Name</span> <span class="sq">NOT LIKE</span> <span class="s">'% PS'</span>
+  <span class="sq">AND</span> <span class="sf">ProductCode</span> <span class="sq">NOT LIKE</span> <span class="s">'%CFS%'</span>
+  <span class="sq">AND</span> <span class="sf">Name</span> <span class="sq">NOT LIKE</span> <span class="s">'%CFS%'</span>
+<span class="sq">ORDER BY</span> <span class="sf">Name</span>
+<span class="c">-- 124 registros aprox.</span></pre>
+
+  <h3>Q2 — Definiciones de atributos <span class="badge-key">lookup</span></h3>
+  <pre><button class="copy-btn" onclick="copyCode(this)">Copiar</button><span class="sq">SELECT</span>
+  <span class="sf">Id</span>, <span class="sf">Name</span>, <span class="sf">vlocity_cmt__Code__c</span>, <span class="sf">vlocity_cmt__ValueType__c</span>
+<span class="sq">FROM</span> <span class="so">vlocity_cmt__Attribute__c</span>
+<span class="sq">WHERE</span> <span class="sf">vlocity_cmt__ActiveFlg__c</span> = <span class="b">true</span>
+<span class="c">-- 88 registros. MuleSoft construye map: Id → Code para usar en Q5.</span></pre>
+
+  <h3>Q3 — Jerarquía de productos <span style="color:#fab387;font-size:.8rem;">⚠ paginación si supera 2000</span></h3>
+  <pre><button class="copy-btn" onclick="copyCode(this)">Copiar</button><span class="sq">SELECT</span>
+  <span class="sf">Id</span>,
+  <span class="sf">vlocity_cmt__ParentProductId__c</span>,
+  <span class="sf">vlocity_cmt__ParentProductName__c</span>,
+  <span class="sf">vlocity_cmt__ChildProductId__c</span>,
+  <span class="sf">vlocity_cmt__ChildProductName__c</span>,
+  <span class="sf">vlocity_cmt__SeqNumber__c</span>,
+  <span class="sf">vlocity_cmt__ChildLineNumber__c</span>,
+  <span class="sf">vlocity_cmt__IsRootProductChildItem__c</span>,
+  <span class="sf">vlocity_cmt__MinQuantity__c</span>,
+  <span class="sf">vlocity_cmt__MaxQuantity__c</span>,
+  <span class="sf">vlocity_cmt__Quantity__c</span>
+<span class="sq">FROM</span> <span class="so">vlocity_cmt__ProductChildItem__c</span>
+<span class="sq">ORDER BY</span> <span class="sf">vlocity_cmt__ParentProductId__c</span>, <span class="sf">vlocity_cmt__SeqNumber__c</span>
+<span class="sq">LIMIT</span> <span class="n">2000</span>
+<span class="c">-- 786 registros. MuleSoft ensambla el árbol con depth-first traversal.</span></pre>
+
+  <h3>Q4 — Promociones</h3>
+  <pre><button class="copy-btn" onclick="copyCode(this)">Copiar</button><span class="sq">SELECT</span>
+  <span class="sf">Id</span>, <span class="sf">Name</span>, <span class="sf">vlocity_cmt__Code__c</span>,
+  <span class="sf">vlocity_cmt__IsActive__c</span>,
+  <span class="sf">vlocity_cmt__EffectiveStartDate__c</span>,
+  <span class="sf">vlocity_cmt__EffectiveEndDate__c</span>,
+  <span class="sf">vlocity_cmt__Description__c</span>,
+  <span class="sf">vlocity_cmt__PriceListId__c</span>,
+  <span class="sf">vlocity_cmt__GlobalKey__c</span>
+<span class="sq">FROM</span> <span class="so">vlocity_cmt__Promotion__c</span>
+<span class="sq">ORDER BY</span> <span class="sf">Name</span></pre>
+
+  <h3>Q5 — Valores de atributos por producto <span class="badge-key">fuente autoritativa</span></h3>
+  <div class="callout success">
+    <span class="callout-icon">✅</span>
+    <div>Esta es la única fuente de valores de atributos. <code>vlocity_cmt__ObjectId__c</code> = <code>Product2.Id</code>. MuleSoft resuelve el código del atributo usando el mapa construido en Q2 (<code>AttributeId → Code</code>). Los valores de <code>ATT_CODIGO_FACTURACION</code> de esta misma query son el billing code del producto.</div>
+  </div>
+  <pre><button class="copy-btn" onclick="copyCode(this)">Copiar</button><span class="sq">SELECT</span>
+  <span class="sf">vlocity_cmt__ObjectId__c</span>,
+  <span class="sf">vlocity_cmt__AttributeId__c</span>,
+  <span class="sf">vlocity_cmt__Value__c</span>
+<span class="sq">FROM</span> <span class="so">vlocity_cmt__AttributeAssignment__c</span>
+<span class="sq">WHERE</span> <span class="sf">vlocity_cmt__IsActiveAssignment__c</span> = <span class="b">true</span>
+  <span class="sq">AND</span> <span class="sf">vlocity_cmt__Value__c</span> != <span class="b">null</span>
+<span class="sq">ORDER BY</span> <span class="sf">vlocity_cmt__ObjectId__c</span>
+<span class="sq">LIMIT</span> <span class="n">2000</span>
+<span class="c">-- 333 registros con valor.
+-- MuleSoft agrupa por ObjectId__c → construye {product_id: {attr_code: value}}.
+-- ATT_CODIGO_FACTURACION → billingCode del producto.
+-- Resto → array attributes[].</span></pre>
+
+  <h3>Lógica de ensamblado en MuleSoft</h3>
+  <pre><button class="copy-btn" onclick="copyCode(this)">Copiar</button"><span class="c">// Pseudocódigo DataWeave</span>
+
+<span class="c">// 1. Construir lookup de atributos: attributeId → attributeCode</span>
+<span class="k">var</span> attrLookup = q2_attributes <span class="k">reduce</span> ((item, acc={}) ->
+  acc ++ {(item.Id): item.vlocity_cmt__Code__c}
+)
+
+<span class="c">// 2. Agrupar valores por producto</span>
+<span class="k">var</span> attrByProduct = q5_assignments <span class="k">groupBy</span> $.vlocity_cmt__ObjectId__c
+
+<span class="c">// 3. Para cada producto: extraer billingCode y demás atributos</span>
+<span class="k">var</span> enrichedProducts = q1_products <span class="k">map</span> (prod) -> {
+  id:          prod.Id,
+  name:        prod.Name,
+  productCode: prod.ProductCode,
+  billingCode: (attrByProduct[prod.Id] <span class="k">filter</span>
+                  attrLookup[$.vlocity_cmt__AttributeId__c] == <span class="s">"ATT_CODIGO_FACTURACION"</span>
+               )[0].vlocity_cmt__Value__c <span class="k">default</span> <span class="b">null</span>,
+  attributes:  (attrByProduct[prod.Id] <span class="k">filter</span>
+                  attrLookup[$.vlocity_cmt__AttributeId__c] != <span class="s">"ATT_CODIGO_FACTURACION"</span>
+               ) <span class="k">map</span> (a) -> {
+                  code:  attrLookup[a.vlocity_cmt__AttributeId__c],
+                  value: a.vlocity_cmt__Value__c
+               }
+}</pre>
+</section>
+
+<!-- ══════════════════════════════════════
+     SOQL — Escenario 2
+══════════════════════════════════════ -->
+<section id="queries-search">
+  <h2>Consultas SOQL — Escenario 2: Por código de facturación</h2>
+
+  <div class="callout info">
+    <span class="callout-icon">ℹ️</span>
+    <div><code>ATT_CODIGO_FACTURACION</code> está en <code>AttributeAssignment__c.Value__c</code>. La búsqueda directa por valor es posible con un filtro <code>WHERE Value__c IN (...)</code>. El <code>AttributeId</code> del atributo billing code en este org es <code>a0ZWF000004Mjm72AC</code>.</div>
+  </div>
+
+  <div class="flow">
+    <div class="flow-label">Flujo</div>
+    <div class="flow-parallel">
+      <div class="flow-step"><strong>QS1</strong> AttributeAssignment filtrado por billing codes</div>
+    </div>
+    <div class="flow-arrow">↓ obtiene Product2Id(s)</div>
+    <div class="flow-parallel">
+      <div class="flow-step"><strong>QS2</strong> Product2 por Id</div>
+      <div class="flow-step"><strong>QS3</strong> Todos los atributos de esos productos</div>
+      <div class="flow-step"><strong>QS4</strong> Jerarquía ascendente hasta raíz</div>
+    </div>
+    <div class="flow-arrow">↓ MuleSoft ensambla → Response</div>
+  </div>
+
+  <h3>QS1 — Productos que tienen el billing code buscado</h3>
+  <pre><button class="copy-btn" onclick="copyCode(this)">Copiar</button><span class="sq">SELECT</span>
+  <span class="sf">vlocity_cmt__ObjectId__c</span>,
+  <span class="sf">vlocity_cmt__Value__c</span>
+<span class="sq">FROM</span> <span class="so">vlocity_cmt__AttributeAssignment__c</span>
+<span class="sq">WHERE</span> <span class="sf">vlocity_cmt__AttributeId__c</span> = <span class="s">'a0ZWF000004Mjm72AC'</span>  <span class="c">-- ATT_CODIGO_FACTURACION</span>
+  <span class="sq">AND</span> <span class="sf">vlocity_cmt__Value__c</span> <span class="sq">IN</span> (<span class="s">'NFX02'</span>, <span class="s">'F1001'</span>, <span class="s">'RTACL'</span>)     <span class="c">-- valores del request</span>
+  <span class="sq">AND</span> <span class="sf">vlocity_cmt__IsActiveAssignment__c</span> = <span class="b">true</span>
+<span class="c">-- Devuelve ObjectId__c (= Product2.Id) y el valor encontrado.
+-- MuleSoft detecta los notFound como: billingCodes - found values.</span></pre>
+
+  <h3>QS2 — Datos del producto por Id</h3>
+  <pre><button class="copy-btn" onclick="copyCode(this)">Copiar</button><span class="sq">SELECT</span> <span class="sf">Id</span>, <span class="sf">Name</span>, <span class="sf">ProductCode</span>, <span class="sf">IsActive</span>, <span class="sf">Description</span>
+<span class="sq">FROM</span> <span class="so">Product2</span>
+<span class="sq">WHERE</span> <span class="sf">Id</span> <span class="sq">IN</span> (<span class="s">'01tHp00000CwXCAIA3'</span>, <span class="s">'01tHp00000CwX96IAF'</span>, <span class="s">'01tHp00000CwX9LIAV'</span>)
+<span class="c">-- IDs obtenidos de QS1</span></pre>
+
+  <h3>QS3 — Todos los atributos de esos productos</h3>
+  <pre><button class="copy-btn" onclick="copyCode(this)">Copiar</button><span class="sq">SELECT</span>
+  <span class="sf">vlocity_cmt__ObjectId__c</span>,
+  <span class="sf">vlocity_cmt__AttributeId__c</span>,
+  <span class="sf">vlocity_cmt__Value__c</span>
+<span class="sq">FROM</span> <span class="so">vlocity_cmt__AttributeAssignment__c</span>
+<span class="sq">WHERE</span> <span class="sf">vlocity_cmt__ObjectId__c</span> <span class="sq">IN</span> (<span class="s">'01tHp00000CwXCAIA3'</span>, <span class="s">'01tHp00000CwX96IAF'</span>, <span class="s">'01tHp00000CwX9LIAV'</span>)
+  <span class="sq">AND</span> <span class="sf">vlocity_cmt__IsActiveAssignment__c</span> = <span class="b">true</span>
+  <span class="sq">AND</span> <span class="sf">vlocity_cmt__Value__c</span> != <span class="b">null</span>
+<span class="c">-- IDs obtenidos de QS1. Resuelve attributeId con el lookup de Attribute__c.</span></pre>
+
+  <h3>QS4 — Jerarquía ascendente hasta la oferta raíz</h3>
+  <pre><button class="copy-btn" onclick="copyCode(this)">Copiar</button><span class="sq">SELECT</span>
+  <span class="sf">vlocity_cmt__ParentProductId__c</span>,
+  <span class="sf">vlocity_cmt__ParentProductName__c</span>,
+  <span class="sf">vlocity_cmt__ChildProductId__c</span>,
+  <span class="sf">vlocity_cmt__ChildProductName__c</span>,
+  <span class="sf">vlocity_cmt__IsRootProductChildItem__c</span>,
+  <span class="sf">vlocity_cmt__SeqNumber__c</span>
+<span class="sq">FROM</span> <span class="so">vlocity_cmt__ProductChildItem__c</span>
+<span class="sq">WHERE</span> <span class="sf">vlocity_cmt__ChildProductId__c</span> <span class="sq">IN</span> (<span class="s">'01tHp00000CwXCAIA3'</span>, <span class="s">'01tHp00000CwX96IAF'</span>, <span class="s">'01tHp00000CwX9LIAV'</span>)
+<span class="c">-- MuleSoft recorre ParentProductId hacia arriba iterativamente
+-- hasta encontrar IsRootProductChildItem = true.</span></pre>
+</section>
+
+<!-- ══════════════════════════════════════
+     SOQL — Escenario 3 (NUEVO)
+══════════════════════════════════════ -->
+<section id="queries-billing">
+  <h2>Consultas SOQL — Escenario 3: Códigos de producto <span class="badge-new">nuevo</span></h2>
+  <p class="subtitle">Obtiene la tabla completa de productos con Id SF, ProductCode, Nombre y Código de Facturación. <strong>Solo 2 queries</strong> — sin jerarquía, sin atributos adicionales.</p>
+
+  <div class="flow">
+    <div class="flow-label">Flujo — paralelo</div>
+    <div class="flow-parallel">
+      <div class="flow-step"><strong>QB1</strong> Todos los productos activos (sin PS, sin CFS)</div>
+      <div class="flow-step"><strong>QB2</strong> Billing codes desde AttributeAssignment</div>
+    </div>
+    <div class="flow-arrow">↓ MuleSoft join por Product2.Id → Response</div>
+  </div>
+
+  <h3>QB1 — Todos los productos activos</h3>
+  <pre><button class="copy-btn" onclick="copyCode(this)">Copiar</button><span class="sq">SELECT</span>
+  <span class="sf">Id</span>,
+  <span class="sf">Name</span>,
+  <span class="sf">ProductCode</span>,
+  <span class="sf">IsActive</span>,
+  <span class="sf">Description</span>
+<span class="sq">FROM</span> <span class="so">Product2</span>
+<span class="sq">WHERE</span> <span class="sf">IsActive</span> = <span class="b">true</span>
+  <span class="sq">AND</span> <span class="sf">Name</span> <span class="sq">NOT LIKE</span> <span class="s">'% PS'</span>
+  <span class="sq">AND</span> <span class="sf">ProductCode</span> <span class="sq">NOT LIKE</span> <span class="s">'%CFS%'</span>
+  <span class="sq">AND</span> <span class="sf">Name</span> <span class="sq">NOT LIKE</span> <span class="s">'%CFS%'</span>
+<span class="sq">ORDER BY</span> <span class="sf">Name</span>
+<span class="c">-- 124 registros</span></pre>
+
+  <h3>QB2 — Billing codes (ATT_CODIGO_FACTURACION)</h3>
+  <pre><button class="copy-btn" onclick="copyCode(this)">Copiar</button><span class="sq">SELECT</span>
+  <span class="sf">vlocity_cmt__ObjectId__c</span>,   <span class="c">-- = Product2.Id</span>
+  <span class="sf">vlocity_cmt__Value__c</span>         <span class="c">-- = billing code (ej: NFX02, F1001, PFRA8)</span>
+<span class="sq">FROM</span> <span class="so">vlocity_cmt__AttributeAssignment__c</span>
+<span class="sq">WHERE</span> <span class="sf">vlocity_cmt__AttributeId__c</span> = <span class="s">'a0ZWF000004Mjm72AC'</span>  <span class="c">-- ATT_CODIGO_FACTURACION</span>
+  <span class="sq">AND</span> <span class="sf">vlocity_cmt__IsActiveAssignment__c</span> = <span class="b">true</span>
+  <span class="sq">AND</span> <span class="sf">vlocity_cmt__Value__c</span> != <span class="b">null</span>
+<span class="sq">ORDER BY</span> <span class="sf">vlocity_cmt__ObjectId__c</span>
+<span class="c">-- 58 registros.
+-- MuleSoft construye: map {ObjectId__c: Value__c}
+-- y hace left-join sobre QB1 por Product2.Id.
+-- Productos sin billing code → billingCode: null en el response.</span></pre>
+
+  <h3>Response del endpoint /catalog/billing-codes</h3>
+  <pre><button class="copy-btn" onclick="copyCode(this)">Copiar</button>{
+  <span class="p">"correlationId"</span>: <span class="s">"c5f9e4d3-..."</span>,
+  <span class="p">"summary"</span>: { <span class="p">"total"</span>: <span class="n">124</span>, <span class="p">"withBillingCode"</span>: <span class="n">49</span>, <span class="p">"withoutBillingCode"</span>: <span class="n">75</span> },
+  <span class="p">"products"</span>: [
+    { <span class="p">"id"</span>: <span class="s">"01tHp00000CwX8xIAF"</span>, <span class="p">"productCode"</span>: <span class="s">"OFF_TMX_1_LINEA_ADICIONAL"</span>, <span class="p">"name"</span>: <span class="s">"1 Línea Adicional"</span>,  <span class="p">"billingCode"</span>: <span class="s">"LAP01"</span>  },
+    { <span class="p">"id"</span>: <span class="s">"01tHp00000CwX96IAF"</span>, <span class="p">"productCode"</span>: <span class="s">"OFF_TMX_F1TV"</span>,              <span class="p">"name"</span>: <span class="s">"F1TV"</span>,             <span class="p">"billingCode"</span>: <span class="s">"F1001"</span>  },
+    { <span class="p">"id"</span>: <span class="s">"01tHp00000CwXCAIA3"</span>, <span class="p">"productCode"</span>: <span class="s">"OFF_NETFLIX_2HD"</span>,           <span class="p">"name"</span>: <span class="s">"Netflix 2HD"</span>,      <span class="p">"billingCode"</span>: <span class="s">"NFX02"</span>  },
+    { <span class="p">"id"</span>: <span class="s">"01tHp00000CwX70IAF"</span>, <span class="p">"productCode"</span>: <span class="s">"OFF_NETFLIX_4UHD"</span>,          <span class="p">"name"</span>: <span class="s">"Netflix 4UHD"</span>,     <span class="p">"billingCode"</span>: <span class="s">"NFX03"</span>  },
+    { <span class="p">"id"</span>: <span class="s">"01tHp00000CwX9lIAF"</span>, <span class="p">"productCode"</span>: <span class="s">"OFF_TMX_INFINITUM_649"</span>,      <span class="p">"name"</span>: <span class="s">"Infinitum 649"</span>,    <span class="p">"billingCode"</span>: <span class="s">"PFRA8"</span>  },
+    { <span class="p">"id"</span>: <span class="s">"01tHp00000CwXAnIAN"</span>, <span class="p">"productCode"</span>: <span class="s">"OFF_TMX_SERVICIOS_OTT"</span>,      <span class="p">"name"</span>: <span class="s">"Entretenimiento"</span>,  <span class="p">"billingCode"</span>: <span class="b">null</span>    },
+    { <span class="p">"id"</span>: <span class="s">"01tHp00000CwXBlIAN"</span>, <span class="p">"productCode"</span>: <span class="s">"OFF_TMX_NETFLIX"</span>,             <span class="p">"name"</span>: <span class="s">"NETFLIX"</span>,          <span class="p">"billingCode"</span>: <span class="b">null</span>    }
+  ]
+}</pre>
+</section>
+
+<!-- ── ERRORS ── -->
+<section id="errors">
+  <h2>Errores</h2>
+  <table>
+    <tr><th>Status</th><th>Código</th><th>Causa</th></tr>
+    <tr><td><span class="status-pill s400">400</span></td><td><code>BAD_REQUEST</code></td><td><code>billingCodes</code> vacío o más de 50 elementos</td></tr>
+    <tr><td><span class="status-pill s401">401</span></td><td><code>UNAUTHORIZED</code></td><td>JWT ausente, expirado o firma inválida</td></tr>
+    <tr><td><span class="status-pill s503">503</span></td><td><code>SERVICE_UNAVAILABLE</code></td><td>Salesforce no responde — circuit breaker abierto</td></tr>
+  </table>
+</section>
+
+<!-- ── LIMITS ── -->
+<section id="limits">
+  <h2>Límites y paginación</h2>
+  <table>
+    <tr><th>Query</th><th>Registros actuales</th><th>Paginación</th></tr>
+    <tr><td>Q3 / QS4 — Jerarquía</td><td>786</td><td>Usar <code>nextRecordsUrl</code> si supera 2000</td></tr>
+    <tr><td>Q5 / QS3 — AttributeAssignment</td><td>333</td><td>No requerida actualmente</td></tr>
+    <tr><td>QB1 — Productos</td><td>124</td><td>No requerida</td></tr>
+    <tr><td>QB2 — Billing codes</td><td>58</td><td>No requerida</td></tr>
+  </table>
+  <div class="callout info">
+    <span class="callout-icon">ℹ️</span>
+    <div>El <code>AttributeId</code> de <code>ATT_CODIGO_FACTURACION</code> en este org es <code>a0ZWF000004Mjm72AC</code>. Si el org cambia o se despliega en otro ambiente, verificar con: <code>SELECT Id FROM vlocity_cmt__Attribute__c WHERE vlocity_cmt__Code__c = 'ATT_CODIGO_FACTURACION'</code></div>
+  </div>
+</section>
+
+</main>
+</div>
+
+<script>
+function copyCode(btn) {
+  const pre = btn.parentElement;
+  const text = Array.from(pre.childNodes)
+    .filter(n => n.nodeType === Node.TEXT_NODE || n.tagName !== 'BUTTON')
+    .map(n => n.textContent).join('').trim();
+  navigator.clipboard.writeText(text).then(() => {
+    btn.textContent = 'Copiado'; btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = 'Copiar'; btn.classList.remove('copied'); }, 2000);
+  });
+}
+const sections = document.querySelectorAll('section[id]');
+const navLinks = document.querySelectorAll('nav a');
+window.addEventListener('scroll', () => {
+  let current = '';
+  sections.forEach(s => { if (window.scrollY >= s.offsetTop - 80) current = s.id; });
+  navLinks.forEach(a => {
+    a.classList.remove('active');
+    if (a.getAttribute('href') === '#' + current) a.classList.add('active');
+  });
+}, { passive: true });
+function switchTab(t, id) {
+  t.parentElement.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+  t.classList.add('active');
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.getElementById(id)?.classList.add('active');
+}
+</script>
+</body>
+</html>

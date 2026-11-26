@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Framework de Retención de Datos — Telmex TAC</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      font-size: 15px;
+      line-height: 1.6;
+      color: #1a1a2e;
+      background: #f4f6fa;
+    }
+
+    header {
+      background: linear-gradient(135deg, #032d60 0%, #0176d3 100%);
+      color: white;
+      padding: 2.5rem 3rem;
+    }
+
+    header .label {
+      font-size: 0.75rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      opacity: 0.75;
+      margin-bottom: 0.4rem;
+    }
+
+    header h1 {
+      font-size: 1.9rem;
+      font-weight: 700;
+      margin-bottom: 0.3rem;
+    }
+
+    header .subtitle {
+      font-size: 0.95rem;
+      opacity: 0.85;
+    }
+
+    .badge {
+      display: inline-block;
+      background: rgba(255,255,255,0.15);
+      border: 1px solid rgba(255,255,255,0.3);
+      border-radius: 20px;
+      padding: 0.2rem 0.8rem;
+      font-size: 0.75rem;
+      margin-top: 0.8rem;
+      letter-spacing: 0.05em;
+    }
+
+    main {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 2.5rem 2rem 4rem;
+    }
+
+    .notice {
+      background: #fff8e1;
+      border-left: 4px solid #f59e0b;
+      border-radius: 4px;
+      padding: 0.8rem 1.2rem;
+      font-size: 0.85rem;
+      color: #78350f;
+      margin-bottom: 2rem;
+    }
+
+    section {
+      background: white;
+      border-radius: 10px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.07);
+      padding: 1.8rem 2rem;
+      margin-bottom: 1.8rem;
+    }
+
+    section h2 {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: #032d60;
+      border-bottom: 2px solid #e8f0fe;
+      padding-bottom: 0.6rem;
+      margin-bottom: 1.2rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    section h2 .num {
+      background: #0176d3;
+      color: white;
+      border-radius: 50%;
+      width: 1.6rem;
+      height: 1.6rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.8rem;
+      flex-shrink: 0;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+
+    thead tr {
+      background: #f0f5ff;
+    }
+
+    th {
+      text-align: left;
+      padding: 0.6rem 0.9rem;
+      font-weight: 600;
+      color: #032d60;
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      border-bottom: 2px solid #d6e4f7;
+    }
+
+    td {
+      padding: 0.6rem 0.9rem;
+      border-bottom: 1px solid #eef2f8;
+      vertical-align: top;
+    }
+
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: #f8fbff; }
+
+    code {
+      font-family: 'Cascadia Code', 'Consolas', monospace;
+      font-size: 0.82em;
+      background: #eef2f8;
+      padding: 0.1em 0.4em;
+      border-radius: 3px;
+      color: #0176d3;
+    }
+
+    .pipeline {
+      display: flex;
+      align-items: center;
+      gap: 0;
+      flex-wrap: wrap;
+      margin: 1rem 0;
+    }
+
+    .pipeline-step {
+      background: #f0f5ff;
+      border: 2px solid #d6e4f7;
+      border-radius: 8px;
+      padding: 0.6rem 1rem;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #032d60;
+      text-align: center;
+      min-width: 120px;
+    }
+
+    .pipeline-step small {
+      display: block;
+      font-weight: 400;
+      font-size: 0.75rem;
+      color: #6b7a9b;
+      margin-top: 0.2rem;
+    }
+
+    .pipeline-arrow {
+      font-size: 1.2rem;
+      color: #0176d3;
+      padding: 0 0.4rem;
+    }
+
+    .principles-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 1rem;
+    }
+
+    .principle {
+      background: #f8fbff;
+      border: 1px solid #d6e4f7;
+      border-radius: 8px;
+      padding: 0.9rem 1.1rem;
+    }
+
+    .principle .title {
+      font-weight: 700;
+      color: #032d60;
+      font-size: 0.9rem;
+      margin-bottom: 0.3rem;
+    }
+
+    .principle p {
+      font-size: 0.84rem;
+      color: #4a5568;
+    }
+
+    .tag {
+      display: inline-block;
+      border-radius: 12px;
+      padding: 0.15rem 0.6rem;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+
+    .tag-archive  { background: #dbeafe; color: #1e40af; }
+    .tag-delete   { background: #fce7f3; color: #9d174d; }
+    .tag-soft     { background: #d1fae5; color: #065f46; }
+    .tag-ttl      { background: #fef3c7; color: #92400e; }
+
+    .reg-block {
+      background: #f8fbff;
+      border-left: 4px solid #0176d3;
+      border-radius: 4px;
+      padding: 0.9rem 1.2rem;
+      margin-bottom: 1rem;
+    }
+
+    .reg-block h3 {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: #032d60;
+      margin-bottom: 0.4rem;
+    }
+
+    .reg-block ul {
+      padding-left: 1.2rem;
+      font-size: 0.85rem;
+      color: #374151;
+    }
+
+    .reg-block li { margin-bottom: 0.3rem; }
+
+    .checklist {
+      list-style: none;
+      padding: 0;
+    }
+
+    .checklist li {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.6rem;
+      padding: 0.45rem 0;
+      border-bottom: 1px solid #f0f4fa;
+      font-size: 0.88rem;
+    }
+
+    .checklist li:last-child { border-bottom: none; }
+
+    .checklist .check {
+      width: 1.1rem;
+      height: 1.1rem;
+      border: 2px solid #0176d3;
+      border-radius: 3px;
+      flex-shrink: 0;
+      margin-top: 0.1rem;
+    }
+
+    footer {
+      text-align: center;
+      font-size: 0.78rem;
+      color: #9ca3af;
+      padding: 1.5rem 0 2rem;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="label">Telmex TAC · Salesforce Communications Cloud</div>
+  <h1>Framework de Retención de Datos</h1>
+  <div class="subtitle">Políticas, estrategias y mecanismos para bases transaccionales y de staging</div>
+  <div class="badge">Borrador · 2026-10-30 · Pendiente de validación legal</div>
+</header>
+
+<main>
+
+  <div class="notice">
+    ⚠️ Borrador inicial basado en arquitectura conocida del org. Pendiente de enriquecer con fuentes regulatorias verificadas (LFPDPPP, SAT, GDPR) y validación del área legal de Telmex.
+  </div>
+
+  <!-- 1. Clasificación -->
+  <section>
+    <h2><span class="num">1</span> Clasificación por tipo de dato</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Tipo</th>
+          <th>Ejemplos en TAC</th>
+          <th>Retención sugerida</th>
+          <th>Fundamento</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>PII sensible</strong></td>
+          <td>Nombre, CURP, RFC, dirección</td>
+          <td>5 años post-cierre de relación</td>
+          <td>LFPDPPP Art. 3 / GDPR Art. 5(e)</td>
+        </tr>
+        <tr>
+          <td><strong>Financiero / fiscal</strong></td>
+          <td>Órdenes, facturación, precios</td>
+          <td>5–10 años</td>
+          <td>SAT / Código de Comercio México Art. 46</td>
+        </tr>
+        <tr>
+          <td><strong>Operacional transaccional</strong></td>
+          <td>Cases, Assets, Órdenes activas</td>
+          <td>Vida útil del servicio + 2 años</td>
+          <td>Continuidad de soporte</td>
+        </tr>
+        <tr>
+          <td><strong>Platform Events / integración</strong></td>
+          <td>Eventos MuleSoft → Salesforce</td>
+          <td>3–72 horas (TTL nativo)</td>
+          <td>Límite nativo Salesforce Platform Events</td>
+        </tr>
+        <tr>
+          <td><strong>Logs de auditoría</strong></td>
+          <td>Field History, Login History</td>
+          <td>1–2 años</td>
+          <td>Buena práctica + LFPDPPP</td>
+        </tr>
+        <tr>
+          <td><strong>Staging / caché derivado</strong></td>
+          <td><code>CachedPBEAV__c</code>, <code>CompiledAttributeOverride__c</code></td>
+          <td>Ciclo de catálogo + 1 versión</td>
+          <td>Datos derivados, recalculables</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- 2. Pipeline -->
+  <section>
+    <h2><span class="num">2</span> Ciclo de vida del dato</h2>
+    <div class="pipeline">
+      <div class="pipeline-step">Activo<small>core transaccional</small></div>
+      <div class="pipeline-arrow">→</div>
+      <div class="pipeline-step">Inactivo<small>read-only, soft-close</small></div>
+      <div class="pipeline-arrow">→</div>
+      <div class="pipeline-step">Archivo<small>Big Object / sistema ext.</small></div>
+      <div class="pipeline-arrow">→</div>
+      <div class="pipeline-step">Purga<small>borrado definitivo</small></div>
+    </div>
+
+    <table style="margin-top:1rem">
+      <thead>
+        <tr>
+          <th>Estrategia</th>
+          <th>Cuándo aplicar</th>
+          <th>Mecanismo</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><span class="tag tag-archive">Archivado Big Object</span></td>
+          <td>Registros históricos que necesitas consultar pero no editar</td>
+          <td>Apex Batch copia a Big Object, elimina del core</td>
+        </tr>
+        <tr>
+          <td><span class="tag tag-soft">Soft delete + purga</span></td>
+          <td>Objetos operacionales con periodo de gracia</td>
+          <td>Campo <code>IsActive__c = false</code> + Apex Schedulable</td>
+        </tr>
+        <tr>
+          <td><span class="tag tag-delete">Borrado directo</span></td>
+          <td>Datos de staging recalculables</td>
+          <td>Apex Schedulable o Flow Scheduled periódico</td>
+        </tr>
+        <tr>
+          <td><span class="tag tag-ttl">TTL nativo</span></td>
+          <td>Platform Events de integración</td>
+          <td>Configurar TTL en Setup → Platform Events</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- 3. Principios -->
+  <section>
+    <h2><span class="num">3</span> Principios de diseño</h2>
+    <div class="principles-grid">
+      <div class="principle">
+        <div class="title">Minimización en origen</div>
+        <p>No persistir en Salesforce lo que MuleSoft ya tiene. El core es el sistema de engagement, no el data lake.</p>
+      </div>
+      <div class="principle">
+        <div class="title">TTL explícito en staging</div>
+        <p>Todo objeto temporal lleva <code>ExpiresAt__c</code> desde su creación. Sin TTL, no se crea el registro.</p>
+      </div>
+      <div class="principle">
+        <div class="title">Purga automática</div>
+        <p>Apex Schedulable o Flow Scheduled, nunca batch manual. La limpieza es infraestructura, no tarea humana.</p>
+      </div>
+      <div class="principle">
+        <div class="title">Segregación por dominio</div>
+        <p>Política diferente por objeto/dominio. Una política global única es una señal de diseño incompleto.</p>
+      </div>
+      <div class="principle">
+        <div class="title">LFPDPPP — Derecho al olvido</div>
+        <p>Proceso documentado y ejecutable de borrado por solicitud del titular. Tiempo de respuesta: 15 días hábiles.</p>
+      </div>
+      <div class="principle">
+        <div class="title">Passive Core</div>
+        <p>MuleSoft es el productor. Salesforce no replica datos de sistemas externos más allá del tiempo necesario para la transacción.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. Mecanismos -->
+  <section>
+    <h2><span class="num">4</span> Mecanismos disponibles en Salesforce (sin Data Cloud)</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Mecanismo</th>
+          <th>Cuándo usarlo</th>
+          <th>Limitaciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Big Objects</strong></td>
+          <td>Historial consultable: órdenes antiguas, audit trail a largo plazo</td>
+          <td>Sin SOSL; queries solo por indexed fields; sin triggers</td>
+        </tr>
+        <tr>
+          <td><strong>Apex Schedulable / Batch</strong></td>
+          <td>Purga recurrente de staging, caches, registros expirados</td>
+          <td>Límite de jobs concurrentes; cuidar governor limits en bulk</td>
+        </tr>
+        <tr>
+          <td><strong>Platform Events TTL</strong></td>
+          <td>Eventos de integración MuleSoft que no deben persistir</td>
+          <td>Máximo 72 horas de retención configurable</td>
+        </tr>
+        <tr>
+          <td><strong>Field History Tracking</strong></td>
+          <td>Auditoría de cambios a campos clave (PII, estado de orden)</td>
+          <td>Retención nativa: 18 meses; luego requiere Big Object o ext.</td>
+        </tr>
+        <tr>
+          <td><strong>External Objects</strong></td>
+          <td>Cuando el archivo vive en sistema externo (data lake, MuleSoft)</td>
+          <td>Requiere Salesforce Connect / licencia OData</td>
+        </tr>
+        <tr>
+          <td><strong>Flow Scheduled</strong></td>
+          <td>Limpieza simple de campos o marcado de registros caducados</td>
+          <td>Solo para lógica liviana; no apto para purga masiva</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- 5. Mapa de objetos -->
+  <section>
+    <h2><span class="num">5</span> Mapa de objetos TAC — política recomendada</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Objeto</th>
+          <th>Estrategia</th>
+          <th>Retención activa</th>
+          <th>Archivo</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>Order</code> / <code>OrderItem</code></td>
+          <td><span class="tag tag-archive">Archivado</span></td>
+          <td>5 años</td>
+          <td>Big Object</td>
+        </tr>
+        <tr>
+          <td><code>Case</code></td>
+          <td><span class="tag tag-archive">Archivado</span></td>
+          <td>2 años activo + 3 años archivo</td>
+          <td>Big Object</td>
+        </tr>
+        <tr>
+          <td><code>Asset</code></td>
+          <td><span class="tag tag-soft">Soft delete</span></td>
+          <td>Vida del servicio + 2 años</td>
+          <td>Opcional</td>
+        </tr>
+        <tr>
+          <td><code>Consumer Account</code></td>
+          <td><span class="tag tag-soft">Soft delete</span></td>
+          <td>Post-baja: 5 años (LFPDPPP)</td>
+          <td>Opcional</td>
+        </tr>
+        <tr>
+          <td><code>Lead</code></td>
+          <td><span class="tag tag-delete">Purga directa</span></td>
+          <td>1 año sin actividad</td>
+          <td>No</td>
+        </tr>
+        <tr>
+          <td><code>vlocity_cmt__CachedPBEAV__c</code></td>
+          <td><span class="tag tag-delete">Purga directa</span></td>
+          <td>Al cambio de catálogo</td>
+          <td>No</td>
+        </tr>
+        <tr>
+          <td><code>vlocity_cmt__CompiledAttributeOverride__c</code></td>
+          <td><span class="tag tag-delete">Purga directa</span></td>
+          <td>Al cambio de catálogo</td>
+          <td>No</td>
+        </tr>
+        <tr>
+          <td>Platform Events (MuleSoft → SF)</td>
+          <td><span class="tag tag-ttl">TTL nativo</span></td>
+          <td>72 horas máximo</td>
+          <td>No</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- 6. Regulatorio -->
+  <section>
+    <h2><span class="num">6</span> Consideraciones regulatorias — México</h2>
+
+    <div class="reg-block">
+      <h3>LFPDPPP — Ley Federal de Protección de Datos Personales en Posesión de Particulares</h3>
+      <ul>
+        <li><strong>Art. 11:</strong> Datos personales solo retenidos el tiempo necesario para la finalidad declarada.</li>
+        <li><strong>Art. 34:</strong> Obligación de cancelación y bloqueo a petición del titular. Plazo de respuesta: 15 días hábiles.</li>
+        <li><strong>Plazo post-relación comercial:</strong> hasta que venza la prescripción legal aplicable (mínimo 5 años para datos fiscales).</li>
+      </ul>
+    </div>
+
+    <div class="reg-block">
+      <h3>Código de Comercio / SAT</h3>
+      <ul>
+        <li>Registros contables y fiscales: <strong>10 años</strong> (Art. 46 Código de Comercio).</li>
+        <li>Comprobantes fiscales digitales (CFDI): <strong>5 años</strong> mínimo.</li>
+      </ul>
+    </div>
+
+    <div class="reg-block">
+      <h3>GDPR (aplicable si hay titulares en la Unión Europea)</h3>
+      <ul>
+        <li><strong>Art. 5(e):</strong> Limitación del plazo de conservación — no más tiempo del necesario.</li>
+        <li><strong>Art. 17:</strong> Derecho de supresión ("derecho al olvido") — respuesta en 30 días.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- 7. Próximos pasos -->
+  <section>
+    <h2><span class="num">7</span> Próximos pasos</h2>
+    <ul class="checklist">
+      <li><span class="check"></span> Validar periodos de retención con el área legal/compliance de Telmex.</li>
+      <li><span class="check"></span> Definir mecanismo de archivo para <code>Order</code> (Big Object vs. sistema externo).</li>
+      <li><span class="check"></span> Diseñar proceso de atención a solicitudes de derecho al olvido (LFPDPPP Art. 34).</li>
+      <li><span class="check"></span> Implementar campo <code>ExpiresAt__c</code> en objetos de staging vlocity.</li>
+      <li><span class="check"></span> Crear Apex Schedulable de purga para caches de catálogo.</li>
+      <li><span class="check"></span> Actualizar sección 6 con fuentes verificadas del deep-research workflow.</li>
+      <li><span class="check"></span> Revisar impacto en brownfield: identificar jobs o flows existentes que ya hagan limpieza.</li>
+    </ul>
+  </section>
+
+</main>
+
+<footer>
+  Telmex TAC · ADP · 2026-10-30 · Borrador — pendiente de validación legal y enriquecimiento con fuentes verificadas
+</footer>
+
+</body>
+</html>

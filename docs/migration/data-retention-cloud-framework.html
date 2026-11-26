@@ -1,0 +1,2092 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Framework de Retención y Gestión de Datos en Cloud</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --navy:    #0a1628;
+      --blue:    #1a56db;
+      --lblue:   #3b82f6;
+      --sky:     #e8f0fe;
+      --accent:  #06b6d4;
+      --green:   #10b981;
+      --amber:   #f59e0b;
+      --red:     #ef4444;
+      --gray50:  #f8fafc;
+      --gray100: #f1f5f9;
+      --gray200: #e2e8f0;
+      --gray400: #94a3b8;
+      --gray600: #475569;
+      --gray800: #1e293b;
+      --text:    #1e293b;
+    }
+
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      font-size: 15px;
+      line-height: 1.65;
+      color: var(--text);
+      background: var(--gray100);
+    }
+
+    /* ── HEADER ── */
+    header {
+      background: linear-gradient(135deg, var(--navy) 0%, #0f2d6b 60%, #1a4db3 100%);
+      color: white;
+      padding: 3rem 3.5rem 2.5rem;
+      position: relative;
+      overflow: hidden;
+    }
+
+    header::after {
+      content: '';
+      position: absolute;
+      right: -60px; top: -60px;
+      width: 320px; height: 320px;
+      background: radial-gradient(circle, rgba(59,130,246,0.15) 0%, transparent 70%);
+      border-radius: 50%;
+    }
+
+    header .eyebrow {
+      font-size: 0.72rem;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 0.5rem;
+      font-weight: 600;
+    }
+
+    header h1 {
+      font-size: 2rem;
+      font-weight: 800;
+      line-height: 1.2;
+      margin-bottom: 0.6rem;
+    }
+
+    header .desc {
+      font-size: 0.95rem;
+      color: rgba(255,255,255,0.72);
+      max-width: 680px;
+    }
+
+    .tags { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 1.2rem; }
+    .tag-pill {
+      background: rgba(255,255,255,0.12);
+      border: 1px solid rgba(255,255,255,0.2);
+      border-radius: 20px;
+      padding: 0.2rem 0.8rem;
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    /* ── NAV TOC ── */
+    .toc {
+      background: white;
+      border-bottom: 1px solid var(--gray200);
+      padding: 0.7rem 3.5rem;
+      display: flex;
+      gap: 0.3rem;
+      flex-wrap: wrap;
+    }
+
+    .toc a {
+      color: var(--gray600);
+      text-decoration: none;
+      font-size: 0.8rem;
+      padding: 0.25rem 0.7rem;
+      border-radius: 4px;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .toc a:hover { background: var(--sky); color: var(--blue); }
+
+    /* ── MAIN ── */
+    main {
+      max-width: 1160px;
+      margin: 0 auto;
+      padding: 2.5rem 2rem 5rem;
+    }
+
+    /* ── SECTIONS ── */
+    section {
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.06), 0 4px 16px rgba(0,0,0,0.04);
+      padding: 2rem 2.2rem;
+      margin-bottom: 2rem;
+    }
+
+    section > h2 {
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: var(--navy);
+      display: flex;
+      align-items: center;
+      gap: 0.7rem;
+      padding-bottom: 0.8rem;
+      border-bottom: 2px solid var(--sky);
+      margin-bottom: 1.4rem;
+    }
+
+    .h2-num {
+      background: var(--blue);
+      color: white;
+      border-radius: 50%;
+      min-width: 1.7rem;
+      height: 1.7rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+
+    h3 {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--navy);
+      margin: 1.4rem 0 0.6rem;
+    }
+
+    h3:first-child { margin-top: 0; }
+
+    p { font-size: 0.9rem; color: var(--gray600); margin-bottom: 0.6rem; }
+
+    /* ── TABLES ── */
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+
+    thead tr { background: var(--gray50); }
+
+    th {
+      text-align: left;
+      padding: 0.55rem 0.9rem;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--navy);
+      border-bottom: 2px solid var(--gray200);
+    }
+
+    td {
+      padding: 0.6rem 0.9rem;
+      border-bottom: 1px solid var(--gray100);
+      vertical-align: top;
+      color: var(--gray800);
+    }
+
+    tr:last-child td { border-bottom: none; }
+    tbody tr:hover td { background: var(--gray50); }
+
+    code {
+      font-family: 'Cascadia Code', 'Consolas', monospace;
+      font-size: 0.8em;
+      background: var(--sky);
+      color: var(--blue);
+      padding: 0.1em 0.4em;
+      border-radius: 3px;
+    }
+
+    /* ── TIERS ── */
+    .tiers {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0;
+      border: 1px solid var(--gray200);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    .tier {
+      padding: 1.2rem 1rem;
+      text-align: center;
+      border-right: 1px solid var(--gray200);
+    }
+
+    .tier:last-child { border-right: none; }
+
+    .tier .t-label {
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      margin-bottom: 0.5rem;
+    }
+
+    .tier .t-name {
+      font-size: 1rem;
+      font-weight: 800;
+      margin-bottom: 0.3rem;
+    }
+
+    .tier .t-latency {
+      font-size: 0.75rem;
+      color: var(--gray600);
+      margin-bottom: 0.5rem;
+    }
+
+    .tier .t-cost {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 0.15rem 0.6rem;
+      border-radius: 20px;
+      display: inline-block;
+    }
+
+    .tier-hot   { background: #fff5f5; }
+    .tier-hot   .t-label { color: #dc2626; }
+    .tier-hot   .t-name  { color: #dc2626; }
+    .tier-hot   .t-cost  { background: #fee2e2; color: #dc2626; }
+
+    .tier-warm  { background: #fffbeb; }
+    .tier-warm  .t-label { color: #d97706; }
+    .tier-warm  .t-name  { color: #d97706; }
+    .tier-warm  .t-cost  { background: #fef3c7; color: #d97706; }
+
+    .tier-cold  { background: #eff6ff; }
+    .tier-cold  .t-label { color: #2563eb; }
+    .tier-cold  .t-name  { color: #2563eb; }
+    .tier-cold  .t-cost  { background: #dbeafe; color: #2563eb; }
+
+    .tier-frozen { background: #f0fdfa; }
+    .tier-frozen .t-label { color: #0891b2; }
+    .tier-frozen .t-name  { color: #0891b2; }
+    .tier-frozen .t-cost  { background: #cffafe; color: #0891b2; }
+
+    .tier-desc {
+      font-size: 0.78rem;
+      color: var(--gray600);
+      margin-top: 0.4rem;
+    }
+
+    /* ── CARDS GRID ── */
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 1rem;
+    }
+
+    .card {
+      background: var(--gray50);
+      border: 1px solid var(--gray200);
+      border-radius: 8px;
+      padding: 1rem 1.1rem;
+    }
+
+    .card-icon {
+      font-size: 1.4rem;
+      margin-bottom: 0.4rem;
+    }
+
+    .card h4 {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--navy);
+      margin-bottom: 0.35rem;
+    }
+
+    .card p {
+      font-size: 0.82rem;
+      margin: 0;
+    }
+
+    /* ── TAGS ── */
+    .badge {
+      display: inline-block;
+      border-radius: 12px;
+      padding: 0.15rem 0.6rem;
+      font-size: 0.72rem;
+      font-weight: 700;
+    }
+
+    .b-green  { background: #d1fae5; color: #065f46; }
+    .b-blue   { background: #dbeafe; color: #1e40af; }
+    .b-amber  { background: #fef3c7; color: #92400e; }
+    .b-red    { background: #fee2e2; color: #991b1b; }
+    .b-cyan   { background: #cffafe; color: #164e63; }
+    .b-purple { background: #ede9fe; color: #5b21b6; }
+
+    /* ── PIPELINE ── */
+    .pipeline {
+      display: flex;
+      align-items: stretch;
+      gap: 0;
+      overflow-x: auto;
+      padding: 0.5rem 0;
+    }
+
+    .p-step {
+      flex: 1;
+      min-width: 120px;
+      background: var(--sky);
+      border: 1px solid var(--gray200);
+      border-right: none;
+      padding: 0.9rem 0.8rem;
+      text-align: center;
+      position: relative;
+    }
+
+    .p-step:first-child { border-radius: 8px 0 0 8px; }
+
+    .p-step:last-child {
+      border-right: 1px solid var(--gray200);
+      border-radius: 0 8px 8px 0;
+    }
+
+    .p-step::after {
+      content: '›';
+      position: absolute;
+      right: -12px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--blue);
+      font-size: 1.4rem;
+      font-weight: 900;
+      z-index: 1;
+    }
+
+    .p-step:last-child::after { display: none; }
+
+    .p-step .ps-phase {
+      font-size: 0.65rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--blue);
+      margin-bottom: 0.25rem;
+    }
+
+    .p-step .ps-name {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--navy);
+    }
+
+    .p-step .ps-desc {
+      font-size: 0.72rem;
+      color: var(--gray600);
+      margin-top: 0.2rem;
+    }
+
+    /* ── PROS/CONS ── */
+    .compare {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+    }
+
+    .compare-col {
+      background: var(--gray50);
+      border: 1px solid var(--gray200);
+      border-radius: 8px;
+      padding: 1rem;
+    }
+
+    .compare-col h4 {
+      font-size: 0.82rem;
+      font-weight: 700;
+      margin-bottom: 0.6rem;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .compare-col ul {
+      padding-left: 1.2rem;
+      font-size: 0.83rem;
+      color: var(--gray600);
+    }
+
+    .compare-col li { margin-bottom: 0.3rem; }
+
+    /* ── CHECKLIST ── */
+    .checklist { list-style: none; padding: 0; }
+
+    .checklist li {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.6rem;
+      padding: 0.45rem 0;
+      border-bottom: 1px solid var(--gray100);
+      font-size: 0.87rem;
+      color: var(--gray800);
+    }
+
+    .checklist li:last-child { border-bottom: none; }
+
+    .chk-box {
+      width: 1rem; height: 1rem;
+      border: 2px solid var(--blue);
+      border-radius: 3px;
+      flex-shrink: 0;
+      margin-top: 0.2rem;
+    }
+
+    /* ── CALLOUT ── */
+    .callout {
+      border-left: 4px solid var(--blue);
+      background: var(--sky);
+      border-radius: 0 6px 6px 0;
+      padding: 0.8rem 1.1rem;
+      font-size: 0.86rem;
+      color: #1e3a6e;
+      margin: 1rem 0;
+    }
+
+    .callout strong { color: var(--navy); }
+
+    .callout-warn {
+      border-color: var(--amber);
+      background: #fffbeb;
+      color: #78350f;
+    }
+
+    /* ── TIER CONDITIONS ── */
+    .tier-cond-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+      margin-top: 1rem;
+    }
+
+    .tier-cond {
+      border-radius: 8px;
+      border: 1px solid var(--gray200);
+      overflow: hidden;
+    }
+
+    .tc-header {
+      font-size: 0.82rem;
+      font-weight: 800;
+      padding: 0.6rem 1rem;
+      border-bottom: 1px solid var(--gray200);
+    }
+
+    .tier-cond ul {
+      padding: 0.7rem 1rem 0.7rem 1.8rem;
+      font-size: 0.82rem;
+      color: var(--gray600);
+    }
+
+    .tier-cond li { margin-bottom: 0.35rem; }
+
+    .tier-cond-hot  { background: #fff5f5; }
+    .tier-cond-hot  .tc-header { background: #fee2e2; color: #991b1b; }
+    .tier-cond-warm { background: #fffbeb; }
+    .tier-cond-warm .tc-header { background: #fef3c7; color: #92400e; }
+    .tier-cond-cold { background: #eff6ff; }
+    .tier-cond-cold .tc-header { background: #dbeafe; color: #1e40af; }
+    .tier-cond-arch { background: #f0fdfa; }
+    .tier-cond-arch .tc-header { background: #cffafe; color: #164e63; }
+
+    /* ── PURGE CONDITIONS ── */
+    .purge-conditions { display: flex; flex-direction: column; gap: 0.5rem; margin-top: 0.8rem; }
+
+    .purge-cond {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.9rem;
+      background: var(--gray50);
+      border: 1px solid var(--gray200);
+      border-radius: 7px;
+      padding: 0.7rem 1rem;
+      font-size: 0.86rem;
+      color: var(--gray800);
+    }
+
+    .purge-num {
+      background: var(--green);
+      color: white;
+      border-radius: 50%;
+      min-width: 1.5rem;
+      height: 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.75rem;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    @media (max-width: 720px) {
+      .tier-cond-grid { grid-template-columns: 1fr; }
+    }
+
+    /* ── IMPL STEPS ── */
+    .impl-steps { display: flex; flex-direction: column; gap: 0.6rem; margin-top: 0.8rem; }
+
+    .impl-step {
+      display: flex;
+      gap: 1rem;
+      align-items: flex-start;
+      background: var(--gray50);
+      border: 1px solid var(--gray200);
+      border-radius: 8px;
+      padding: 0.8rem 1rem;
+    }
+
+    .impl-num {
+      background: var(--blue);
+      color: white;
+      border-radius: 50%;
+      min-width: 1.6rem;
+      height: 1.6rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.78rem;
+      font-weight: 700;
+      flex-shrink: 0;
+      margin-top: 0.1rem;
+    }
+
+    .impl-body { flex: 1; }
+    .impl-body strong { font-size: 0.88rem; color: var(--navy); display: block; margin-bottom: 0.2rem; }
+    .impl-body p { font-size: 0.83rem; margin: 0; }
+
+    /* ── ARCH PATTERNS ── */
+    .arch-pattern {
+      border: 1px solid var(--gray200);
+      border-radius: 10px;
+      overflow: hidden;
+      margin-bottom: 1.2rem;
+    }
+
+    .arch-header {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      background: var(--sky);
+      padding: 0.9rem 1.2rem;
+      border-bottom: 1px solid var(--gray200);
+    }
+
+    .arch-icon {
+      font-size: 1.6rem;
+      min-width: 2rem;
+      text-align: center;
+    }
+
+    .arch-name {
+      font-size: 0.95rem;
+      font-weight: 800;
+      color: var(--navy);
+    }
+
+    .arch-when {
+      font-size: 0.78rem;
+      color: var(--gray600);
+      margin-top: 0.15rem;
+      font-style: italic;
+    }
+
+    .arch-pattern > p {
+      padding: 0.9rem 1.2rem 0;
+      margin: 0;
+    }
+
+    .arch-guide {
+      background: var(--gray50);
+      margin: 0.8rem 1.2rem 1.2rem;
+      border: 1px solid var(--gray200);
+      border-radius: 6px;
+      padding: 0.8rem 1rem;
+    }
+
+    .arch-guide-title {
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--blue);
+      margin-bottom: 0.5rem;
+    }
+
+    .arch-guide ol {
+      padding-left: 1.2rem;
+      font-size: 0.83rem;
+      color: var(--gray600);
+    }
+
+    .arch-guide ol li { margin-bottom: 0.4rem; }
+
+    /* ── ANTIPATTERNS ── */
+    .antipattern {
+      border: 1px solid #fecaca;
+      border-radius: 10px;
+      overflow: hidden;
+      margin-bottom: 1.4rem;
+    }
+
+    .ap-header {
+      display: flex;
+      align-items: flex-start;
+      gap: 1rem;
+      background: #fff5f5;
+      padding: 0.9rem 1.2rem;
+      border-bottom: 1px solid #fecaca;
+    }
+
+    .ap-icon { font-size: 1.4rem; min-width: 1.8rem; margin-top: 0.1rem; }
+
+    .ap-name {
+      font-size: 0.93rem;
+      font-weight: 800;
+      color: #991b1b;
+    }
+
+    .ap-symptom {
+      font-size: 0.78rem;
+      color: #7f1d1d;
+      margin-top: 0.15rem;
+      font-style: italic;
+    }
+
+    .ap-body {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0;
+    }
+
+    .ap-col {
+      padding: 1rem 1.2rem;
+      font-size: 0.84rem;
+      color: var(--gray600);
+    }
+
+    .ap-col:first-child {
+      border-right: 1px solid var(--gray200);
+    }
+
+    .ap-col-title {
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--navy);
+      margin-bottom: 0.5rem;
+    }
+
+    .ap-col p { font-size: 0.83rem; margin-bottom: 0.5rem; }
+
+    .ap-col ol {
+      padding-left: 1.1rem;
+      font-size: 0.83rem;
+    }
+
+    .ap-col ol li { margin-bottom: 0.4rem; }
+
+    @media (max-width: 720px) {
+      .ap-body { grid-template-columns: 1fr; }
+      .ap-col:first-child { border-right: none; border-bottom: 1px solid var(--gray200); }
+    }
+
+    /* ── FOOTER ── */
+    footer {
+      text-align: center;
+      font-size: 0.76rem;
+      color: var(--gray400);
+      padding: 1.5rem 0 2.5rem;
+    }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 720px) {
+      header { padding: 2rem 1.5rem; }
+      .toc   { padding: 0.7rem 1.2rem; }
+      main   { padding: 1.5rem 1rem 3rem; }
+      section { padding: 1.4rem 1.2rem; }
+      .tiers  { grid-template-columns: 1fr 1fr; }
+      .compare { grid-template-columns: 1fr; }
+      header h1 { font-size: 1.5rem; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="eyebrow">Industry Framework · Cloud &amp; SaaS/PaaS</div>
+  <h1>Retención y Gestión de Datos en Cloud</h1>
+  <p class="desc">
+    Framework de industria para el diseño de políticas de retención, estrategias de almacenamiento por capas,
+    migración de grandes volúmenes y buenas prácticas en plataformas SaaS y PaaS.
+  </p>
+  <div class="tags">
+    <span class="tag-pill">Cloud Storage Tiers</span>
+    <span class="tag-pill">Data Lifecycle</span>
+    <span class="tag-pill">SaaS / PaaS</span>
+    <span class="tag-pill">Big Data Migration</span>
+    <span class="tag-pill">Compliance</span>
+    <span class="tag-pill">ETL / ELT</span>
+  </div>
+</header>
+
+<nav class="toc">
+  <a href="#fundamentos">1. Fundamentos</a>
+  <a href="#clasificacion">2. Clasificación</a>
+  <a href="#tiers">3. Storage Tiers</a>
+  <a href="#lifecycle">4. Lifecycle Policy</a>
+  <a href="#saas-paas">5. SaaS &amp; PaaS</a>
+  <a href="#migracion">6. Migración</a>
+  <a href="#volumen">7. Grandes Volúmenes</a>
+  <a href="#compliance">8. Compliance</a>
+  <a href="#antipatrones">9. Antipatrones</a>
+  <a href="#checklist">10. Checklist</a>
+</nav>
+
+<main>
+
+  <!-- 1 -->
+  <section id="fundamentos">
+    <h2><span class="h2-num">1</span> Fundamentos del Framework</h2>
+    <p>
+      Un framework de retención de datos define <strong>qué datos conservar, durante cuánto tiempo, en qué capa de almacenamiento
+      y bajo qué condiciones eliminarlos</strong>. En entornos cloud el problema escala: el costo de almacenamiento,
+      la latencia de acceso y el riesgo regulatorio varían radicalmente según el tier elegido.
+    </p>
+
+    <div class="cards" style="margin-top:1.2rem">
+      <div class="card">
+        <div class="card-icon">🎯</div>
+        <h4>Propósito</h4>
+        <p>Equilibrar costo de almacenamiento, disponibilidad, cumplimiento legal y rendimiento operativo a lo largo del ciclo de vida del dato.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">⚖️</div>
+        <h4>Principio de minimización</h4>
+        <p>Retener solo lo necesario para la finalidad declarada. Cada byte extra es costo, riesgo legal y superficie de ataque.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">🔄</div>
+        <h4>Automatización first</h4>
+        <p>Las políticas de retención que dependen de acción manual son ineficaces. La transición entre tiers y la purga deben ser automáticas.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">📐</div>
+        <h4>Segregación por dominio</h4>
+        <p>Una política global única es un antipatrón. Cada dominio de negocio (transaccional, analytics, logs, PII) requiere su propia política.</p>
+      </div>
+    </div>
+
+    <div class="callout" style="margin-top:1.2rem">
+      <strong>Referencia de industria:</strong> AWS Well-Architected Framework (Cost Optimization pillar), Google Cloud Data Lifecycle Management,
+      Azure Data Governance, NIST SP 800-188 (De-Identification), ISO/IEC 27001 A.8.3 Media Handling.
+    </div>
+  </section>
+
+  <!-- 2 -->
+  <section id="clasificacion">
+    <h2><span class="h2-num">2</span> Clasificación de datos</h2>
+    <p>La clasificación es el paso previo a cualquier decisión de retención. Sin ella, toda política es arbitraria.</p>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Clase</th>
+          <th>Descripción</th>
+          <th>Ejemplos</th>
+          <th>Sensibilidad</th>
+          <th>Retención típica</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>PII / Datos personales</strong></td>
+          <td>Identifican directa o indirectamente a una persona física</td>
+          <td>Nombre, email, teléfono, geolocalización, IP</td>
+          <td><span class="badge b-red">Crítica</span></td>
+          <td>Duración de la relación + 2–5 años</td>
+        </tr>
+        <tr>
+          <td><strong>Financiero / Fiscal</strong></td>
+          <td>Registros contables, transacciones, facturas</td>
+          <td>Órdenes, pagos, CFDI, contratos</td>
+          <td><span class="badge b-red">Crítica</span></td>
+          <td>5–10 años (regulatorio)</td>
+        </tr>
+        <tr>
+          <td><strong>Operacional transaccional</strong></td>
+          <td>Estado actual de entidades de negocio</td>
+          <td>Orders, Cases, Assets, Accounts activos</td>
+          <td><span class="badge b-amber">Alta</span></td>
+          <td>Ciclo de vida + 2 años</td>
+        </tr>
+        <tr>
+          <td><strong>Analítico / Histórico</strong></td>
+          <td>Agregados, métricas, eventos pasados</td>
+          <td>Clickstream, métricas de rendimiento, logs de actividad</td>
+          <td><span class="badge b-blue">Media</span></td>
+          <td>6 meses–5 años (negocio define)</td>
+        </tr>
+        <tr>
+          <td><strong>Staging / Temporal</strong></td>
+          <td>Datos en tránsito, caches derivados, intermedios de ETL</td>
+          <td>Tablas de staging, colas de integración, snapshots temporales</td>
+          <td><span class="badge b-green">Baja</span></td>
+          <td>Horas–días (TTL corto)</td>
+        </tr>
+        <tr>
+          <td><strong>Logs de sistema</strong></td>
+          <td>Trazas de infraestructura, auditoría de accesos, eventos de plataforma</td>
+          <td>CloudTrail, App logs, Platform Events</td>
+          <td><span class="badge b-blue">Media</span></td>
+          <td>30 días–2 años</td>
+        </tr>
+        <tr>
+          <td><strong>Configuración / Metadata</strong></td>
+          <td>Definición del sistema, esquemas, versiones</td>
+          <td>Schema definitions, API contracts, feature flags</td>
+          <td><span class="badge b-cyan">Variable</span></td>
+          <td>Versión actual + N versiones atrás</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- 3 -->
+  <section id="tiers">
+    <h2><span class="h2-num">3</span> Storage Tiers en Cloud</h2>
+    <p>
+      Los grandes proveedores cloud (AWS, Azure, GCP) estructuran el almacenamiento en capas con distinto costo,
+      latencia y disponibilidad. Mover datos al tier correcto es el principal mecanismo de optimización de costos
+      sin sacrificar disponibilidad operativa.
+    </p>
+
+    <div class="tiers">
+      <div class="tier tier-hot">
+        <div class="t-label">Tier 1</div>
+        <div class="t-name">🔥 Hot</div>
+        <div class="t-latency">Latencia: &lt;10 ms</div>
+        <div class="t-cost">Costo: $$$</div>
+        <div class="t-desc">Datos activos, acceso frecuente. Bases de datos transaccionales, APIs en tiempo real.</div>
+      </div>
+      <div class="tier tier-warm">
+        <div class="t-label">Tier 2</div>
+        <div class="t-name">☀️ Warm</div>
+        <div class="t-latency">Latencia: ms–seg</div>
+        <div class="t-cost">Costo: $$</div>
+        <div class="t-desc">Acceso ocasional. Data warehouses, reportes históricos recientes (últimos 90 días).</div>
+      </div>
+      <div class="tier tier-cold">
+        <div class="t-label">Tier 3</div>
+        <div class="t-name">❄️ Cold</div>
+        <div class="t-latency">Latencia: min</div>
+        <div class="t-cost">Costo: $</div>
+        <div class="t-desc">Acceso esporádico. Auditorías, archivos de cumplimiento, backups de largo plazo.</div>
+      </div>
+      <div class="tier tier-frozen">
+        <div class="t-label">Tier 4</div>
+        <div class="t-name">🧊 Archive</div>
+        <div class="t-latency">Latencia: horas</div>
+        <div class="t-cost">Costo: ¢</div>
+        <div class="t-desc">Retención regulatoria pura. S3 Glacier Deep Archive, Azure Archive, GCS Archive.</div>
+      </div>
+    </div>
+
+    <h3 style="margin-top:1.4rem">Equivalencias por proveedor</h3>
+    <table>
+      <thead>
+        <tr><th>Tier</th><th>AWS</th><th>Azure</th><th>Google Cloud</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><span class="badge b-red">Hot</span></td>
+          <td>S3 Standard / RDS / DynamoDB</td>
+          <td>Blob Hot / Azure SQL / Cosmos DB</td>
+          <td>Cloud Storage Standard / Cloud SQL / Spanner</td>
+        </tr>
+        <tr>
+          <td><span class="badge b-amber">Warm</span></td>
+          <td>S3 Standard-IA / S3 Intelligent-Tiering</td>
+          <td>Blob Cool</td>
+          <td>Cloud Storage Nearline</td>
+        </tr>
+        <tr>
+          <td><span class="badge b-blue">Cold</span></td>
+          <td>S3 Glacier Instant / Glacier Flexible</td>
+          <td>Blob Cold</td>
+          <td>Cloud Storage Coldline</td>
+        </tr>
+        <tr>
+          <td><span class="badge b-cyan">Archive</span></td>
+          <td>S3 Glacier Deep Archive</td>
+          <td>Blob Archive</td>
+          <td>Cloud Storage Archive</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="callout" style="margin-top:1rem">
+      <strong>Best practice:</strong> Activar <em>Intelligent Tiering</em> (AWS) o <em>Lifecycle Policies</em> (Azure/GCP) para que el movimiento entre capas sea automático basado en patrones de acceso reales — no en suposiciones del diseñador.
+    </div>
+
+    <h3 style="margin-top:1.8rem">Condiciones de asignación y transición por tier</h3>
+    <p>Cada dato debe cumplir condiciones explícitas para vivir en un tier y para moverse al siguiente.
+    Sin estas condiciones definidas, las lifecycle rules son arbitrarias.</p>
+
+    <!-- Tier conditions grid -->
+    <div class="tier-cond-grid">
+
+      <div class="tier-cond tier-cond-hot">
+        <div class="tc-header">🔥 Hot — condiciones de entrada</div>
+        <ul>
+          <li>Creado dentro de la ventana operativa activa (últimas horas o días configurados)</li>
+          <li>Frecuencia de acceso &gt; 1 lectura/semana en promedio</li>
+          <li>Referenciado por una transacción en curso (Order abierta, Case activo, sesión viva)</li>
+          <li>La operación que lo consume requiere latencia &lt; 100 ms</li>
+          <li>Sujeto a escrituras frecuentes (updates, appends)</li>
+        </ul>
+      </div>
+
+      <div class="tier-cond tier-cond-warm">
+        <div class="tc-header">☀️ Warm — condiciones de transición desde Hot</div>
+        <ul>
+          <li>Sin acceso en los últimos 30–90 días</li>
+          <li>El objeto de negocio asociado cambió a estado cerrado/inactivo (Order completada, Case resuelto)</li>
+          <li>Solo se consulta para reportes o auditoría interna, no para operación en tiempo real</li>
+          <li>Frecuencia de acceso &lt; 1 lectura/mes</li>
+          <li><strong>Condición de permanencia:</strong> mientras exista obligación de disponibilidad en minutos (no horas)</li>
+        </ul>
+      </div>
+
+      <div class="tier-cond tier-cond-cold">
+        <div class="tc-header">❄️ Cold — condiciones de transición desde Warm</div>
+        <ul>
+          <li>Sin acceso en más de 90–180 días</li>
+          <li>Superó el periodo operativo pero aún está dentro del periodo regulatorio</li>
+          <li>Solo se accede ante auditorías, litigios o solicitudes del titular (GDPR/LFPDPPP)</li>
+          <li>Latencia de recuperación en minutos es aceptable para el caso de uso</li>
+          <li><strong>Condición bloqueante:</strong> no puede moverse a Cold si tiene Legal Hold que requiera acceso rápido</li>
+        </ul>
+      </div>
+
+      <div class="tier-cond tier-cond-arch">
+        <div class="tc-header">🧊 Archive — condiciones de transición desde Cold</div>
+        <ul>
+          <li>Superó el periodo de uso operativo Y el periodo de consulta esporádica</li>
+          <li>El único motivo de retención es regulatorio (SAT 5 años, SOX 7 años, etc.)</li>
+          <li>Latencia de horas para recuperación es aceptable — nadie justifica acceso más rápido</li>
+          <li><strong>Regla de entrada obligatoria:</strong> si el dato tiene obligación regulatoria pero cero valor operativo → Archive directamente, no Cold</li>
+        </ul>
+      </div>
+
+    </div>
+
+    <h3 style="margin-top:1.6rem">Condiciones bloqueantes — impiden cualquier transición descendente</h3>
+    <p>Estas condiciones deben evaluarse <strong>antes de mover</strong> un dato a un tier inferior o purgarlo. Si cualquiera es verdadera, la transición se detiene.</p>
+    <table>
+      <thead>
+        <tr><th>Condición bloqueante</th><th>Acción requerida</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>🔒 <strong>Legal Hold activo</strong></td>
+          <td>Freeze total — no mover, no purgar, hasta que el área legal libere el hold explícitamente</td>
+        </tr>
+        <tr>
+          <td>🔗 <strong>Referenciado por proceso en curso</strong></td>
+          <td>Mantener en Hot hasta que el proceso padre cierre (Order, Case, sesión)</td>
+        </tr>
+        <tr>
+          <td>📅 <strong>Dentro del periodo mínimo regulatorio</strong></td>
+          <td>No puede ir a Archive antes de cumplir el mínimo legal — verificar contra tabla de retención por clase</td>
+        </tr>
+        <tr>
+          <td>💾 <strong>Backup del objeto no completado</strong></td>
+          <td>Esperar confirmación del backup antes de cualquier transición o purga</td>
+        </tr>
+        <tr>
+          <td>⚠️ <strong>Schema incompatible con el destino</strong></td>
+          <td>Transformar y validar el dato antes de mover; no migrar formato roto</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3 style="margin-top:1.6rem">Condiciones de purga (exit conditions)</h3>
+    <p>Un dato solo puede purgarse cuando cumple <strong>todas</strong> las siguientes condiciones simultáneamente:</p>
+    <div class="purge-conditions">
+      <div class="purge-cond">
+        <div class="purge-num">1</div>
+        <div><strong>TTL vencido</strong> — superó el TTL máximo definido para su clase de dato</div>
+      </div>
+      <div class="purge-cond">
+        <div class="purge-num">2</div>
+        <div><strong>Sin Legal Hold activo</strong> — consulta al registro central de holds devuelve vacío para este objeto</div>
+      </div>
+      <div class="purge-cond">
+        <div class="purge-num">3</div>
+        <div><strong>Archivado confirmado</strong> — si había obligación de archivo previo a la purga, el checksum del archivo fue verificado en destino</div>
+      </div>
+      <div class="purge-cond">
+        <div class="purge-num">4</div>
+        <div><strong>Sin referencias activas</strong> — el objeto no es referenciado por ningún registro activo en el sistema (integridad referencial limpia)</div>
+      </div>
+      <div class="purge-cond">
+        <div class="purge-num">5</div>
+        <div><strong>Audit log generado</strong> — la destrucción será registrada con timestamp, actor y método para evidencia regulatoria</div>
+      </div>
+    </div>
+
+    <div class="callout" style="margin-top:1.2rem">
+      <strong>Implementación práctica:</strong> estas condiciones se vuelven ejecutables con tres elementos en el modelo de datos:
+      un campo <code>RetentionClass</code> (define el TTL aplicable),
+      un campo <code>ExpiresAt</code> (fecha calculada al crear el registro),
+      y una tabla <code>LegalHold</code> consultable antes de cada transición.
+      Sin estos tres elementos, las condiciones son intención sin mecanismo.
+    </div>
+  </section>
+
+  <!-- 4 -->
+  <section id="lifecycle">
+    <h2><span class="h2-num">4</span> Política de ciclo de vida del dato</h2>
+
+    <div class="pipeline" style="margin-bottom:1.4rem">
+      <div class="p-step">
+        <div class="ps-phase">Ingesta</div>
+        <div class="ps-name">Creación</div>
+        <div class="ps-desc">Clasificar y etiquetar desde el origen</div>
+      </div>
+      <div class="p-step">
+        <div class="ps-phase">Activo</div>
+        <div class="ps-name">Hot Storage</div>
+        <div class="ps-desc">Acceso frecuente, latencia baja</div>
+      </div>
+      <div class="p-step">
+        <div class="ps-phase">Transición</div>
+        <div class="ps-name">Warm / Cold</div>
+        <div class="ps-desc">Automático por regla de edad o acceso</div>
+      </div>
+      <div class="p-step">
+        <div class="ps-phase">Retención</div>
+        <div class="ps-name">Archive</div>
+        <div class="ps-desc">Cumplimiento regulatorio</div>
+      </div>
+      <div class="p-step">
+        <div class="ps-phase">Expiración</div>
+        <div class="ps-name">Purga</div>
+        <div class="ps-desc">Borrado seguro certificado</div>
+      </div>
+    </div>
+
+    <h3>Reglas de transición — criterios</h3>
+    <table>
+      <thead>
+        <tr><th>Criterio</th><th>Descripción</th><th>Cuándo usar</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Por edad (time-based)</strong></td>
+          <td>Mover/eliminar al cumplir N días desde creación o última modificación</td>
+          <td>Datos con ciclo de vida predecible (transacciones, logs)</td>
+        </tr>
+        <tr>
+          <td><strong>Por acceso (access-based)</strong></td>
+          <td>Mover si no se accede en N días</td>
+          <td>Datos con patrón de acceso variable (analytics, reportes)</td>
+        </tr>
+        <tr>
+          <td><strong>Por evento de negocio</strong></td>
+          <td>Archivar al cambiar estado del objeto (ej. Order cerrada, Case resuelto)</td>
+          <td>Datos transaccionales con estados de ciclo de vida claros</td>
+        </tr>
+        <tr>
+          <td><strong>Por versión (version-based)</strong></td>
+          <td>Retener N versiones; purgar el resto</td>
+          <td>Configuración, metadata, snapshots de catálogo</td>
+        </tr>
+        <tr>
+          <td><strong>Por tamaño (size-based)</strong></td>
+          <td>Archivar particiones antiguas al alcanzar límite de tamaño</td>
+          <td>Tablas de alta frecuencia de escritura (IoT, eventos)</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>Borrado seguro en cloud</h3>
+    <p>
+      <strong>Eliminar un objeto en cloud no garantiza su destrucción física inmediata.</strong> Los datos pueden persistir en snapshots,
+      backups, cachés de CDN, logs de replicación y medios físicos del datacenter. Un framework de borrado seguro debe cubrir
+      todos esos vectores, no solo el delete lógico del registro.
+    </p>
+
+    <div class="callout callout-warn">
+      <strong>Concepto crítico — Crypto-shredding:</strong> en object storage cloud, el patrón más eficiente y auditable
+      es cifrar cada dato con su propia CMK (Customer Managed Key) y destruir la clave cuando expira la retención.
+      El dato se vuelve matemáticamente irrecuperable sin necesidad de sobrescribir bytes físicos, lo cual es imposible
+      de garantizar en almacenamiento distribuido.
+    </div>
+
+    <h3 style="margin-top:1.4rem">Métodos de borrado seguro — comparativa</h3>
+    <table>
+      <thead>
+        <tr><th>Método</th><th>Aplica a</th><th>Garantía</th><th>Costo operativo</th><th>Auditabilidad</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Crypto-shredding (CMK delete)</strong></td>
+          <td>Object storage, SaaS, DB cifradas</td>
+          <td>Irrecuperabilidad matemática</td>
+          <td>Bajo (eliminar clave = ms)</td>
+          <td><span class="badge b-green">Alta</span> — KMS audit log</td>
+        </tr>
+        <tr>
+          <td><strong>Sobrescritura (DoD 5220.22-M)</strong></td>
+          <td>Block storage (EBS, Azure Disk, SAN)</td>
+          <td>Física sobre sectores del disco</td>
+          <td>Alto (múltiples pasadas)</td>
+          <td><span class="badge b-blue">Media</span> — certificado del proceso</td>
+        </tr>
+        <tr>
+          <td><strong>Soft delete + purga programada</strong></td>
+          <td>DB relacionales, SaaS (Salesforce, ServiceNow)</td>
+          <td>Lógica; depende de purga efectiva</td>
+          <td>Medio (batch jobs)</td>
+          <td><span class="badge b-blue">Media</span> — logs de job</td>
+        </tr>
+        <tr>
+          <td><strong>Partition drop</strong></td>
+          <td>Data warehouses, tablas analíticas particionadas</td>
+          <td>Lógica + física dependiente del motor</td>
+          <td>Muy bajo (O(1))</td>
+          <td><span class="badge b-green">Alta</span> — DDL audit</td>
+        </tr>
+        <tr>
+          <td><strong>Destrucción de medios (certificada)</strong></td>
+          <td>Hardware físico descomisionado</td>
+          <td>Física total (triturado/desmagnetizado)</td>
+          <td>Solo en hardware propio; nube = proveedor</td>
+          <td><span class="badge b-green">Alta</span> — certificado ISO 21964</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>Guía de implementación: Crypto-shredding (patrón recomendado para cloud)</h3>
+    <div class="impl-steps">
+      <div class="impl-step">
+        <div class="impl-num">1</div>
+        <div class="impl-body">
+          <strong>Definir granularidad de cifrado</strong>
+          <p>Decidir si se cifra por registro individual, por tenant, por dominio de negocio o por tabla completa.
+          Un CMK por tenant permite eliminar todos sus datos destruyendo una sola clave.</p>
+        </div>
+      </div>
+      <div class="impl-step">
+        <div class="impl-num">2</div>
+        <div class="impl-body">
+          <strong>Provisionar CMKs en KMS</strong>
+          <p>AWS KMS / Azure Key Vault / GCP Cloud KMS. Configurar rotación automática anual.
+          Habilitar CloudTrail / Monitor logs sobre cada uso de la clave (cifrar, descifrar, destruir).</p>
+        </div>
+      </div>
+      <div class="impl-step">
+        <div class="impl-num">3</div>
+        <div class="impl-body">
+          <strong>Asociar datos a su CMK desde la ingesta</strong>
+          <p>Cada objeto/registro almacenado lleva metadato <code>kms_key_id</code>. Sin esta asociación,
+          el crypto-shredding no es posible a nivel granular.</p>
+        </div>
+      </div>
+      <div class="impl-step">
+        <div class="impl-num">4</div>
+        <div class="impl-body">
+          <strong>Implementar el proceso de expiración</strong>
+          <p>Al llegar la fecha de expiración del dato: (a) verificar ausencia de Legal Hold activo,
+          (b) exportar si hay obligación de archivo, (c) ejecutar <code>ScheduleKeyDeletion</code>
+          con periodo de espera mínimo (7–30 días para AWS). El dato queda irrecuperable al vencer la espera.</p>
+        </div>
+      </div>
+      <div class="impl-step">
+        <div class="impl-num">5</div>
+        <div class="impl-body">
+          <strong>Limpiar snapshots, backups y réplicas</strong>
+          <p>Destruir la CMK no elimina las copias físicas de los datos cifrados. Los snapshots de DB,
+          backups S3 y réplicas cross-region también deben expirar bajo la misma política.
+          Configurar lifecycle rules en todos los buckets de backup.</p>
+        </div>
+      </div>
+      <div class="impl-step">
+        <div class="impl-num">6</div>
+        <div class="impl-body">
+          <strong>Generar evidencia auditable</strong>
+          <p>Exportar el KMS audit log de la destrucción de clave. Este log es la evidencia ante
+          reguladores (GDPR Art. 17, LFPDPPP Art. 34, PCI-DSS). Conservar el log de destrucción
+          el mismo tiempo que el dato debía conservarse.</p>
+        </div>
+      </div>
+    </div>
+
+    <h3>Guía de implementación: Legal Hold (retención legal activa)</h3>
+    <p>Un Legal Hold congela la purga de datos que están bajo litigio, auditoría o investigación regulatoria.
+    Sin este proceso integrado, los jobs de purga automática pueden destruir evidencia legalmente relevante.</p>
+
+    <div class="impl-steps">
+      <div class="impl-step">
+        <div class="impl-num">1</div>
+        <div class="impl-body">
+          <strong>Registrar el hold en un sistema de control central</strong>
+          <p>Tabla o servicio que asocia: <code>entidad_id</code> + <code>tipo_objeto</code> + <code>motivo</code>
+          + <code>fecha_inicio</code> + <code>owner_legal</code>. Sin registro central, los holds se olvidan.</p>
+        </div>
+      </div>
+      <div class="impl-step">
+        <div class="impl-num">2</div>
+        <div class="impl-body">
+          <strong>Bloquear el pipeline de purga</strong>
+          <p>Antes de ejecutar cualquier job de borrado o transición de tier, consultar el registro de holds.
+          Si el objeto tiene hold activo → skip + log. Nunca eliminar en silencio.</p>
+        </div>
+      </div>
+      <div class="impl-step">
+        <div class="impl-num">3</div>
+        <div class="impl-body">
+          <strong>Revisar y liberar holds periódicamente</strong>
+          <p>Legal Hold sin revisión periódica acumula datos indefinidamente. Cada hold debe tener
+          una fecha de revisión obligatoria. Al liberarlo, el objeto vuelve al pipeline normal de retención.</p>
+        </div>
+      </div>
+    </div>
+
+    <h3>Borrado seguro en SaaS — consideraciones específicas</h3>
+    <table>
+      <thead>
+        <tr><th>Plataforma SaaS</th><th>Mecanismo de borrado</th><th>Limitación a tener en cuenta</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Salesforce</strong></td>
+          <td>Bulk API 2.0 hard delete; <code>Database.delete()</code> + <code>Database.emptyRecycleBin()</code></td>
+          <td>La papelera de reciclaje retiene 15 días; usar <code>emptyRecycleBin</code> para borrado inmediato</td>
+        </tr>
+        <tr>
+          <td><strong>ServiceNow</strong></td>
+          <td>REST API delete + Data Destruction request</td>
+          <td>Los attachments y audit logs tienen políticas independientes del registro principal</td>
+        </tr>
+        <tr>
+          <td><strong>SAP / Workday</strong></td>
+          <td>Data Retention Manager / GDPR Toolbox</td>
+          <td>Algunos campos son requeridos por el módulo FI; requieren anonimización en vez de borrado</td>
+        </tr>
+        <tr>
+          <td><strong>Snowflake / BigQuery</strong></td>
+          <td><code>DROP TABLE</code> / <code>DELETE</code> + Time Travel expiration</td>
+          <td>Time Travel retiene datos N días post-delete; considerar en cálculo de GDPR deadlines</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- 5 -->
+  <section id="saas-paas">
+    <h2><span class="h2-num">5</span> Consideraciones para SaaS y PaaS</h2>
+
+    <h3>El dilema del SaaS: no controlas la infraestructura</h3>
+    <p>
+      En plataformas SaaS (Salesforce, ServiceNow, SAP, Workday), el almacenamiento físico es responsabilidad del proveedor.
+      La estrategia de retención opera sobre <strong>objetos lógicos</strong>, no sobre archivos o particiones directas.
+    </p>
+
+    <table>
+      <thead>
+        <tr><th>Aspecto</th><th>SaaS</th><th>PaaS</th><th>IaaS / On-prem</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Control de tiers</strong></td>
+          <td>Limitado al modelo del proveedor</td>
+          <td>Alto (managed DBs, object storage)</td>
+          <td>Total</td>
+        </tr>
+        <tr>
+          <td><strong>Purga de datos</strong></td>
+          <td>API / soft delete / exportación previa</td>
+          <td>SQL DELETE, storage lifecycle rules</td>
+          <td>Cualquier mecanismo</td>
+        </tr>
+        <tr>
+          <td><strong>Límites de almacenamiento</strong></td>
+          <td>Cuota de licencia (ej. Salesforce: 10 GB base)</td>
+          <td>Escala automática con costo variable</td>
+          <td>Capacidad física provisionada</td>
+        </tr>
+        <tr>
+          <td><strong>Archivado nativo</strong></td>
+          <td>Big Objects (Salesforce), archiving APIs</td>
+          <td>Cold/Archive tiers del proveedor cloud</td>
+          <td>Tape, NAS, object storage propio</td>
+        </tr>
+        <tr>
+          <td><strong>Portabilidad del dato</strong></td>
+          <td>Exportación necesaria antes de cambio de proveedor</td>
+          <td>Alta (formatos estándar)</td>
+          <td>Total</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3 style="margin-top:1.4rem">Best practices SaaS con grandes volúmenes</h3>
+    <div class="cards">
+      <div class="card">
+        <h4>Externalizar el histórico</h4>
+        <p>El SaaS no es un data warehouse. Datos históricos (+2 años) deben vivir en un lake externo (S3, ADLS) y consultarse via External Objects o APIs.</p>
+      </div>
+      <div class="card">
+        <h4>API-first para la purga</h4>
+        <p>Usar las APIs de bulk delete del proveedor. En Salesforce: Bulk API 2.0 para purgas de millones de registros sin timeouts.</p>
+      </div>
+      <div class="card">
+        <h4>Monitorear storage consumption</h4>
+        <p>Alertas automáticas al 70/80/90% de cuota. Sin monitoring, las sorpresas de almacenamiento llegan en el momento de menor conveniencia.</p>
+      </div>
+      <div class="card">
+        <h4>TTL en objetos de integración</h4>
+        <p>Mensajes, colas, staging tables y caches derivados llevan TTL desde su creación. Sin TTL explícito se acumulan indefinidamente.</p>
+      </div>
+      <div class="card">
+        <h4>Backups fuera del SaaS</h4>
+        <p>La copia de seguridad no puede depender del mismo proveedor cuya falla quieres cubrir. Al menos una copia en almacenamiento externo.</p>
+      </div>
+      <div class="card">
+        <h4>Versioning de schema</h4>
+        <p>Cada cambio de schema que invalide datos históricos requiere una estrategia de migración o un snapshot previo inmutable.</p>
+      </div>
+    </div>
+
+    <div class="callout callout-warn" style="margin-top:1rem">
+      <strong>Riesgo frecuente:</strong> usar el SaaS operacional como repositorio analítico. Esto satura el almacenamiento, degrada el rendimiento de las APIs transaccionales y hace que las consultas compitan con operaciones en tiempo real. Separar siempre OLTP de OLAP.
+    </div>
+  </section>
+
+  <!-- 6 -->
+  <section id="migracion">
+    <h2><span class="h2-num">6</span> Estrategias de migración de datos en Cloud</h2>
+
+    <h3>Las 6 R de la migración cloud (AWS / Gartner)</h3>
+    <table>
+      <thead>
+        <tr><th>Estrategia</th><th>Descripción</th><th>Impacto en retención</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><span class="badge b-green">Rehost</span> (Lift &amp; Shift)</td>
+          <td>Mover como está, sin cambios de arquitectura</td>
+          <td>Se heredan políticas actuales; oportunidad de limpiar antes de mover</td>
+        </tr>
+        <tr>
+          <td><span class="badge b-blue">Replatform</span> (Lift &amp; Reshape)</td>
+          <td>Migrar con optimizaciones menores (ej. DB managed)</td>
+          <td>Aprovechar lifecycle policies nativas del nuevo tier</td>
+        </tr>
+        <tr>
+          <td><span class="badge b-purple">Refactor</span> (Re-architect)</td>
+          <td>Rediseñar para cloud-native</td>
+          <td>Diseñar retención desde cero con mejores patrones</td>
+        </tr>
+        <tr>
+          <td><span class="badge b-amber">Repurchase</span></td>
+          <td>Cambiar a SaaS diferente</td>
+          <td>Exportar y transformar datos históricos antes del cutover</td>
+        </tr>
+        <tr>
+          <td><span class="badge b-cyan">Retain</span></td>
+          <td>Mantener on-prem o en estado actual</td>
+          <td>Definir qué datos históricos se sincronizan hacia cloud</td>
+        </tr>
+        <tr>
+          <td><span class="badge b-red">Retire</span></td>
+          <td>Descontinuar sistemas sin uso</td>
+          <td>Archivar lo regulatoriamente obligatorio, purgar el resto</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>Patrones de migración de grandes volúmenes</h3>
+
+    <div class="compare" style="margin-top:0.8rem">
+      <div class="compare-col">
+        <h4>🔄 Big Bang Migration</h4>
+        <ul>
+          <li>Cutover único en ventana de mantenimiento</li>
+          <li>Simple de coordinar</li>
+          <li>Alto riesgo: si falla, rollback total</li>
+          <li>Adecuado para volúmenes menores a 50 GB con downtime aceptable</li>
+        </ul>
+      </div>
+      <div class="compare-col">
+        <h4>🐌 Trickle / Incremental Migration</h4>
+        <ul>
+          <li>Migración continua en paralelo al sistema origen</li>
+          <li>CDC (Change Data Capture) sincroniza deltas</li>
+          <li>Cutover gradual por dominio o entidad</li>
+          <li>Recomendado para volúmenes &gt; 100 GB o sistemas 24/7</li>
+        </ul>
+      </div>
+      <div class="compare-col">
+        <h4>🏗️ Strangler Fig</h4>
+        <ul>
+          <li>Sistema destino reemplaza funcionalidades del origen de a poco</li>
+          <li>Coexistencia larga con doble escritura</li>
+          <li>Ideal para migraciones de arquitectura (monolito → microservicios)</li>
+          <li>Requiere proxy/router de tráfico y reconciliación de datos</li>
+        </ul>
+      </div>
+      <div class="compare-col">
+        <h4>📸 Snapshot + Sync</h4>
+        <ul>
+          <li>Snapshot inicial del estado completo</li>
+          <li>Sync incremental con logs binarios o CDC hasta cutover</li>
+          <li>Minimiza ventana de downtime</li>
+          <li>Patrón recomendado para DBs transaccionales de alto volumen</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3>Pipeline de migración cloud-to-cloud</h3>
+    <div class="pipeline" style="margin-top:0.6rem">
+      <div class="p-step">
+        <div class="ps-phase">Análisis</div>
+        <div class="ps-name">Discovery</div>
+        <div class="ps-desc">Inventario, volumetría, dependencias</div>
+      </div>
+      <div class="p-step">
+        <div class="ps-phase">Limpieza</div>
+        <div class="ps-name">Data Quality</div>
+        <div class="ps-desc">Deduplicar, purgar obsoletos, enriquecer</div>
+      </div>
+      <div class="p-step">
+        <div class="ps-phase">Extracción</div>
+        <div class="ps-name">Extract</div>
+        <div class="ps-desc">Bulk export / CDC / API</div>
+      </div>
+      <div class="p-step">
+        <div class="ps-phase">Transform</div>
+        <div class="ps-name">Mapping</div>
+        <div class="ps-desc">Schema mapping, normalización</div>
+      </div>
+      <div class="p-step">
+        <div class="ps-phase">Carga</div>
+        <div class="ps-name">Load</div>
+        <div class="ps-desc">Bulk insert con validación</div>
+      </div>
+      <div class="p-step">
+        <div class="ps-phase">Validación</div>
+        <div class="ps-name">Reconcile</div>
+        <div class="ps-desc">Conteos, checksums, muestreo</div>
+      </div>
+    </div>
+
+    <h3>KPIs de una migración exitosa</h3>
+    <table>
+      <thead>
+        <tr><th>KPI</th><th>Definición</th><th>Umbral típico</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Data completeness</strong></td>
+          <td>% de registros migrados vs. origen</td>
+          <td>100% (tolerar 0 pérdida)</td>
+        </tr>
+        <tr>
+          <td><strong>Data accuracy</strong></td>
+          <td>% de campos con valor correcto post-transformación</td>
+          <td>&gt; 99.9%</td>
+        </tr>
+        <tr>
+          <td><strong>Migration velocity</strong></td>
+          <td>Registros por segundo en la carga</td>
+          <td>Depende del SLA de ventana de mantenimiento</td>
+        </tr>
+        <tr>
+          <td><strong>Cutover downtime</strong></td>
+          <td>Tiempo de indisponibilidad durante el switch</td>
+          <td>&lt; RTO acordado con el negocio</td>
+        </tr>
+        <tr>
+          <td><strong>Rollback time</strong></td>
+          <td>Tiempo para revertir si falla</td>
+          <td>Debe estar medido y probado antes del cutover</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- 7 -->
+  <section id="volumen">
+    <h2><span class="h2-num">7</span> Manejo de grandes volúmenes en Cloud</h2>
+
+    <h3>Patrones de arquitectura para datos masivos</h3>
+    <p>Cada patrón resuelve un problema diferente. Elegir mal la arquitectura de almacenamiento es la causa más frecuente
+    de escalabilidad fallida y costos desorbitados a largo plazo.</p>
+
+    <!-- Data Lakehouse -->
+    <div class="arch-pattern">
+      <div class="arch-header">
+        <span class="arch-icon">🏠</span>
+        <div>
+          <div class="arch-name">Data Lakehouse</div>
+          <div class="arch-when">Cuándo usarlo: proyectos &gt; 1 TB que necesitan tanto consultas analíticas como capacidades ACID transaccionales</div>
+        </div>
+      </div>
+      <p>Fusiona la economía del data lake (almacenamiento bruto en object storage barato) con las garantías del data warehouse
+      (ACID, schema enforcement, time travel). Implementaciones maduras: <strong>Apache Iceberg</strong>, <strong>Delta Lake</strong> (Databricks),
+      <strong>Apache Hudi</strong>, todas sobre S3 / ADLS / GCS.</p>
+      <div class="arch-guide">
+        <div class="arch-guide-title">Guía de implementación</div>
+        <ol>
+          <li><strong>Elegir el formato de tabla:</strong> Iceberg para máxima portabilidad multi-engine; Delta Lake si ya usas Databricks/Spark; Hudi si necesitas upserts frecuentes (CDC de alta velocidad).</li>
+          <li><strong>Estructurar en zonas:</strong> <em>Raw</em> (ingesta sin transformar), <em>Curated</em> (limpio, tipado, particionado), <em>Serving</em> (agregados para consumo). Las políticas de retención se aplican por zona: Raw = TTL corto; Serving = largo.</li>
+          <li><strong>Habilitar Time Travel:</strong> configura el periodo de retención de snapshots históricos (ej. 30 días en Delta Lake con <code>delta.logRetentionDuration</code>). Pasado ese periodo, los snapshots expirados son purgables con <code>VACUUM</code>.</li>
+          <li><strong>Configurar compaction automática:</strong> los archivos pequeños degradan el rendimiento exponencialmente. Programar <code>OPTIMIZE</code> periódico para consolidar.</li>
+          <li><strong>Particionamiento obligatorio por fecha:</strong> toda tabla con &gt; 100 M filas debe tener <code>PARTITIONED BY (year, month)</code> o similar. Habilita purgas O(1) con DROP PARTITION.</li>
+        </ol>
+      </div>
+    </div>
+
+    <!-- Lambda -->
+    <div class="arch-pattern">
+      <div class="arch-header">
+        <span class="arch-icon">λ</span>
+        <div>
+          <div class="arch-name">Lambda Architecture</div>
+          <div class="arch-when">Cuándo usarlo: cuando necesitas latencia baja en tiempo real Y precisión histórica exacta simultáneamente</div>
+        </div>
+      </div>
+      <p>Tres capas independientes: <strong>Batch layer</strong> (fuente de verdad, recalcula todo el histórico periódicamente),
+      <strong>Speed layer</strong> (streaming para los últimos datos, aproximado pero rápido),
+      <strong>Serving layer</strong> (fusiona batch + speed para responder consultas).</p>
+      <div class="arch-guide">
+        <div class="arch-guide-title">Guía de implementación</div>
+        <ol>
+          <li><strong>Batch layer:</strong> Spark / Hadoop sobre S3. Recalcula vistas completas en ventanas de horas. Los datos raw son inmutables y append-only — nunca se modifican, solo se añaden.</li>
+          <li><strong>Speed layer:</strong> Kafka + Flink / Spark Streaming / Kinesis Data Analytics. Retención en el speed layer: típicamente 24–72 horas (solo el gap hasta que el batch los cubre).</li>
+          <li><strong>Serving layer:</strong> Cassandra, HBase, o un DW como Redshift/BigQuery que combina resultados de ambas capas.</li>
+          <li><strong>Retención diferenciada:</strong> batch layer = retención regulatoria completa; speed layer = TTL muy corto (horas); serving layer = ventana de consulta operativa (30–90 días).</li>
+          <li><strong>Advertencia:</strong> mantener dos pipelines paralelos (batch + streaming) duplica la complejidad operativa. Evaluar Kappa si el reprocesamiento del log es viable.</li>
+        </ol>
+      </div>
+    </div>
+
+    <!-- Kappa -->
+    <div class="arch-pattern">
+      <div class="arch-header">
+        <span class="arch-icon">κ</span>
+        <div>
+          <div class="arch-name">Kappa Architecture</div>
+          <div class="arch-when">Cuándo usarlo: cuando el histórico puede rehacerse reprocesando el log de eventos y no necesitas precisión de batch</div>
+        </div>
+      </div>
+      <p>Un solo pipeline de streaming. El log de eventos (Kafka / Kinesis) es la fuente de verdad inmutable.
+      Si necesitas recalcular el histórico, se reprocesa el log desde el principio con un consumer diferente.
+      Más simple que Lambda, pero requiere que el log sea inmutable y lo suficientemente barato para retenerlo largo tiempo.</p>
+      <div class="arch-guide">
+        <div class="arch-guide-title">Guía de implementación</div>
+        <ol>
+          <li><strong>Diseñar el log como fuente de verdad:</strong> cada evento es append-only, inmutable, con timestamp y versión de schema (Apache Avro + Schema Registry).</li>
+          <li><strong>Definir retención del log:</strong> Kafka permite retención por tiempo (<code>retention.ms</code>) o por tamaño (<code>retention.bytes</code>). Para Kappa con reprocesamiento histórico, el log debe vivir en S3 (Kafka Tiered Storage) con retención tan larga como el histórico regulatorio.</li>
+          <li><strong>Reprocesamiento como mecanismo de "migración":</strong> al cambiar la lógica de negocio, lanzar un nuevo consumer group desde offset 0 en un topic de staging, validar, y promover. El dato "migrado" es el resultado del reprocesamiento, no una copia del dato original.</li>
+          <li><strong>Monitorear lag del consumer:</strong> un consumer group atrasado no ve los datos recientes. Alertar si el lag supera el TTL del speed layer.</li>
+        </ol>
+      </div>
+    </div>
+
+    <!-- Particionamiento -->
+    <div class="arch-pattern">
+      <div class="arch-header">
+        <span class="arch-icon">📅</span>
+        <div>
+          <div class="arch-name">Particionamiento temporal</div>
+          <div class="arch-when">Cuándo usarlo: SIEMPRE en tablas transaccionales &gt; 10 M filas o con crecimiento mensual &gt; 1 M filas</div>
+        </div>
+      </div>
+      <p>Dividir la tabla en particiones físicas por fecha permite eliminar particiones antiguas en milisegundos (<code>ALTER TABLE DROP PARTITION</code>)
+      sin afectar el resto de la tabla. Es el habilitador técnico más importante para políticas de retención escalables.</p>
+      <div class="arch-guide">
+        <div class="arch-guide-title">Guía de implementación</div>
+        <ol>
+          <li><strong>Elegir la granularidad de partición:</strong> tablas de IoT/eventos → día o hora; tablas transaccionales → mes; tablas de auditoría → trimestre. Demasiadas particiones pequeñas también degradan el rendimiento (problema de "small files").</li>
+          <li><strong>Usar siempre la columna de partición en los WHERE:</strong> una query sin filtro de partición hace full scan de toda la tabla. Documentar y enforcing en code review.</li>
+          <li><strong>Automatizar el DROP de particiones expiradas:</strong> en BigQuery — <code>partition_expiration_days</code> nativo. En Snowflake — Dynamic Data Masking + scheduled task. En PostgreSQL — <code>pg_partman</code> extension. En Redshift — stored procedure con CRON.</li>
+          <li><strong>Validar antes de DROP:</strong> nunca eliminar una partición sin confirmar primero que no está en Legal Hold y que el archivado (si aplica) completó correctamente.</li>
+        </ol>
+      </div>
+    </div>
+
+    <!-- WORM -->
+    <div class="arch-pattern">
+      <div class="arch-header">
+        <span class="arch-icon">🔒</span>
+        <div>
+          <div class="arch-name">Write-Once Read-Many (WORM) — Immutable Storage</div>
+          <div class="arch-when">Cuándo usarlo: datos regulatorios que no pueden modificarse bajo ninguna circunstancia (SOX, PCI-DSS, HIPAA)</div>
+        </div>
+      </div>
+      <p>Object Lock garantiza que los datos no pueden modificarse ni borrarse durante el periodo de retención configurado,
+      incluso por el administrador de la cuenta. El equivalente digital de sellar un archivo físico.</p>
+      <div class="arch-guide">
+        <div class="arch-guide-title">Guía de implementación (AWS S3 Object Lock)</div>
+        <ol>
+          <li><strong>Habilitar Object Lock en el bucket:</strong> debe hacerse en la creación; no puede habilitarse después. Configurar modo <em>Compliance</em> (ni AWS puede eliminar) vs. <em>Governance</em> (admins con permisos especiales pueden).</li>
+          <li><strong>Establecer el periodo de retención:</strong> <code>RetainUntilDate</code> por objeto o <code>DefaultRetention</code> por bucket. Una vez establecido en modo Compliance, no puede acortarse.</li>
+          <li><strong>Separar buckets WORM de buckets operativos:</strong> nunca mezclar datos mutables e inmutables en el mismo bucket. Los permisos de escritura en el bucket WORM deben ser mínimos.</li>
+          <li><strong>Verificar periódicamente la integridad:</strong> S3 Object Lock no previene la corrupción silenciosa. Habilitar S3 Replication con checksum verification o usar S3 Checksums (SHA-256) para validación periódica.</li>
+        </ol>
+      </div>
+    </div>
+
+    <!-- Columnar -->
+    <div class="arch-pattern">
+      <div class="arch-header">
+        <span class="arch-icon">📊</span>
+        <div>
+          <div class="arch-name">Formatos columnares + compresión</div>
+          <div class="arch-when">Cuándo usarlo: cualquier almacenamiento analítico o de archivo &gt; 10 GB. El ahorro de costo es inmediato.</div>
+        </div>
+      </div>
+      <p>Los formatos columnares (Parquet, ORC) almacenan los datos por columna en vez de por fila.
+      Para cargas analíticas (leer pocas columnas de muchas filas) reducen I/O hasta 100x vs. CSV row-based.</p>
+      <div class="arch-guide">
+        <div class="arch-guide-title">Guía de implementación</div>
+        <ol>
+          <li><strong>Formato recomendado:</strong> Parquet para máxima compatibilidad (Spark, Athena, BigQuery, Snowflake, Pandas). ORC si el ecosistema es 100% Hive/Hadoop.</li>
+          <li><strong>Algoritmo de compresión:</strong> Snappy (compresión media, descompresión muy rápida) para datos de acceso frecuente. ZSTD (mejor ratio, comparable velocidad) para archivos de largo plazo. Evitar GZIP — no es splittable, bloquea el paralelismo de Spark.</li>
+          <li><strong>Tamaño de archivo óptimo:</strong> apuntar a archivos de 128 MB–1 GB. Por debajo de 10 MB el overhead de metadata supera el beneficio. Usar compaction periódica para consolidar archivos pequeños generados por streaming.</li>
+          <li><strong>Habilitar predicate pushdown y column pruning:</strong> asegurarse de que el query engine (Athena, Spark, Trino) aplique pushdown. Sin esto, el formato columnar no da su mayor beneficio.</li>
+          <li><strong>Costo estimado de ahorro:</strong> datos CSV de 1 TB → Parquet + ZSTD ≈ 80–120 GB. A $0.023/GB-mes en S3 Standard = ahorro de ~$21/mes por cada TB original.</li>
+        </ol>
+      </div>
+    </div>
+
+    <h3 style="margin-top:1.4rem">Reglas de escalabilidad para políticas de retención</h3>
+    <table>
+      <thead>
+        <tr><th>Volumen</th><th>Estrategia de purga</th><th>Herramienta recomendada</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>&lt; 1 M registros</td>
+          <td>DELETE con WHERE clause, job diario</td>
+          <td>Cron job / Scheduled Flow</td>
+        </tr>
+        <tr>
+          <td>1–100 M registros</td>
+          <td>Batch delete en chunks (5 000–10 000 por lote), con retry</td>
+          <td>Apex Batch / AWS Glue / Azure Data Factory</td>
+        </tr>
+        <tr>
+          <td>100 M – 1 B registros</td>
+          <td>DROP PARTITION (time-partitioned tables)</td>
+          <td>BigQuery / Snowflake / Redshift partition pruning</td>
+        </tr>
+        <tr>
+          <td>&gt; 1 B registros</td>
+          <td>Lifecycle rules automáticas sobre object storage; no DELETE row-by-row</td>
+          <td>S3 Lifecycle / GCS Object Lifecycle / Azure Blob Lifecycle</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="callout" style="margin-top:1rem">
+      <strong>Regla de oro:</strong> nunca hacer <code>DELETE</code> fila por fila sobre tablas de cientos de millones de registros.
+      El costo de I/O y el lock contention lo hacen impracticable. Diseñar siempre la tabla con particionamiento temporal desde el inicio.
+    </div>
+  </section>
+
+  <!-- 8 -->
+  <section id="compliance">
+    <h2><span class="h2-num">8</span> Cumplimiento regulatorio — referencia global</h2>
+
+    <table>
+      <thead>
+        <tr><th>Regulación</th><th>Ámbito</th><th>Periodos clave</th><th>Impacto en retención</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>GDPR</strong></td>
+          <td>UE / datos de ciudadanos europeos globalmente</td>
+          <td>Minimización: solo lo necesario para la finalidad</td>
+          <td>Derecho al olvido (Art. 17); 30 días para responder</td>
+        </tr>
+        <tr>
+          <td><strong>CCPA / CPRA</strong></td>
+          <td>California, EE.UU.</td>
+          <td>Según finalidad declarada</td>
+          <td>Derecho a eliminación; disclosure de retención en política de privacidad</td>
+        </tr>
+        <tr>
+          <td><strong>LFPDPPP</strong></td>
+          <td>México</td>
+          <td>5 años post-cierre de relación comercial (mínimo)</td>
+          <td>Cancelación + bloqueo a petición del titular; 15 días hábiles de respuesta</td>
+        </tr>
+        <tr>
+          <td><strong>PCI-DSS v4</strong></td>
+          <td>Global — datos de tarjetas de pago</td>
+          <td>Logs de auditoría: 12 meses; 3 meses accesibles</td>
+          <td>Datos de tarjeta: purgar tras la autorización; no almacenar CVV post-transacción</td>
+        </tr>
+        <tr>
+          <td><strong>HIPAA</strong></td>
+          <td>EE.UU. — datos de salud</td>
+          <td>6 años desde creación o vigencia</td>
+          <td>Cifrado obligatorio en reposo y tránsito; logs de acceso requeridos</td>
+        </tr>
+        <tr>
+          <td><strong>SOX</strong></td>
+          <td>Empresas cotizadas EE.UU.</td>
+          <td>7 años para registros financieros</td>
+          <td>Inmutabilidad de registros financieros (WORM); auditoría de cambios</td>
+        </tr>
+        <tr>
+          <td><strong>ISO 27001</strong></td>
+          <td>Global — seguridad de la información</td>
+          <td>Según política interna documentada</td>
+          <td>A.8.3: gestión de medios; A.18.1: cumplimiento de obligaciones legales</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="callout callout-warn" style="margin-top:1rem">
+      <strong>Principio clave:</strong> las obligaciones regulatorias son <em>mínimos</em>, no objetivos. Retener más tiempo del necesario
+      aumenta el riesgo de brechas, el costo de almacenamiento y la exposición legal. Retener menos del mínimo legal expone a sanciones.
+      El framework debe vivir exactamente en ese rango.
+    </div>
+  </section>
+
+  <!-- 9 -->
+  <section id="antipatrones">
+    <h2><span class="h2-num">9</span> Antipatrones comunes — causas, consecuencias y corrección</h2>
+    <p>Cada antipatrón tiene un síntoma observable, una causa raíz y una corrección concreta. Identificarlos temprano
+    es más barato que remediarlos en producción.</p>
+
+    <div class="antipattern">
+      <div class="ap-header">
+        <span class="ap-icon">🚫</span>
+        <div>
+          <div class="ap-name">Retener todo "por si acaso" (Data Hoarding)</div>
+          <div class="ap-symptom">Síntoma: el almacenamiento crece linealmente sin que nadie pueda justificar qué contiene</div>
+        </div>
+      </div>
+      <div class="ap-body">
+        <div class="ap-col">
+          <div class="ap-col-title">¿Por qué ocurre?</div>
+          <p>El equipo de tecnología no tiene visibilidad del costo real por GB. El negocio percibe que "guardar más siempre es mejor".
+          No existe un proceso de clasificación de datos que asigne responsabilidad de retención.</p>
+          <p><strong>Consecuencias:</strong> costo de almacenamiento ilimitado; mayor superficie de ataque ante brechas;
+          riesgo legal amplificado (más datos = más exposición en caso de litigio o regulación); degradación del rendimiento
+          de backups y queries full-scan.</p>
+        </div>
+        <div class="ap-col">
+          <div class="ap-col-title">Corrección paso a paso</div>
+          <ol>
+            <li>Ejecutar un inventario de datos con volumetría y fecha de último acceso (<em>data audit</em>).</li>
+            <li>Identificar los datasets sin acceso en más de 12 meses → candidatos a archivo o purga inmediata.</li>
+            <li>Asignar un <em>data owner</em> por dominio que responda la pregunta: "¿por qué necesitamos esto?"</li>
+            <li>Implementar un proceso de aprobación para datos sin TTL definido: si nadie puede justificarlo, se purga.</li>
+            <li>Publicar un dashboard de costo por equipo/dominio. La visibilidad de costos cambia el comportamiento más que cualquier política.</li>
+          </ol>
+        </div>
+      </div>
+    </div>
+
+    <div class="antipattern">
+      <div class="ap-header">
+        <span class="ap-icon">🚫</span>
+        <div>
+          <div class="ap-name">Política de retención global única (One-size-fits-all)</div>
+          <div class="ap-symptom">Síntoma: existe un documento que dice "retener todo 7 años" sin distinción de tipo de dato</div>
+        </div>
+      </div>
+      <div class="ap-body">
+        <div class="ap-col">
+          <div class="ap-col-title">¿Por qué ocurre?</div>
+          <p>El área legal define el periodo más largo requerido por regulación y lo aplica a todo.
+          Es la opción conservadora y simple, pero ignora que PII, logs de sistema, datos de staging y
+          registros financieros tienen requerimientos radicalmente distintos.</p>
+          <p><strong>Consecuencias:</strong> logs temporales de integración que deberían expirar en horas se retienen 7 años;
+          PII se conserva más allá de lo permitido (viola GDPR/LFPDPPP); costos desproporcionados en datos de nulo valor.</p>
+        </div>
+        <div class="ap-col">
+          <div class="ap-col-title">Corrección paso a paso</div>
+          <ol>
+            <li>Segmentar el inventario de datos por clase (ver Sección 2).</li>
+            <li>Para cada clase, definir TTL mínimo (regulación) y máximo (negocio). El TTL real vive entre ambos.</li>
+            <li>Documentar el owner y el fundamento de cada TTL. Sin fundamento, no hay TTL válido.</li>
+            <li>Implementar las políticas por dominio con mecanismos independientes (lifecycle rules separadas, buckets separados, schedulers distintos).</li>
+            <li>Revisar anualmente: las regulaciones y el negocio cambian.</li>
+          </ol>
+        </div>
+      </div>
+    </div>
+
+    <div class="antipattern">
+      <div class="ap-header">
+        <span class="ap-icon">🚫</span>
+        <div>
+          <div class="ap-name">Purga manual sin automatización</div>
+          <div class="ap-symptom">Síntoma: existe una tarea en Jira que dice "limpiar tabla X mensualmente" asignada a un desarrollador</div>
+        </div>
+      </div>
+      <div class="ap-body">
+        <div class="ap-col">
+          <div class="ap-col-title">¿Por qué ocurre?</div>
+          <p>La purga se diseñó como una tarea operativa en lugar de infraestructura. Se considera "fácil de hacer después"
+          y nunca se prioriza. El primer mes se hace; al tercer mes se olvida; al año nadie recuerda por qué existía.</p>
+          <p><strong>Consecuencias:</strong> incumplimiento regulatorio silencioso (datos que debían borrarse siguen vivos);
+          acumulación de datos de staging que satura el sistema; deuda técnica creciente.</p>
+        </div>
+        <div class="ap-col">
+          <div class="ap-col-title">Corrección paso a paso</div>
+          <ol>
+            <li>Tratar la purga como infraestructura, no como tarea. Debe estar en el pipeline de CI/CD o en un scheduler declarativo.</li>
+            <li>Configurar lifecycle rules nativas del proveedor cloud donde sea posible (S3, GCS, Azure Blob) — son más confiables que cualquier job custom.</li>
+            <li>Para bases de datos: scheduled procedures o batch jobs con alertas de fallo. Si el job falla, debe disparar una alerta visible, no fallar silenciosamente.</li>
+            <li>Agregar métricas de ejecución: registros purgados por corrida, errores, duración. Sin métricas, no sabes si la purga funcionó.</li>
+            <li>Testear el job de purga en staging con datos sintéticos antes de producción.</li>
+          </ol>
+        </div>
+      </div>
+    </div>
+
+    <div class="antipattern">
+      <div class="ap-header">
+        <span class="ap-icon">🚫</span>
+        <div>
+          <div class="ap-name">Usar el SaaS operacional como data warehouse (OLTP/OLAP collision)</div>
+          <div class="ap-symptom">Síntoma: las consultas de reportes degradan el tiempo de respuesta de las APIs transaccionales</div>
+        </div>
+      </div>
+      <div class="ap-body">
+        <div class="ap-col">
+          <div class="ap-col-title">¿Por qué ocurre?</div>
+          <p>Es el camino de menor resistencia: los datos ya están en Salesforce/ServiceNow/SAP, ¿por qué moverlos?
+          El problema no es visible al inicio — emerge cuando el volumen crece y las queries analíticas compiten
+          con las transaccionales por los mismos recursos.</p>
+          <p><strong>Consecuencias:</strong> degradación de APIs en tiempo real; saturación de cuota de almacenamiento SaaS
+          (costosa por GB); consultas analíticas lentas por falta de índices columnares; imposibilidad de cruzar datos
+          de múltiples SaaS en una sola query.</p>
+        </div>
+        <div class="ap-col">
+          <div class="ap-col-title">Corrección paso a paso</div>
+          <ol>
+            <li>Identificar qué consultas son OLTP (tiempo real, bajo volumen) vs. OLAP (histórico, alto volumen). OLTP vive en el SaaS; OLAP en un DW externo.</li>
+            <li>Configurar un pipeline de sincronización: CDC desde el SaaS hacia el DW (Salesforce → Fivetran → Snowflake, por ejemplo).</li>
+            <li>Para datos &gt; 2 años, usar External Objects en el SaaS (consulta sin almacenar) o simplemente redirigir los reportes al DW.</li>
+            <li>Establecer una cuota de almacenamiento máxima por objeto en el SaaS. Si se supera, el dato debe externalizar.</li>
+            <li>Nunca hacer queries de reporting directamente en producción del SaaS durante horario de operación.</li>
+          </ol>
+        </div>
+      </div>
+    </div>
+
+    <div class="antipattern">
+      <div class="ap-header">
+        <span class="ap-icon">🚫</span>
+        <div>
+          <div class="ap-name">Migrar suciedad al nuevo sistema (Dirty Migration)</div>
+          <div class="ap-symptom">Síntoma: post-migración aparecen duplicados, registros huérfanos y datos con formatos inconsistentes</div>
+        </div>
+      </div>
+      <div class="ap-body">
+        <div class="ap-col">
+          <div class="ap-col-title">¿Por qué ocurre?</div>
+          <p>La presión por velocidad lleva a migrar sin limpieza previa. "Lo arreglamos después" es la promesa que nunca se cumple
+          porque una vez en producción, limpiar datos vivos es mucho más costoso y riesgoso que hacerlo en staging.</p>
+          <p><strong>Consecuencias:</strong> duplicados en el sistema destino que afectan integridad referencial;
+          datos obsoletos que consumen cuota; reglas de validación que fallan en el destino;
+          rollback imposible porque el origen ya fue descomisionado.</p>
+        </div>
+        <div class="ap-col">
+          <div class="ap-col-title">Corrección paso a paso</div>
+          <ol>
+            <li><strong>Data profiling primero:</strong> antes de migrar, perfilar el origen: % de nulos por campo, duplicados, distribución de valores, integridad referencial rota.</li>
+            <li><strong>Definir reglas de calidad como criterio de GO/NO-GO:</strong> si el origen tiene &gt; X% de duplicados, la migración no inicia hasta limpiarlos.</li>
+            <li><strong>Purgar en origen, no en destino:</strong> datos obsoletos, huérfanos y duplicados deben eliminarse del sistema origen antes de la extracción.</li>
+            <li><strong>Migrar a staging, no directo a producción:</strong> validar calidad en el destino staging con las mismas reglas del data profiling antes del cutover.</li>
+            <li><strong>Nunca descomisionar el origen hasta confirmar el éxito:</strong> mantener el sistema origen activo al menos 2 semanas post-cutover para poder hacer rollback.</li>
+          </ol>
+        </div>
+      </div>
+    </div>
+
+    <div class="antipattern">
+      <div class="ap-header">
+        <span class="ap-icon">🚫</span>
+        <div>
+          <div class="ap-name">Sin plan de rollback probado</div>
+          <div class="ap-symptom">Síntoma: ante la pregunta "¿cómo revertimos?", el equipo improvisa una respuesta diferente cada vez</div>
+        </div>
+      </div>
+      <div class="ap-body">
+        <div class="ap-col">
+          <div class="ap-col-title">¿Por qué ocurre?</div>
+          <p>El rollback se diseña conceptualmente pero nunca se practica. El equipo asume que la migración va a funcionar
+          y considera el rollback como el "plan B que esperamos no usar". Cuando se necesita, no está probado y
+          se ejecuta bajo máxima presión.</p>
+          <p><strong>Consecuencias:</strong> rollbacks fallidos que extienden el downtime; pérdida de datos generados
+          entre el cutover y el intento de rollback; decisiones de "seguir hacia adelante" por falta de alternativa,
+          aunque el sistema destino esté roto.</p>
+        </div>
+        <div class="ap-col">
+          <div class="ap-col-title">Corrección paso a paso</div>
+          <ol>
+            <li><strong>Definir el punto de no-retorno:</strong> existe un momento en la migración después del cual el rollback ya no es viable (ej. el origen fue descomisionado). Antes de ese punto, el rollback debe ser posible en &lt; RTO.</li>
+            <li><strong>Ensayar el rollback completo en staging:</strong> simular una falla real y ejecutar el rollback como si fuera producción. Medir el tiempo real.</li>
+            <li><strong>Documentar el runbook de rollback:</strong> comandos exactos, orden de ejecución, responsable de cada paso, criterios de decisión. Sin runbook, no hay rollback.</li>
+            <li><strong>Tener criterios Go/No-Go explícitos:</strong> si después de N minutos post-cutover algún KPI falla, se activa el rollback automáticamente sin deliberación.</li>
+            <li><strong>Mantener el sistema origen activo:</strong> no descomisionar hasta que el sistema destino haya operado en producción por al menos 2 semanas sin incidentes.</li>
+          </ol>
+        </div>
+      </div>
+    </div>
+
+    <div class="antipattern">
+      <div class="ap-header">
+        <span class="ap-icon">🚫</span>
+        <div>
+          <div class="ap-name">Cifrado sin gestión de claves (Key Sprawl)</div>
+          <div class="ap-symptom">Síntoma: cada equipo genera sus propias claves de cifrado sin registro central ni rotación</div>
+        </div>
+      </div>
+      <div class="ap-body">
+        <div class="ap-col">
+          <div class="ap-col-title">¿Por qué ocurre?</div>
+          <p>El cifrado se implementa pero la gestión de claves se trata como un detalle. Las claves se guardan en variables
+          de entorno, archivos de config, o en el propio sistema que cifran. La rotación de claves no se automatiza
+          porque "es complicado".</p>
+          <p><strong>Consecuencias:</strong> claves hardcodeadas en repositorios (uno de los vectores de ataque más comunes);
+          imposibilidad de crypto-shredding porque no hay trazabilidad de qué clave cifró qué dato;
+          datos irrecuperables si se pierde la clave; no conformidad con PCI-DSS y HIPAA.</p>
+        </div>
+        <div class="ap-col">
+          <div class="ap-col-title">Corrección paso a paso</div>
+          <ol>
+            <li><strong>Centralizar en KMS:</strong> AWS KMS / Azure Key Vault / GCP Cloud KMS / HashiCorp Vault. Ninguna clave vive fuera del KMS.</li>
+            <li><strong>Un CMK por dominio de datos:</strong> separar las claves de PII, financiero, operacional. Permite destrucción granular.</li>
+            <li><strong>Habilitar rotación automática anual:</strong> AWS KMS soporta rotación automática nativa. Los datos cifrados no necesitan re-cifrarse — solo las futuras escrituras usan la nueva clave.</li>
+            <li><strong>Auditar todos los usos de clave:</strong> CloudTrail (AWS) / Azure Monitor / GCP Cloud Audit Logs. Cualquier uso no autorizado debe disparar alerta inmediata.</li>
+            <li><strong>Separar los permisos:</strong> quien puede crear claves ≠ quien puede usarlas ≠ quien puede destruirlas. Least privilege estricto.</li>
+          </ol>
+        </div>
+      </div>
+    </div>
+
+    <div class="antipattern">
+      <div class="ap-header">
+        <span class="ap-icon">🚫</span>
+        <div>
+          <div class="ap-name">DELETE fila por fila en tablas masivas (Row-by-row Purge)</div>
+          <div class="ap-symptom">Síntoma: el job de purga tarda horas, genera timeouts y en ocasiones falla a la mitad</div>
+        </div>
+      </div>
+      <div class="ap-body">
+        <div class="ap-col">
+          <div class="ap-col-title">¿Por qué ocurre?</div>
+          <p>El diseño inicial funciona con millones de registros. Al llegar a cientos de millones, el mismo
+          <code>DELETE WHERE fecha &lt; X</code> que antes tomaba minutos ahora toma horas y genera lock contention
+          que afecta operaciones en tiempo real.</p>
+          <p><strong>Consecuencias:</strong> lock contention que bloquea escrituras transaccionales; consumo extremo de I/O;
+          logs de transacción que crecen durante el DELETE masivo; jobs que se cortan a la mitad y dejan la tabla
+          en estado inconsistente.</p>
+        </div>
+        <div class="ap-col">
+          <div class="ap-col-title">Corrección según el volumen</div>
+          <ol>
+            <li><strong>&lt; 1 M filas:</strong> <code>DELETE WHERE</code> normal en horario de baja carga. Sin cambio de estrategia.</li>
+            <li><strong>1–50 M filas:</strong> DELETE en micro-batches de 5 000–10 000 registros con <code>LIMIT</code> + loop. Intercalar sleeps de 100ms entre batches para no saturar el motor.</li>
+            <li><strong>50–500 M filas:</strong> <em>Create-Copy-Drop</em>: crear nueva tabla solo con los datos a retener, copiar, hacer swap de nombres, DROP la original. Requiere el doble de espacio temporalmente.</li>
+            <li><strong>&gt; 500 M filas:</strong> diseñar la tabla con particionamiento temporal desde el inicio. <code>ALTER TABLE DROP PARTITION</code> = O(1), sin I/O proporcional al volumen.</li>
+            <li><strong>Object storage:</strong> lifecycle rules automáticas — nunca DELETE programático sobre millones de objetos S3/GCS.</li>
+          </ol>
+        </div>
+      </div>
+    </div>
+
+    <div class="antipattern">
+      <div class="ap-header">
+        <span class="ap-icon">🚫</span>
+        <div>
+          <div class="ap-name">Sin monitoreo de ejecución de políticas (Silent Failures)</div>
+          <div class="ap-symptom">Síntoma: nadie sabe si los jobs de retención están corriendo; se descubren fallas meses después</div>
+        </div>
+      </div>
+      <div class="ap-body">
+        <div class="ap-col">
+          <div class="ap-col-title">¿Por qué ocurre?</div>
+          <p>Las políticas de retención se implementan, se prueban una vez y se "olvidan" en producción. Sin métricas
+          y sin alertas, un job que falla silenciosamente puede pasar meses sin ser detectado, acumulando datos
+          que debían haberse eliminado.</p>
+          <p><strong>Consecuencias:</strong> incumplimiento regulatorio no detectado; costos de almacenamiento que crecen
+          sin explicación; el sistema retiene PII más allá del período permitido; evidencia de falta de control
+          ante una auditoría.</p>
+        </div>
+        <div class="ap-col">
+          <div class="ap-col-title">Corrección paso a paso</div>
+          <ol>
+            <li><strong>Instrumentar cada job:</strong> registrar timestamp de inicio/fin, registros procesados, registros purgados, errores encontrados.</li>
+            <li><strong>Alertas de fallo obligatorias:</strong> cualquier job de retención que falle debe enviar alerta (Slack, PagerDuty, email) al equipo owner — nunca fallar silenciosamente.</li>
+            <li><strong>Alertas de ausencia de ejecución:</strong> si el job no corrió en N horas (su período esperado), disparar alerta. Un job que nunca falla pero tampoco corre es invisiblemente roto.</li>
+            <li><strong>Dashboard de cumplimiento de retención:</strong> para cada objeto/tabla con política definida, mostrar: última ejecución, volumen purgado, desviación vs. TTL esperado.</li>
+            <li><strong>Auditoría periódica manual:</strong> una vez al trimestre, verificar manualmente que los datos con fecha de expiración pasada efectivamente no existen.</li>
+          </ol>
+        </div>
+      </div>
+    </div>
+
+  </section>
+
+  <!-- 10 -->
+  <section id="checklist">
+    <h2><span class="h2-num">10</span> Checklist de implementación</h2>
+
+    <h3>Diseño de la política</h3>
+    <ul class="checklist">
+      <li><span class="chk-box"></span> Inventario completo de objetos/tablas con volumetría y tasa de crecimiento mensual.</li>
+      <li><span class="chk-box"></span> Clasificación de cada dataset (PII, financiero, operacional, staging, log).</li>
+      <li><span class="chk-box"></span> TTL definido para cada clase, validado con legal/compliance.</li>
+      <li><span class="chk-box"></span> Owner de retención asignado por dominio de negocio.</li>
+      <li><span class="chk-box"></span> Criterio de transición entre tiers documentado (edad, acceso, evento de negocio).</li>
+    </ul>
+
+    <h3>Implementación técnica</h3>
+    <ul class="checklist">
+      <li><span class="chk-box"></span> Lifecycle rules configuradas en el proveedor cloud (S3 / Azure Blob / GCS).</li>
+      <li><span class="chk-box"></span> Tablas transaccionales particionadas por fecha desde el inicio.</li>
+      <li><span class="chk-box"></span> Jobs de purga automáticos con logging y alertas de fallo.</li>
+      <li><span class="chk-box"></span> Campos <code>ExpiresAt</code> / <code>RetentionDate</code> en objetos de staging.</li>
+      <li><span class="chk-box"></span> Proceso de Legal Hold documentado e integrado antes de la purga.</li>
+      <li><span class="chk-box"></span> Cifrado en reposo habilitado con CMK gestionadas en KMS.</li>
+      <li><span class="chk-box"></span> Backup externo al sistema operacional (no en el mismo SaaS).</li>
+    </ul>
+
+    <h3>Migración</h3>
+    <ul class="checklist">
+      <li><span class="chk-box"></span> Data quality pass ejecutado en el sistema origen antes de la extracción.</li>
+      <li><span class="chk-box"></span> Estrategia de migración elegida (big bang / incremental / snapshot+sync).</li>
+      <li><span class="chk-box"></span> KPIs de completeness y accuracy definidos y medidos en staging.</li>
+      <li><span class="chk-box"></span> Rollback plan probado en ambiente no productivo.</li>
+      <li><span class="chk-box"></span> Cutover ejecutado en ventana de baja actividad con Go/No-Go criterios explícitos.</li>
+    </ul>
+
+    <h3>Operación continua</h3>
+    <ul class="checklist">
+      <li><span class="chk-box"></span> Dashboard de consumo de almacenamiento con alertas al 70/80/90%.</li>
+      <li><span class="chk-box"></span> Revisión anual de políticas de retención (el negocio y la ley cambian).</li>
+      <li><span class="chk-box"></span> Proceso documentado para atender solicitudes de derecho al olvido.</li>
+      <li><span class="chk-box"></span> Auditoría periódica de qué datos se retienen fuera de política.</li>
+    </ul>
+  </section>
+
+</main>
+
+<footer>
+  Framework de industria · Cloud &amp; SaaS/PaaS Data Retention · 2026 ·
+  Referencias: AWS Well-Architected, Azure Data Governance, GCP Best Practices, NIST SP 800-188, ISO/IEC 27001, GDPR, LFPDPPP
+</footer>
+
+</body>
+</html>

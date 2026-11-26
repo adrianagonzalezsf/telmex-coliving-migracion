@@ -1,0 +1,852 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>HDUs OM · Fase 2 — Telmex TAC</title>
+<style>
+  :root {
+    --ink: #032d60; --cloud: #0176d3; --sky: #1b96ff;
+    --mist: #eef4ff; --fog: #f6f9fe; --line: #d8e3f4;
+    --text: #0b2545; --muted: #4a6285; --paper: #fff;
+    --signal: #fe9339; --critical: #ea001e; --green: #2e844a;
+    --sans: "Inter", system-ui, sans-serif;
+    --disp: "Figtree", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; background:#f0f4fb; color:var(--text); font-family:var(--sans); font-size:15px; line-height:1.6; }
+  a { color:var(--cloud); text-decoration:none; }
+  a:hover { text-decoration:underline; }
+
+  /* NAV */
+  header {
+    background: linear-gradient(135deg, var(--ink) 0%, #0a4b8a 100%);
+    color:#fff; padding:28px 40px 20px; position:sticky; top:0; z-index:10;
+    border-bottom:3px solid var(--sky);
+  }
+  header h1 { font-family:var(--disp); font-size:22px; margin:0 0 4px; font-weight:900; letter-spacing:-.02em; }
+  header .sub { font-size:13px; opacity:.75; }
+  .stats { display:flex; gap:24px; margin-top:12px; }
+  .stat { background:rgba(255,255,255,.12); border-radius:8px; padding:6px 14px; font-size:13px; font-weight:600; }
+  .stat span { font-size:20px; display:block; font-family:var(--disp); }
+
+  /* FILTER BAR */
+  .filter-bar { background:var(--paper); border-bottom:1px solid var(--line); padding:12px 40px; display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  .filter-bar label { font-size:13px; font-weight:600; color:var(--muted); }
+  .filter-btn { padding:5px 14px; border-radius:20px; border:1.5px solid var(--line); background:var(--paper); font-size:12.5px; cursor:pointer; color:var(--muted); font-weight:500; transition:.15s; }
+  .filter-btn:hover, .filter-btn.active { background:var(--cloud); color:#fff; border-color:var(--cloud); }
+
+  /* GRID */
+  .grid { max-width:1200px; margin:0 auto; padding:28px 24px; display:flex; flex-direction:column; gap:20px; }
+
+  /* CARD */
+  .card { background:var(--paper); border-radius:14px; border:1.5px solid var(--line); overflow:hidden; box-shadow:0 2px 8px rgba(3,45,96,.06); transition:.2s; }
+  .card:hover { box-shadow:0 4px 20px rgba(3,45,96,.12); border-color:#b0c8eb; }
+  .card-header { padding:18px 22px 14px; border-bottom:1px solid var(--line); background:var(--fog); }
+  .card-meta { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:8px; }
+  .key-link { font-family:monospace; font-size:13px; font-weight:700; color:var(--cloud); background:var(--mist); padding:2px 8px; border-radius:5px; }
+  .card-title { font-family:var(--disp); font-size:16px; font-weight:700; margin:0 0 6px; color:var(--ink); line-height:1.3; }
+  .card-epic { font-size:12px; color:var(--muted); }
+  .card-body { padding:16px 22px 18px; }
+
+  /* DETAILS */
+  details { margin-bottom:12px; }
+  details[open] > summary .arr::after { content:'▲'; }
+  summary { cursor:pointer; list-style:none; display:flex; align-items:center; gap:6px; }
+  summary::-webkit-details-marker { display:none; }
+  .section-label { font-size:12.5px; font-weight:700; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); padding:6px 0; border-bottom:1px solid var(--line); width:100%; margin-bottom:8px; }
+  .section-label.ac-label { color:var(--cloud); }
+  .section-content p { margin:.4em 0; font-size:14px; }
+  .section-content strong { color:var(--ink); }
+  .section-content ol, .section-content ul { padding-left:20px; margin:.5em 0; }
+  .section-content li { margin:.35em 0; font-size:14px; }
+  .section-content li > ul { margin:.2em 0; }
+  .section-content h2, .section-content h3 { font-size:14px; font-weight:700; color:var(--ink); margin:.8em 0 .3em; font-family:var(--disp); }
+  .pending { color:var(--critical); font-weight:600; }
+  .no-ac { color:var(--signal); font-weight:600; font-size:13px; }
+  .muted { color:var(--muted); font-style:italic; }
+  .desc-content { color:var(--text); }
+  .ac-content { background:#f8fbff; border-radius:8px; padding:10px 14px; }
+
+  /* BADGES */
+  .badge { font-size:11.5px; font-weight:700; padding:2px 10px; border-radius:20px; text-transform:uppercase; letter-spacing:.04em; }
+  .badge-backlog  { background:#eef4ff; color:#0176d3; }
+  .badge-refine   { background:#fff3e0; color:#c45f00; }
+  .badge-approval { background:#e8f5e9; color:#2e844a; }
+  .badge-analysis { background:#f3e5f5; color:#7b1fa2; }
+  .badge-ready    { background:#e0f2f1; color:#00695c; }
+  .badge-dev      { background:#fce4ec; color:#b71c1c; }
+  .label-tag { font-size:11px; background:#f0f4fb; border:1px solid var(--line); color:var(--muted); padding:1px 8px; border-radius:20px; }
+
+  /* HIDDEN */
+  .card.hidden { display:none; }
+
+  @media (max-width:600px) {
+    header, .filter-bar { padding:16px; }
+    .grid { padding:12px; }
+    .card-header, .card-body { padding:14px 14px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>HDUs · Squad OM · Fase 2</h1>
+  <div class="sub">Telmex TAC — Salesforce Communications Cloud · 27 de octubre de 2026</div>
+  <div class="stats">
+    <div class="stat"><span>33</span>HDUs totales</div>
+    <div class="stat"><span>5</span>Con ACs</div>
+    <div class="stat"><span>28</span>Sin ACs</div>
+  </div>
+</header>
+
+<div class="filter-bar">
+  <label>Filtrar:</label>
+  <button class="filter-btn active" onclick="filter('all',this)">Todas (33)</button>
+  <button class="filter-btn" onclick="filter('ac',this)">Con ACs (5)</button>
+  <button class="filter-btn" onclick="filter('noac',this)">Sin ACs (28)</button>
+</div>
+
+<main class="grid">
+
+<article class="card" id="TAC-1000">
+  <div class="card-header">
+    <div class="card-meta">
+      <a class="key-link" href="https://tmxrncomosi1.atlassian.net/browse/TAC-1000" target="_blank">TAC-1000</a>
+      <span class="badge badge-backlog">Backlog</span>
+      <span class="label-tag">Mantener, Mig_Etapa_2, OrdenDeCambio, TMX, TMXPQT-C0</span>
+    </div>
+    <h2 class="card-title">OM -TMX  Instanciar Baja para Cambio de Domicilio</h2>
+    <div class="card-epic">Épica: <a href="https://tmxrncomosi1.atlassian.net/browse/TAC-8975" target="_blank">TAC-8975</a></div>
+  </div>
+  <div class="card-body">
+    <details open>
+      <summary class="section-label">Historia de Usuario</summary>
+      <div class="section-content desc-content"><p><strong>Yo como</strong> Sistema de Aprovisionamiento COM (OM COM)</p><p><strong>Necesito</strong> Crear la deshabilitación COM para los Cambios de Domiciilio en el SOM</p><p><strong>Para</strong> Gestionar la Baja en el domicilio anterior a través del SOM</p></div>
+    </details>
+    <details >
+      <summary class="section-label ac-label">Criterios de Aceptación</summary>
+      <div class="section-content ac-content"><p class="no-ac">⚠️ Sin Criterios de Aceptación</p></div>
+    </details>
+  </div>
+</article>
+
+<article class="card" id="TAC-1005">
+  <div class="card-header">
+    <div class="card-meta">
+      <a class="key-link" href="https://tmxrncomosi1.atlassian.net/browse/TAC-1005" target="_blank">TAC-1005</a>
+      <span class="badge badge-backlog">Backlog</span>
+      <span class="label-tag">Mantener, Mig_Etapa_2, OrdenDeCambio, TMX, TMXPQT-C0</span>
+    </div>
+    <h2 class="card-title">OM-TMX  Recibir Novedades de Cambio de Domicilio</h2>
+    <div class="card-epic">Épica: <a href="https://tmxrncomosi1.atlassian.net/browse/TAC-8975" target="_blank">TAC-8975</a></div>
+  </div>
+  <div class="card-body">
+    <details open>
+      <summary class="section-label">Historia de Usuario</summary>
+      <div class="section-content desc-content"><p><strong>Yo como </strong>Sistema de Aprovisionamiento COM (OM COM)</p><p><strong>Necesito</strong> Recibir las notificaciones del SOM de los Cambios de Domicilio</p><p><strong>Para </strong>Conocer los eventos relevantes que ocurren durante el aprovisionamiento e instalación</p></div>
+    </details>
+    <details >
+      <summary class="section-label ac-label">Criterios de Aceptación</summary>
+      <div class="section-content ac-content"><p class="no-ac">⚠️ Sin Criterios de Aceptación</p></div>
+    </details>
+  </div>
+</article>
+
+<article class="card" id="TAC-1015">
+  <div class="card-header">
+    <div class="card-meta">
+      <a class="key-link" href="https://tmxrncomosi1.atlassian.net/browse/TAC-1015" target="_blank">TAC-1015</a>
+      <span class="badge badge-backlog">Backlog</span>
+      <span class="label-tag">Mantener, OrdenDeCambio, TMX</span>
+    </div>
+    <h2 class="card-title">OM-TMX Instanciar Aprovisionamiento para Cambio de Domicilio en el SOM</h2>
+    <div class="card-epic">Épica: <a href="https://tmxrncomosi1.atlassian.net/browse/TAC-8975" target="_blank">TAC-8975</a></div>
+  </div>
+  <div class="card-body">
+    <details open>
+      <summary class="section-label">Historia de Usuario</summary>
+      <div class="section-content desc-content"><p><strong>Yo como</strong> Sistema de Aprovisionamiento COM (OM COM)</p><p><strong>Necesito</strong> Crear el aprovisionamiento COM para los Cambios de Domiciilio en el SOM</p><p><strong>Para</strong> Activar e instalar todos los servicios en el nuevo domicilio a través del SOM</p></div>
+    </details>
+    <details >
+      <summary class="section-label ac-label">Criterios de Aceptación</summary>
+      <div class="section-content ac-content"><p class="no-ac">⚠️ Sin Criterios de Aceptación</p></div>
+    </details>
+  </div>
+</article>
+
+<article class="card" id="TAC-1018">
+  <div class="card-header">
+    <div class="card-meta">
+      <a class="key-link" href="https://tmxrncomosi1.atlassian.net/browse/TAC-1018" target="_blank">TAC-1018</a>
+      <span class="badge badge-backlog">Backlog</span>
+      <span class="label-tag">Mantener, Mig_Etapa_2, OrdenDeCambio, TMX, TMXPQT-C0</span>
+    </div>
+    <h2 class="card-title">OM-TMX  Generar Plan de Orquestación para Cambio de Domicilio</h2>
+    <div class="card-epic">Épica: <a href="https://tmxrncomosi1.atlassian.net/browse/TAC-8975" target="_blank">TAC-8975</a></div>
+  </div>
+  <div class="card-body">
+    <details open>
+      <summary class="section-label">Historia de Usuario</summary>
+      <div class="section-content desc-content"><p><strong>Yo como</strong> sistema de aprovisionamiento COM (OM COM)</p><p><strong>Necesito</strong> generar el plan de orquestación para los Cambios de Domicilio</p><p><strong>Para</strong> conocer el orden de los pasos del aprovisionamiento</p></div>
+    </details>
+    <details >
+      <summary class="section-label ac-label">Criterios de Aceptación</summary>
+      <div class="section-content ac-content"><p class="no-ac">⚠️ Sin Criterios de Aceptación</p></div>
+    </details>
+  </div>
+</article>
+
+<article class="card" id="TAC-1020">
+  <div class="card-header">
+    <div class="card-meta">
+      <a class="key-link" href="https://tmxrncomosi1.atlassian.net/browse/TAC-1020" target="_blank">TAC-1020</a>
+      <span class="badge badge-backlog">Backlog</span>
+      <span class="label-tag">Mantener, Mig_Etapa_2, OrdenDeCambio, TMX, TMXPQT-C0</span>
+    </div>
+    <h2 class="card-title">OM-TMX  Cierre de la Orden COM de Migración a Fibra Optica</h2>
+    <div class="card-epic">Épica: <a href="https://tmxrncomosi1.atlassian.net/browse/TAC-8975" target="_blank">TAC-8975</a></div>
+  </div>
+  <div class="card-body">
+    <details open>
+      <summary class="section-label">Historia de Usuario</summary>
+      <div class="section-content desc-content"><p><strong>Yo como </strong>Sistema de Aprovisionamiento COM (OM COM)</p><p><strong>Necesito</strong> identificar el cierre de los items SF de la orden de Migración a Fibra Optica</p><p><strong>Para </strong>proceder al cierre de la orden COM</p></div>
+    </details>
+    <details >
+      <summary class="section-label ac-label">Criterios de Aceptación</summary>
+      <div class="section-content ac-content"><p class="no-ac">⚠️ Sin Criterios de Aceptación</p></div>
+    </details>
+  </div>
+</article>
+
+<article class="card" id="TAC-1023">
+  <div class="card-header">
+    <div class="card-meta">
+      <a class="key-link" href="https://tmxrncomosi1.atlassian.net/browse/TAC-1023" target="_blank">TAC-1023</a>
+      <span class="badge badge-backlog">Backlog</span>
+      <span class="label-tag">Mantener, Mig_Etapa_2, OrdenDeCambio, TMX, TMXPQT-C0</span>
+    </div>
+    <h2 class="card-title">OM-TMX Generar Assets de Items aprovisionados en la Orden por Migración a Fibra Optica</h2>
+    <div class="card-epic">Épica: <a href="https://tmxrncomosi1.atlassian.net/browse/TAC-8975" target="_blank">TAC-8975</a></div>
+  </div>
+  <div class="card-body">
+    <details open>
+      <summary class="section-label">Historia de Usuario</summary>
+      <div class="section-content desc-content"><p><strong>Yo como: </strong>Sistema de Aprovisionamiento OM (OM COM)</p><p><strong>Quiero:</strong> Generar los assets correspondientes a los ítems aprovisionados en la orden de Migración a Fibra Optica</p><p><strong>Para:</strong> Asegurar que los activos relacionados con la migración estén correctamente assetizados en Salesforce</p></div>
+    </details>
+    <details >
+      <summary class="section-label ac-label">Criterios de Aceptación</summary>
+      <div class="section-content ac-content"><p class="no-ac">⚠️ Sin Criterios de Aceptación</p></div>
+    </details>
+  </div>
+</article>
+
+<article class="card" id="TAC-1025">
+  <div class="card-header">
+    <div class="card-meta">
+      <a class="key-link" href="https://tmxrncomosi1.atlassian.net/browse/TAC-1025" target="_blank">TAC-1025</a>
+      <span class="badge badge-backlog">Backlog</span>
+      <span class="label-tag">Mantener, Mig_Etapa_2, OrdenDeCambio, TMX, TMXPQT-C0</span>
+    </div>
+    <h2 class="card-title">OM-TMX Envío de Datos al Facturador de Migración a Fibra Optica</h2>
+    <div class="card-epic">Épica: <a href="https://tmxrncomosi1.atlassian.net/browse/TAC-8975" target="_blank">TAC-8975</a></div>
+  </div>
+  <div class="card-body">
+    <details open>
+      <summary class="section-label">Historia de Usuario</summary>
+      <div class="section-content desc-content"><p><strong>Yo como</strong> Sistema de Aprovisionamiento COM (OM COM)</p><p><strong>Necesito</strong> Envíar los datos de un servicio migrado a fibra óptica al Facturador</p><p><strong>Para</strong> continuar la facturación del servicio migrado a fibra óptica</p></div>
+    </details>
+    <details >
+      <summary class="section-label ac-label">Criterios de Aceptación</summary>
+      <div class="section-content ac-content"><p class="no-ac">⚠️ Sin Criterios de Aceptación</p></div>
+    </details>
+  </div>
+</article>
+
+<article class="card" id="TAC-1030">
+  <div class="card-header">
+    <div class="card-meta">
+      <a class="key-link" href="https://tmxrncomosi1.atlassian.net/browse/TAC-1030" target="_blank">TAC-1030</a>
+      <span class="badge badge-backlog">Backlog</span>
+      <span class="label-tag">Mantener, Mig_Etapa_2, OrdenDeCambio, TMX, TMXPQT-C0</span>
+    </div>
+    <h2 class="card-title">OM-TMX  Recibir Novedades de Migración a Fibra Optica</h2>
+    <div class="card-epic">Épica: <a href="https://tmxrncomosi1.atlassian.net/browse/TAC-8975" target="_blank">TAC-8975</a></div>
+  </div>
+  <div class="card-body">
+    <details open>
+      <summary class="section-label">Historia de Usuario</summary>
+      <div class="section-content desc-content"><p><strong>Yo como </strong>Sistema de Aprovisionamiento COM (OM COM)</p><p><strong>Necesito</strong> Recibir las notificaciones del SOM de las Migraciones a Fibra Optica</p><p><strong>Para </strong>Conocer los eventos relevantes que ocurren durante el aprovisionamiento e instalación</p></div>
+    </details>
+    <details >
+      <summary class="section-label ac-label">Criterios de Aceptación</summary>
+      <div class="section-content ac-content"><p class="no-ac">⚠️ Sin Criterios de Aceptación</p></div>
+    </details>
+  </div>
+</article>
+
+<article class="card" id="TAC-1038">
+  <div class="card-header">
+    <div class="card-meta">
+      <a class="key-link" href="https://tmxrncomosi1.atlassian.net/browse/TAC-1038" target="_blank">TAC-1038</a>
+      <span class="badge badge-backlog">Backlog</span>
+      <span class="label-tag">Mantener, Mig_Etapa_2, OrdenDeCambio, TMX, TMXPQT-C0</span>
+    </div>
+    <h2 class="card-title">OM-TMX  Instanciar Aprovisionamiento para Migración a Fibra Optica en el SOM</h2>
+    <div class="card-epic">Épica: <a href="https://tmxrncomosi1.atlassian.net/browse/TAC-8975" target="_blank">TAC-8975</a></div>
+  </div>
+  <div class="card-body">
+    <details open>
+      <summary class="section-label">Historia de Usuario</summary>
+      <div class="section-content desc-content"><p><strong>Yo como</strong> Sistema de Aprovisionamiento COM (OM COM)</p><p><strong>Necesito</strong> Crear el aprovisionamiento COM para las Migraciones a Fibra Optica en el SOM</p><p><strong>Para</strong> Activar e instalar el servicio actual en tecnología de Fibra Optica</p></div>
+    </details>
+    <details >
+      <summary class="section-label ac-label">Criterios de Aceptación</summary>
+      <div class="section-content ac-content"><p class="no-ac">⚠️ Sin Criterios de Aceptación</p></div>
+    </details>
+  </div>
+</article>
+
+<article class="card" id="TAC-1040">
+  <div class="card-header">
+    <div class="card-meta">
+      <a class="key-link" href="https://tmxrncomosi1.atlassian.net/browse/TAC-1040" target="_blank">TAC-1040</a>
+      <span class="badge badge-backlog">Backlog</span>
+      <span class="label-tag">Mantener, OrdenDeCambio, R2.0</span>
+    </div>
+    <h2 class="card-title">OM -TMX -Recibir el valor del numero de la competencia para Internet recuperado</h2>
+    <div class="card-epic">Épica: <a href="https://tmxrncomosi1.atlassian.net/browse/TAC-8963" target="_blank">TAC-8963</a></div>
+  </div>
+  <div class="card-body">
+    <details open>
+      <summary class="section-label">Historia de Usuario</summary>
+      <div class="section-content desc-content"><p><strong>Yo como </strong>Sistema de aprovisionamiento COM (OM COM)</p><p><strong>Necesito</strong> recibir el numero de la competencia del cliente contratante  </p><p><strong>Para</strong> aprovisionar el servicio base</p></div>
+    </details>
+    <details >
+      <summary class="section-label ac-label">Criterios de Aceptación</summary>
+      <div class="section-content ac-content"><p class="no-ac">⚠️ Sin Criterios de Aceptación</p></div>
+    </details>
+  </div>
+</article>
+
+<article class="card" id="TAC-1041">
+  <div class="card-header">
+    <div class="card-meta">
+      <a class="key-link" href="https://tmxrncomosi1.atlassian.net/browse/TAC-1041" target="_blank">TAC-1041</a>
+      <span class="badge badge-backlog">Backlog</span>
+      <span class="label-tag">Mantener, Mig_Etapa_2, OrdenDeCambio, TMX, TMXPQT-C0</span>
+    </div>
+    <h2 class="card-title">OM-TMX  Generar Plan de Orquestación para Migración a Fibra Optica</h2>
+    <div class="card-epic">Épica: <a href="https://tmxrncomosi1.atlassian.net/browse/TAC-8975" target="_blank">TAC-8975</a></div>
+  </div>
+  <div class="card-body">
+    <details open>
+      <summary class="section-label">Historia de Usuario</summary>
+      <div class="section-content desc-content"><p><strong>Yo como</strong> sistema de aprovisionamiento COM (OM COM)</p><p><strong>Necesito</strong> generar el plan de orquestación para Migraciones a Fibra Optica del segmento Residencial y PYME</p><p><strong>Para</strong> conocer el orden de los pasos del aprovisionamiento</p></div>
+    </details>
+    <details >
+      <summary class="section-label ac-label">Criterios de Aceptación</summary>
+      <div class="section-content ac-content"><p class="no-ac">⚠️ Sin Criterios de Aceptación</p></div>
+    </details>
+  </div>
+</article>
+
+<article class="card" id="TAC-1043">
+  <div class="card-header">
+    <div class="card-meta">
+      <a class="key-link" href="https://tmxrncomosi1.atlassian.net/browse/TAC-1043" target="_blank">TAC-1043</a>
+      <span class="badge badge-backlog">Backlog</span>
+      <span class="label-tag">Mig_Etapa_2, TMX, TMXPQT-C0</span>
+    </div>
+    <h2 class="card-title">OM-TMX Cierre de la Orden COM de Cambio Servicio de Datos y/o Voz</h2>
+    <div class="card-epic">Épica: <a href="https://tmxrncomosi1.atlassian.net/browse/TAC-8975" target="_blank">TAC-8975</a></div>
+  </div>
+  <div class="card-body">
+    <details open>
+      <summary class="section-label">Historia de Usuario</summary>
+      <div class="section-content desc-content"><p><strong>Yo como </strong>Sistema de Aprovisionamiento COM (OM COM)</p><p><strong>Necesito</strong> identificar el cierre de los items SF de la orden de cambio de Servicio de Datos y/o Voz (Cambio de Paquete)</p><p><strong>Para </strong>proceder al cierre de la orden COM</p></div>
+    </details>
+    <details >
+      <summary class="section-label ac-label">Criterios de Aceptación</summary>
+      <div class="section-content ac-content"><p class="no-ac">⚠️ Sin Criterios de Aceptación</p></div>
+    </details>
+  </div>
+</article>
+
+<article class="card" id="TAC-1047">
+  <div class="card-header">
+    <div class="card-meta">
+      <a class="key-link" href="https://tmxrncomosi1.atlassian.net/browse/TAC-1047" target="_blank">TAC-1047</a>
+      <span class="badge badge-backlog">Backlog</span>
+      <span class="label-tag">Mantener, Mig_Etapa_2, OrdenDeCambio, TMX, TMXPQT-C0</span>
+    </div>
+    <h2 class="card-title">OM-TMX Homologar Assets de Items aprovisionados en la Orden por Cambio Servicio de Datos y/o Voz</h2>
+    <div class="card-epic">Épica: <a href="https://tmxrncomosi1.atlassian.net/browse/TAC-8975" target="_blank">TAC-8975</a></div>
+  </div>
+  <div class="card-body">
+    <details open>
+      <summary class="section-label">Historia de Usuario</summary>
+      <div class="section-content desc-content"><p><strong>Yo como </strong>Sistema de Aprovisionamiento COM (OM COM)</p><p><strong>Necesito</strong> Homologar los Assets de los items aprovisionados en el Cambio de Servicio de Datos y/o Voz (Cambio de Paquete)</p><p><strong>Para </strong>mantener la información sincronizada (Co-Living)</p></div>
+    </details>
+    <details >
+      <summary class="section-label ac-label">Criterios de Aceptación</summary>
+      <div class="section-content ac-content"><p class="no-ac">⚠️ Sin Criterios de Aceptación</p></div>
+    </details>
+  </div>
+</article>
+
+<article class="card" id="TAC-1049">
+  <div class="card-header">
+    <div class="card-meta">
+      <a class="key-link" href="https://tmxrncomosi1.atlassian.net/browse/TAC-1049" target="_blank">TAC-1049</a>
+      <span class="badge badge-backlog">Backlog</span>
+      <span class="label-tag">Mantener, Mig_Etapa_2, OrdenDeCambio, TMX, TMXPQT-C0</span>
+    </div>
+    <h2 class="card-title">OM-TMX  Generar Assets de Items aprovisionados en la Orden por Cambio Servicio de Datos y/o Voz</h2>
+    <div class="card-epic">Épica: <a href="https://tmxrncomosi1.atlassian.net/browse/TAC-8975" target="_blank">TAC-8975</a></div>
+  </div>
+  <div class="card-body">
+    <details open>
+      <summary class="section-label">Historia de Usuario</summary>
+      <div class="section-content desc-content"><p><strong>Yo como: </strong>Sistema de Aprovisionamiento OM (OM COM)</p><p><strong>Quiero:</strong> Generar los assets correspondientes a los ítems aprovisionados en la orden por Cambio de Servicio de Datos y/o Voz (Cambio de Paquete)</p><p><strong>Para:</strong> Asegurar que los activos relacionados con el nuevo servicio aprovisionado estén correctamente assetizados en Salesforce</p></div>
+    </details>
+    <details >
+      <summary class="section-label ac-label">Criterios de Aceptación</summary>
+      <div class="section-content ac-content"><p class="no-ac">⚠️ Sin Criterios de Aceptación</p></div>
+    </details>
+  </div>
+</article>
+
+<article class="card" id="TAC-1080">
+  <div class="card-header">
+    <div class="card-meta">
+      <a class="key-link" href="https://tmxrncomosi1.atlassian.net/browse/TAC-1080" target="_blank">TAC-1080</a>
+      <span class="badge badge-backlog">Backlog</span>
+      <span class="label-tag">Mantener, Mig_Etapa_2, OrdenDeCambio, TMX, TMXPQT-C0</span>
+    </div>
+    <h2 class="card-title">OM-TMX Envío de Datos al Facturador por Reubicación de ONT</h2>
+    <div class="card-epic">Épica: <a href="https://tmxrncomosi1.atlassian.net/browse/TAC-8975" target="_blank">TAC-8975</a></div>
+  </div>
+  <div class="card-body">
+    <details open>
+      <summary class="section-label">Historia de Usuario</summary>
+      <div class="section-content desc-content"><p><strong>Yo como</strong> Sistema de Aprovisionamiento COM (OM COM)</p><p><strong>Necesito</strong> Envíar los datos por una Reubicación de ONT al Facturador</p><p><strong>Para</strong> continuar la facturación del servicio y cobro del movimiento</p></div>
+    </details>
+    <details >
+      <summary class="section-label ac-label">Criterios de Aceptación</summary>
+      <div class="section-content ac-content"><p class="no-ac">⚠️ Sin Criterios de Aceptación</p></div>
+    </details>
+  </div>
+</article>
+
+<article class="card" id="TAC-1084">
+  <div class="card-header">
+    <div class="card-meta">
+      <a class="key-link" href="https://tmxrncomosi1.atlassian.net/browse/TAC-1084" target="_blank">TAC-1084</a>
+      <span class="badge badge-backlog">Backlog</span>
+      <span class="label-tag">Mantener, Mig_Etapa_2, OrdenDeCambio, TMX, TMXPQT-C0</span>
+    </div>
+    <h2 class="card-title">OM-TMX - Instanciar Aprovisionamiento para Reubicación de ONT en el SOM</h2>
+    <div class="card-epic">Épica: <a href="https://tmxrncomosi1.atlassian.net/browse/TAC-957" target="_blank">TAC-957</a></div>
+  </div>
+  <div class="card-body">
+    <details open>
+      <summary class="section-label">Historia de Usuario</summary>
+      <div class="section-content desc-content"><p><strong>Yo como </strong>Sistema de Aprovisionamiento COM (OM COM)</p><p><strong>Necesito</strong> Recibir las notificaciones del SOM de las Reubicaciones de ONT</p><p><strong>Para </strong>Conocer los eventos relevantes que ocurren durante el aprovisionamiento y reinstalación</p></div>
+    </details>
+    <details >
+      <summary class="section-label ac-label">Criterios de Aceptación</summary>
+      <div class="section-content ac-content"><p class="no-ac">⚠️ Sin Criterios de Aceptación</p></div>
+    </details>
+  </div>
+</article>
+
+<article class="card" id="TAC-1093">
+  <div class="card-header">
+    <div class="card-meta">
+      <a class="key-link" href="https://tmxrncomosi1.atlassian.net/browse/TAC-1093" target="_blank">TAC-1093</a>
+      <span class="badge badge-backlog">Backlog</span>
+      <span class="label-tag">Mantener, Mig_Etapa_2, OrdenDeCambio, TMX, TMXPQT-C0</span>
+    </div>
+    <h2 class="card-title">OM-TMX - Generar Plan de Orquestación para Reubicación de ONT</h2>
+    <div class="card-epic">Épica: <a href="https://tmxrncomosi1.atlassian.net/browse/TAC-8975" target="_blank">TAC-8975</a></div>
+  </div>
+  <div class="card-body">
+    <details open>
+      <summary class="section-label">Historia de Usuario</summary>
+      <div class="section-content desc-content"><p><strong>Yo como </strong>sistema de aprovisionamiento COM (OM COM)</p><p><strong>Necesito</strong> generar el plan de orquestación para la Reubicación de ONT del segmento Residencial y PYME</p><p><strong>Para</strong> conocer el orden de los pasos del aprovisionamiento</p></div>
+    </details>
+    <details >
+      <summary class="section-label ac-label">Criterios de Aceptación</summary>
+      <div class="section-content ac-content"><p class="no-ac">⚠️ Sin Criterios de Aceptación</p></div>
+    </details>
+  </div>
+</article>
+
+<article class="card" id="TAC-4751">
+  <div class="card-header">
+    <div class="card-meta">
+      <a class="key-link" href="https://tmxrncomosi1.atlassian.net/browse/TAC-4751" target="_blank">TAC-4751</a>
+      <span class="badge badge-refine">Refinamiento</span>
+      <span class="label-tag">Mantener, OrdenDeCambio, Sindicato</span>
+    </div>
+    <h2 class="card-title">OM -TMX PISA  Inactivación de la N4 cuando al A2 del Cliente está en Norma 24</h2>
+    <div class="card-epic">Épica: <a href="https://tmxrncomosi1.atlassian.net/browse/TAC-214" target="_blank">TAC-214</a></div>
+  </div>
+  <div class="card-body">
+    <details open>
+      <summary class="section-label">Historia de Usuario</summary>
+      <div class="section-content desc-content"><p><strong>Yo como: </strong>Ejecutivo de Venta o Promotor de Canales Externos</p><p><strong>Necesito:  </strong>que cuando una Alta con Portabilidad no se pueda aprovisionar porque se encuentra en zona de Demanda, la A2 y la N4 se inactiven a los X dias.</p><p><strong>Para: </strong> dar seguimiento a la contrataciónDetalle	1.	<strong>Empresa: </strong>Telmex y Telnor	2.	<strong>Segmento: </strong>Residencial y Negocio	3.	<strong>Tipo de Canal:</strong> CAT, CEICO y Canales Externos</p><p> 	4.	<strong>Versión Mobile: </strong>Sí	5.	<strong>Funcionalidad obligatoria en el proceso de ventas:</strong> Sí	6.	<strong>Integración:</strong> Sí	7.	<strong>Dependencia de otro Squad: </strong>No</p></div>
+    </details>
+    <details >
+      <summary class="section-label ac-label">Criterios de Aceptación</summary>
+      <div class="section-content ac-content"><p class="no-ac">⚠️ Sin Criterios de Aceptación</p></div>
+    </details>
+  </div>
+</article>
+
+<article class="card" id="TAC-5417">
+  <div class="card-header">
+    <div class="card-meta">
+      <a class="key-link" href="https://tmxrncomosi1.atlassian.net/browse/TAC-5417" target="_blank">TAC-5417</a>
+      <span class="badge badge-refine">Refinamiento</span>
+      <span class="label-tag">ABR-26, Bolsa_1, Mantener, Operativo, OrdenDeCambio, Sindicato</span>
+    </div>
+    <h2 class="card-title"> OM-TMX PISA Visualizar en el campo MEMO de PISA de una Alta Portabilidad información de las ordenes asociadas A2 y N4</h2>
+    <div class="card-epic">Épica: <a href="https://tmxrncomosi1.atlassian.net/browse/—" target="_blank">—</a></div>
+  </div>
+  <div class="card-body">
+    <details open>
+      <summary class="section-label">Historia de Usuario</summary>
+      <div class="section-content desc-content"><p><strong>Yo como</strong> Sistemas de aprovisionamiento COM (OM COM)</p><p><strong>Necesito</strong> enviar la información de la Portabilidad </p><p><strong>Para</strong> que se visualicen en el campo MEMO PISA  de la orden N4</p></div>
+    </details>
+    <details >
+      <summary class="section-label ac-label">Criterios de Aceptación</summary>
+      <div class="section-content ac-content"><p class="no-ac">⚠️ Sin Criterios de Aceptación</p></div>
+    </details>
+  </div>
+</article>
+
+<article class="card" id="TAC-9031">
+  <div class="card-header">
+    <div class="card-meta">
+      <a class="key-link" href="https://tmxrncomosi1.atlassian.net/browse/TAC-9031" target="_blank">TAC-9031</a>
+      <span class="badge badge-backlog">Backlog</span>
+      <span class="label-tag">buenas-practicas, domain:shared, functionally-refined, squad:om</span>
+    </div>
+    <h2 class="card-title">OM-B1 · Credenciales y autenticación gestionada por la plataforma</h2>
+    <div class="card-epic">Épica: <a href="https://tmxrncomosi1.atlassian.net/browse/TAC-9007" target="_blank">TAC-9007</a></div>
+  </div>
+  <div class="card-body">
+    <details open>
+      <summary class="section-label">Historia de Usuario</summary>
+      <div class="section-content desc-content"><p><strong>Como</strong> Desarrollador,</p><p><strong>quiero</strong> que los componentes del alcance no tengan credenciales, llaves ni tokens y que la autenticación de sus integraciones la gestione la plataforma,</p><p><strong>para que</strong> la solución deje de tener datos de autenticación dentro y proteja la operación de producción.</p><h2>Requerimientos del Business Spec</h2><ul><li><p>[§1 Problema] En la solución actual hay datos de autenticación dentro de la solución.</p></li><li><p>[§1 Medición del éxito] Ningún desarrollo nuevo o modificado tiene credenciales escritas en la solución.</p></li><li><p>[§4 Seguridad] La autenticación de las integraciones la gestiona la plataforma. Ninguna credencial, llave o token aparece en código, procesos declarativos, configuración ni documentación.</p></li><li><p>[§4 Configuración e integraciones] Las etiquetas de texto nunca guardan credenciales, llaves ni tokens. (Lo que sí pueden guardar y la resolución de los destinos se detallan en OM-B2 / CROSS-B2.)</p></li><li><p>La prueba de punta a punta del ambiente que usan B1-04 y B1-05 se detalla en OM-B2 / CROSS-B2.</p></li><li><p>Aplica el gate de T0 (TAC-9017): cobertura del 85 % por clase nueva o modificada, ningún desarrollo programático terminado sin pruebas (en lote, con registros válidos e inválidos), convención de nombres, lo existente no se modifica sin análisis de impacto y aprobación del TA, y en lo existente la regla aplica a todo el componente que se toca.</p></li></ul><h2>Preguntas abiertas</h2><ul><li><p>Requerimiento sin criterio de aceptación todavía: "ni documentación" (B1-01 revisa código, flujos, etiquetas, metadatos de configuración y credenciales externas).</p></li></ul><h2>Contexto</h2><ul><li><p>Business Spec: BS-CROSS-01 · Buenas prácticas de desarrollo programático y declarativo (TAC-9008) — §1, §4 Configuración e integraciones, Seguridad</p></li><li><p>Estado del BS: Borrador, pendiente de revisión de la PO</p></li><li><p>Épicas del BS: F2 · Deudas técnicas / Estándares de desarrollo · Épica Jira: TAC-9007</p></li><li><p>Persona: Desarrollador · Squad: OM · Derived de CROSS-B1 · Depende de: T0 (TAC-9017), CROSS-B1 (TAC-9018) · Relacionadas: CROSS-B1, VNT-B1</p></li><li><p>Referencias: ADR-003 (autenticación gestionada por la plataforma), ADR-020 (credenciales outbound con cualquier protocolo y secretos fuera del repositorio), ins-0005 (secretos versionados en texto plano). El BS no tiene §8. El detalle técnico remite a la Guía de Buenas Prácticas de Desarrollo y Configuración de Telmex vigente (V1.2).</p></li><li><p>ID provisional del mapa de historias: OM-B1 (sin Sheet de mapa de historias)</p></li><li><p>Componentes recibidos de otro squad por dueño de la capacidad (tabla Project Squads): <code>TMX_VNT_TMF641ActualizarMemoPedido</code> ← VNT-B1.</p></li></ul><p><strong>Alcance (11 componentes)</strong></p><p>Tipo</p><p>Componente</p><p>Hallazgo</p><p>ApexClass</p><p><code>TMX_OM_TMF641CreateServiceInterface</code></p><p>SEC-CRED: maneja credenciales/llaves en código</p><p>IntegrationProcedure</p><p><code>TMF641Cancel</code></p><p>SEC-CRED: maneja credenciales en el IP</p><p>IntegrationProcedure</p><p><code>TMF666PartyAccount</code></p><p>SEC-CRED: maneja credenciales en el IP</p><p>IntegrationProcedure</p><p><code>TMF666PartyAccountPatch</code></p><p>SEC-CRED: maneja credenciales en el IP</p><p>IntegrationProcedure</p><p><code>TMF681CommunicationMsg</code></p><p>SEC-CRED: maneja credenciales en el IP</p><p>IntegrationProcedure</p><p><code>TMX_OM_TMF641Cancel</code></p><p>SEC-CRED: maneja credenciales en el IP</p><p>IntegrationProcedure</p><p><code>TMX_OM_TMF666PartyAccount</code></p><p>SEC-CRED: maneja credenciales en el IP</p><p>IntegrationProcedure</p><p><code>TMX_OM_TMF666PartyAccountPatch</code></p><p>SEC-CRED: maneja credenciales en el IP</p><p>IntegrationProcedure</p><p><code>TMX_OM_TMF681CommunicationMsg</code></p><p>SEC-CRED: maneja credenciales en el IP</p><p>NamedCredential</p><p><code>TMX_OM_MuleSoftPisa</code></p><p>SEC-AUTH: sin autenticación gestionada por plataforma</p><p>IntegrationProcedure</p><p><code>TMX_VNT_TMF641ActualizarMemoPedido</code></p><p>SEC-CRED: maneja credenciales en el IP</p><p><strong>Criterios de aceptación</strong></p><p><strong>B1-01 · Sin credenciales en la solución (feliz)</strong></p><ul><li><p><strong>GIVEN</strong> los componentes del alcance fueron remediados</p></li><li><p><strong>WHEN</strong> el pipeline analiza el código, los flujos, las etiquetas de texto, los metadatos de configuración y las credenciales externas del squad</p></li><li><p><strong>THEN</strong> el análisis no reporta ninguna credencial, llave ni token con valor</p></li></ul><p><strong>B1-02 · El usuario opera sin exponer llaves (feliz)</strong></p><ul><li><p><strong>GIVEN</strong> un CSR o Fielder ejecuta un proceso que usa una integración del alcance (p. ej. autocompletado de domicilio)</p></li><li><p><strong>WHEN</strong> el proceso llama a la integración</p></li><li><p><strong>THEN</strong> el usuario obtiene el resultado, y ninguna llave ni credencial viaja al navegador ni queda visible en la configuración del org</p></li></ul><p><strong>B1-03 · Credencial nueva en un PR (error)</strong></p><ul><li><p><strong>GIVEN</strong> un Desarrollador incluye un valor de credencial, llave o token en un PR</p></li><li><p><strong>WHEN</strong> el TA revisa el PR, apoyado en el reporte de análisis estático</p></li><li><p><strong>THEN</strong> el TA lo regresa con la indicación del archivo y el tipo de credencial, y el reporte no muestra su valor</p></li></ul><p><strong>B1-04 · Integración sin autenticación gestionada (error)</strong></p><ul><li><p><strong>GIVEN</strong> una Named Credential del alcance no tiene autenticación gestionada por la plataforma</p></li><li><p><strong>WHEN</strong> el Release Manager ejecuta la prueba de punta a punta del ambiente</p></li><li><p><strong>THEN</strong> la prueba reporta esa Named Credential como no conforme y el ambiente no se libera</p></li></ul><p><strong>B1-05 · Rotación de credencial sin cambio de componentes (alternativo)</strong></p><ul><li><p><strong>GIVEN</strong> el Release Manager necesita rotar la credencial de una integración del alcance en un ambiente</p></li><li><p><strong>WHEN</strong> la actualiza únicamente en la credencial gestionada por la plataforma</p></li><li><p><strong>THEN</strong> la prueba de punta a punta de esa Named Credential pasa, sin modificar ni desplegar ningún componente</p></li></ul><p>Definición de Hecho del bloque (no es criterio observable en Salesforce): toda credencial que estuvo versionada fue <strong>rotada</strong> en cada ambiente, con confirmación del TA.</p><p><strong>Notas</strong></p><ul><li><p>Los hallazgos son candidatos: el squad los valida en refine-story-technically (Phase 2).</p></li><li><p>DoD: rotar en cada ambiente toda credencial que estuvo versionada (ver ins-0005).</p></li><li><p>ADR-020: una Named Credential cuenta como autenticación gestionada por la plataforma si su secreto es un parámetro del principal de una External Credential propia del sistema destino, nunca versionado; el protocolo Custom por sí solo ya no es hallazgo. El Release Manager carga el secreto en Setup en cada ambiente (paso manual documentado).</p></li></ul></div>
+    </details>
+    <details >
+      <summary class="section-label ac-label">Criterios de Aceptación</summary>
+      <div class="section-content ac-content"><p class="no-ac">⚠️ Sin Criterios de Aceptación</p></div>
+    </details>
+  </div>
+</article>
+
+<article class="card" id="TAC-9032">
+  <div class="card-header">
+    <div class="card-meta">
+      <a class="key-link" href="https://tmxrncomosi1.atlassian.net/browse/TAC-9032" target="_blank">TAC-9032</a>
+      <span class="badge badge-backlog">Backlog</span>
+      <span class="label-tag">buenas-practicas, domain:shared, functionally-refined, squad:om</span>
+    </div>
+    <h2 class="card-title">OM-B2 · Valores de ambiente y fuente única de configuración</h2>
+    <div class="card-epic">Épica: <a href="https://tmxrncomosi1.atlassian.net/browse/TAC-9007" target="_blank">TAC-9007</a></div>
+  </div>
+  <div class="card-body">
+    <details open>
+      <summary class="section-label">Historia de Usuario</summary>
+      <div class="section-content desc-content"><p><strong>Como</strong> Release Manager,</p><p><strong>quiero</strong> preparar o copiar un ambiente solo con configuración, con cada valor que cambia entre ambientes en una sola fuente,</p><p><strong>para que</strong> la solución se pueda llevar de un ambiente a otro y ningún ambiente que no es producción use infraestructura de producción.</p><h2>Requerimientos del Business Spec</h2><ul><li><p>[§1 Problema] En la solución actual hay valores escritos fijos en el código y en los procesos automatizados, y configuración repetida en muchos puntos.</p></li><li><p>[§1 Medición del éxito] Ningún desarrollo nuevo o modificado tiene valores de ambiente escritos en la solución.</p></li><li><p>[§2] El TA define los identificadores de transacción y el canal de cada ambiente.</p></li><li><p>[§3.9] El Release Manager configura cada ambiente solo por configuración y valida sus integraciones con una prueba de punta a punta antes de liberarlo.</p></li><li><p>[§4 Configuración e integraciones] Todo valor que cambia entre ambientes (destinos, rutas, canal, identificadores de transacción, tiempos de espera) es configuración y no se escribe fijo en la solución.</p></li><li><p>[§4 Configuración e integraciones] Cada valor de configuración tiene una sola fuente y toda la solución lo consume desde ahí.</p></li><li><p>[§4 Configuración e integraciones] La configuración que define comportamiento se maneja como metadatos de configuración desplegables, no como datos transaccionales.</p></li><li><p>[§4 Configuración e integraciones] Un ambiente que no es producción nunca usa infraestructura de producción.</p></li><li><p>[§4 Configuración e integraciones] Existe un solo mecanismo de configuración de integraciones: la misma configuración no se reparte entre etiquetas de texto y varios tipos de metadatos.</p></li><li><p>[§4 Configuración e integraciones] Las etiquetas de texto pueden guardar textos visibles al usuario, traducciones y cualquier valor de configuración del que sean la única fuente. Los destinos de las integraciones se resuelven con la autenticación gestionada por la plataforma, no con etiquetas. (La prohibición de credenciales, llaves y tokens se detalla en OM-B1 / CROSS-B1.)</p></li><li><p>[§4 Desarrollo programático] El código productivo no contiene identificadores de registros fijos. (Respuestas simuladas y datos de prueba: OM-B5.)</p></li><li><p>Aplica el gate de T0 (TAC-9017): cobertura del 85 % por clase nueva o modificada, ningún desarrollo programático terminado sin pruebas (en lote, con registros válidos e inválidos), convención de nombres, lo existente no se modifica sin análisis de impacto y aprobación del TA, y en lo existente la regla aplica a todo el componente que se toca.</p></li></ul><h2>Preguntas abiertas</h2><ul><li><p>Requerimientos sin criterio de aceptación todavía: configuración de comportamiento como metadatos desplegables y no como datos transaccionales; un solo mecanismo de configuración de integraciones (solo implícito en B2-02).</p></li></ul><h2>Contexto</h2><ul><li><p>Business Spec: BS-CROSS-01 · Buenas prácticas de desarrollo programático y declarativo (TAC-9008) — §1, §2, §3.9, §4 Desarrollo programático, Configuración e integraciones</p></li><li><p>Estado del BS: Borrador, pendiente de revisión de la PO</p></li><li><p>Épicas del BS: F2 · Deudas técnicas / Estándares de desarrollo · Épica Jira: TAC-9007</p></li><li><p>Persona: Release Manager · Squad: OM · Derived de CROSS-B2 · Depende de: T0 (TAC-9017), CROSS-B2 (TAC-9019) · Relacionadas: CROSS-B2, VNT-B2, PVT-B2, CEX-B2</p></li><li><p>Referencias: ADR-003, ADR-012 y telco-006 (metadatos de configuración), devops-003 (taxonomía de ambientes). El BS no tiene §8. El detalle técnico remite a la Guía de Buenas Prácticas de Desarrollo y Configuración de Telmex vigente (V1.2).</p></li><li><p>ID provisional del mapa de historias: OM-B2 (sin Sheet de mapa de historias)</p></li><li><p>Componentes recibidos de otro squad por dueño de la capacidad (tabla Project Squads): <code>TMX_VNT_TMF641ActualizarMemoPedido</code> ← VNT-B2.</p></li></ul><p><strong>Alcance (27 componentes)</strong></p><p>Tipo</p><p>Componente</p><p>Hallazgo</p><p>ApexClass</p><p><code>TMX_OM_TMF641CreateServiceInterface</code></p><p>CFG-ID: 4 Id(s) de registro fijo(s)</p><p>CustomMetadata</p><p><code>TMX_OM_TMF681Setting (32)</code></p><p>CFG-MULTI: mecanismo de configuración de integración (32 registros) — se superpone con otros</p><p>DataRaptor</p><p><code>TMX_OM_GetTMF641CreateData</code></p><p>CFG-URL: 1 URL fija(s): </p><p>IntegrationProcedure</p><p><code>CreateBillingRequest</code></p><p>CFG-URL: 1 URL fija(s): ; CFG-ID: 7 Id(s) fijo(s) en JavaScript del componente</p><p>IntegrationProcedure</p><p><code>CreateBillingRequestOTT</code></p><p>CFG-URL: 1 URL fija(s): ; CFG-ID: 7 Id(s) fijo(s) en JavaScript del componente</p><p>IntegrationProcedure</p><p><code>CreateBillingRequestProdFisicos</code></p><p>CFG-URL: 1 URL fija(s): ; CFG-ID: 7 Id(s) fijo(s) en JavaScript del componente</p><p>IntegrationProcedure</p><p><code>TMF641Cancel</code></p><p>CFG-ID: 1 Id(s) fijo(s) en JavaScript del componente; CFG-MULTI: lee más de una fuente de configuración de integración; INT-TIMEOUT: 1 timeout(s) fijo(s): 33s</p><p>IntegrationProcedure</p><p><code>TMF666PartyAccount</code></p><p>CFG-ID: 2 Id(s) fijo(s) en JavaScript del componente; CFG-MULTI: lee más de una fuente de configuración de integración; INT-TIMEOUT: 1 timeout(s) fijo(s): 53s</p><p>IntegrationProcedure</p><p><code>TMF666PartyAccountPatch</code></p><p>CFG-MULTI: lee más de una fuente de configuración de integración; INT-TIMEOUT: 1 timeout(s) fijo(s): 53s</p><p>IntegrationProcedure</p><p><code>TMF681CommunicationMsg</code></p><p>CFG-MULTI: lee más de una fuente de configuración de integración; INT-TIMEOUT: 1 timeout(s) fijo(s): 120s</p><p>IntegrationProcedure</p><p><code>TMX_OM_CreateBillingRequest</code></p><p>CFG-URL: 1 URL fija(s): </p><p>IntegrationProcedure</p><p><code>TMX_OM_CreateBillingRequestOTT</code></p><p>CFG-URL: 1 URL fija(s): </p><p>IntegrationProcedure</p><p><code>TMX_OM_CreateBillingRequestProdFisicos</code></p><p>CFG-URL: 1 URL fija(s): </p><p>IntegrationProcedure</p><p><code>TMX_OM_TMF641Cancel</code></p><p>CFG-MULTI: lee más de una fuente de configuración de integración; INT-TIMEOUT: 1 timeout(s) fijo(s): 33s</p><p>IntegrationProcedure</p><p><code>TMX_OM_TMF666PartyAccount</code></p><p>CFG-MULTI: lee más de una fuente de configuración de integración; INT-TIMEOUT: 1 timeout(s) fijo(s): 53s</p><p>IntegrationProcedure</p><p><code>TMX_OM_TMF666PartyAccountPatch</code></p><p>CFG-MULTI: lee más de una fuente de configuración de integración; INT-TIMEOUT: 1 timeout(s) fijo(s): 53s</p><p>IntegrationProcedure</p><p><code>TMX_OM_TMF681CommunicationMsg</code></p><p>CFG-MULTI: lee más de una fuente de configuración de integración; INT-TIMEOUT: 1 timeout(s) fijo(s): 120s</p><p>NamedCredential</p><p><code>TMX_OM_MuleSoftPisa</code></p><p>CFG-ENV: URL fija en metadata () — riesgo tras copia de producción</p><p>OmniScript</p><p><code>TMX_OM_CreateBillingRequest_Procedure</code></p><p>CFG-ID: 7 Id(s) fijo(s) en JavaScript del componente</p><p>OmniScript</p><p><code>TMX_OM_CreateBillingRequestOTT_Procedure</code></p><p>CFG-ID: 7 Id(s) fijo(s) en JavaScript del componente</p><p>OmniScript</p><p><code>TMX_OM_CreateBillingRequestProdFisicos_Procedure</code></p><p>CFG-ID: 7 Id(s) fijo(s) en JavaScript del componente</p><p>OmniScript</p><p><code>TMX_OM_TMF641Cancel_Procedure</code></p><p>CFG-ID: 1 Id(s) fijo(s) en JavaScript del componente</p><p>OmniScript</p><p><code>TMX_OM_TMF666PartyAccount_Procedure</code></p><p>CFG-ID: 2 Id(s) fijo(s) en JavaScript del componente</p><p>OmniScript</p><p><code>TMX_OM_WS_MKCEmail_Procedure</code></p><p>CFG-ID: 1 Id(s) fijo(s) en JavaScript del componente</p><p>IntegrationProcedure</p><p><code>TMX_OM_WS_MKCEmail</code></p><p>INT-TIMEOUT: 1 timeout(s) fijo(s): 120s</p><p>IntegrationProcedure</p><p><code>TMX_OM_WS_MKCSMS</code></p><p>INT-TIMEOUT: 1 timeout(s) fijo(s): 120s</p><p>IntegrationProcedure</p><p><code>TMX_VNT_TMF641ActualizarMemoPedido</code></p><p>CFG-URL: 1 URL fija(s): ; CFG-MULTI: lee más de una fuente de configuración de integración; INT-TIMEOUT: 1 timeout(s) fijo(s): 43s</p><p><strong>Criterios de aceptación</strong></p><p><strong>B2-01 · Ambiente nuevo solo por configuración (feliz)</strong></p><ul><li><p><strong>GIVEN</strong> un Release Manager prepara un ambiente nuevo</p></li><li><p><strong>WHEN</strong> despliega el artefacto y carga únicamente la configuración propia de ese ambiente</p></li><li><p><strong>THEN</strong> la prueba de punta a punta pasa con una transacción exitosa por cada Named Credential presente, sin modificar ningún componente de la solución</p></li></ul><p><strong>B2-02 · Fuente única por dato configurable (feliz)</strong></p><ul><li><p><strong>GIVEN</strong> un valor configurable (destino, ruta, canal, identificador de transacción o tiempo de espera) que usan varios componentes del alcance</p></li><li><p><strong>WHEN</strong> el Release Manager cambia ese valor en su única fuente</p></li><li><p><strong>THEN</strong> todos los componentes que lo usan aplican el nuevo valor sin ningún otro cambio</p></li></ul><p><strong>B2-03 · Ambiente copiado de producción (error)</strong></p><ul><li><p><strong>GIVEN</strong> un ambiente no productivo recién copiado de producción</p></li><li><p><strong>WHEN</strong> el Release Manager ejecuta la prueba de punta a punta antes de liberarlo</p></li><li><p><strong>THEN</strong> si alguna Named Credential apunta a un destino de producción, la prueba la identifica y el ambiente no se libera</p></li></ul><p><strong>B2-04 · Etiquetas de texto sin credenciales ni endpoints de integración (alternativo)</strong></p><ul><li><p><strong>GIVEN</strong> las etiquetas de texto del squad</p></li><li><p><strong>WHEN</strong> el TA revisa el bloque</p></li><li><p><strong>THEN</strong> ninguna etiqueta contiene credenciales, llaves, tokens ni el endpoint de una integración; cualquier otro valor de configuración que guarde una etiqueta es la única fuente de ese dato</p></li></ul><p><strong>B2-05 · Registros referenciados sin Id fijo (alternativo)</strong></p><ul><li><p><strong>GIVEN</strong> un componente del alcance que antes usaba el Id fijo de un registro (producto, lista de precios, reporte)</p></li><li><p><strong>WHEN</strong> un CSR o Fielder ejecuta el proceso en un ambiente distinto del que originó el Id</p></li><li><p><strong>THEN</strong> el proceso completa usando el registro equivalente de ese ambiente</p></li></ul><p><strong>B2-06 · Falta un valor de configuración (error)</strong></p><ul><li><p><strong>GIVEN</strong> la configuración del ambiente no tiene un valor requerido por una integración del alcance</p></li><li><p><strong>WHEN</strong> un CSR o Fielder ejecuta el proceso</p></li><li><p><strong>THEN</strong> el usuario recibe un mensaje comprensible de que el proceso no está disponible, y no se usa ningún valor por defecto de otro ambiente</p></li></ul><p><strong>Notas</strong></p><ul><li><p>Los hallazgos son candidatos: el squad los valida en refine-story-technically (Phase 2).</p></li></ul></div>
+    </details>
+    <details >
+      <summary class="section-label ac-label">Criterios de Aceptación</summary>
+      <div class="section-content ac-content"><p class="no-ac">⚠️ Sin Criterios de Aceptación</p></div>
+    </details>
+  </div>
+</article>
+
+<article class="card" id="TAC-9033">
+  <div class="card-header">
+    <div class="card-meta">
+      <a class="key-link" href="https://tmxrncomosi1.atlassian.net/browse/TAC-9033" target="_blank">TAC-9033</a>
+      <span class="badge badge-backlog">Backlog</span>
+      <span class="label-tag">buenas-practicas, domain:shared, functionally-refined, squad:om</span>
+    </div>
+    <h2 class="card-title">OM-B3 · Integraciones trazables: utilidades comunes y errores accionables</h2>
+    <div class="card-epic">Épica: <a href="https://tmxrncomosi1.atlassian.net/browse/TAC-9007" target="_blank">TAC-9007</a></div>
+  </div>
+  <div class="card-body">
+    <details open>
+      <summary class="section-label">Historia de Usuario</summary>
+      <div class="section-content desc-content"><p><strong>Como</strong> CSR o Fielder,</p><p><strong>quiero</strong> que, cuando una integración falle, reciba un mensaje comprensible y accionable y el error quede registrado con su identificador de correlación,</p><p><strong>para que</strong> cada transacción con un sistema externo se pueda rastrear de punta a punta.</p><h2>Requerimientos del Business Spec</h2><ul><li><p>[§2] CSR / Fielder usan los procesos de negocio que se ven afectados cuando no se siguen las prácticas.</p></li><li><p>[§4 Desarrollo programático] La orquestación entre sistemas, los reintentos y las transformaciones pertenecen a la capa de integración, no a Salesforce. Salesforce publica eventos o consume una fachada.</p></li><li><p>[§4 Desarrollo programático] Las utilidades comunes (generación de identificadores, firmas, armado de encabezados de integración) se construyen una sola vez y se reutilizan, sin copias por integración ni por proceso.</p></li><li><p>[§4 Desarrollo programático] Las utilidades comunes obtienen sus valores de la configuración, no de parámetros fijos provistos por quien las invoca.</p></li><li><p>[§4 Configuración e integraciones] Cada transacción con un sistema externo lleva un identificador de correlación que permite rastrearla de punta a punta.</p></li><li><p>[§4 Configuración e integraciones] Los errores de integración se registran con su identificador de correlación y se muestran al usuario con un mensaje comprensible y accionable, nunca como "error desconocido". El registro de errores lo consulta el Release Manager; los usuarios operativos no ven sus entradas.</p></li><li><p>[§4 Configuración e integraciones] Los registros que llegan de sistemas externos se cargan por un identificador externo, nunca por el identificador interno de Salesforce. Ningún registro padre ni usuario dueño concentra más de 10,000 registros hijos.</p></li><li><p>[§4 Generales] Toda integración nueva se puede apagar por configuración, en especial para cargas masivas y migraciones. El Release Manager enciende y apaga los interruptores de cada ambiente. (Disparadores: B6; procesos automatizados: B7.)</p></li><li><p>Aplica el gate de T0 (TAC-9017): cobertura del 85 % por clase nueva o modificada, ningún desarrollo programático terminado sin pruebas (en lote, con registros válidos e inválidos), convención de nombres, lo existente no se modifica sin análisis de impacto y aprobación del TA, y en lo existente la regla aplica a todo el componente que se toca.</p></li></ul><h2>Preguntas abiertas</h2><ul><li><p>Requerimientos sin criterio de aceptación todavía: una sola utilidad común reutilizada que toma sus valores de la configuración (es el hallazgo INT-UTIL del alcance); identificador de correlación también en las transacciones exitosas; orquestación y transformaciones fuera de Salesforce (B3-03 solo cubre reintentos); límite de 10,000 registros hijos.</p></li><li><p>Migración a MIC de los reintentos y timeouts de las integraciones directas (inventario de ADR-019): pendiente de validar con el equipo de MIC. Si MIC no los asume, no se migran y se conservan en Salesforce.</p></li></ul><h2>Contexto</h2><ul><li><p>Business Spec: BS-CROSS-01 · Buenas prácticas de desarrollo programático y declarativo (TAC-9008) — §2, §4 Generales, Desarrollo programático, Configuración e integraciones</p></li><li><p>Estado del BS: Borrador, pendiente de revisión de la PO</p></li><li><p>Épicas del BS: F2 · Deudas técnicas / Estándares de desarrollo · Épica Jira: TAC-9007</p></li><li><p>Persona: CSR o Fielder · Squad: OM · Derived de CROSS-B3 · Depende de: T0 (TAC-9017), CROSS-B2 (TAC-9019), CROSS-B3 (TAC-9020) · Relacionadas: CROSS-B3, VNT-B3, PVT-B3</p></li><li><p>Referencias: ADR-001 (Passive Core vía Platform Events), ADR-019 (integraciones directas existentes no se migran), INTEGRATION-PATTERNS.md, HIGH-LEVEL-CORE §Contrato de respuesta asíncrona (mic_transaction_id). El BS no tiene §8. El detalle técnico remite a la Guía de Buenas Prácticas de Desarrollo y Configuración de Telmex vigente (V1.2).</p></li><li><p>ID provisional del mapa de historias: OM-B3 (sin Sheet de mapa de historias)</p></li><li><p>Componentes recibidos de otro squad por dueño de la capacidad (tabla Project Squads): <code>TMX_VNT_TMF641ActualizarMemoPedido</code> ← VNT-B3.</p></li></ul><p><strong>Alcance (30 componentes)</strong></p><p>Tipo</p><p>Componente</p><p>Hallazgo</p><p>ApexClass</p><p><code>TMX_OM_TMF641CreateServiceInterface</code></p><p>INT-UTIL: arma encabezados mic_* a mano (utilidad duplicada)</p><p>IntegrationProcedure</p><p><code>CreateBillingRequest</code></p><p>INT-UTIL: arma encabezados mic_* propios</p><p>IntegrationProcedure</p><p><code>CreateBillingRequestOTT</code></p><p>INT-UTIL: arma encabezados mic_* propios</p><p>IntegrationProcedure</p><p><code>CreateBillingRequestProdFisicos</code></p><p>INT-UTIL: arma encabezados mic_* propios</p><p>IntegrationProcedure</p><p><code>CreateNotificationPedidoRequest</code></p><p>INT-UTIL: arma encabezados mic_* propios</p><p>IntegrationProcedure</p><p><code>CreateNotificationRequest</code></p><p>INT-UTIL: arma encabezados mic_* propios</p><p>IntegrationProcedure</p><p><code>HomologarActivosRequest</code></p><p>INT-UTIL: arma encabezados mic_* propios</p><p>IntegrationProcedure</p><p><code>NotificationLigaRequest</code></p><p>INT-UTIL: arma encabezados mic_* propios</p><p>IntegrationProcedure</p><p><code>NotificationPortInRequest</code></p><p>INT-UTIL: arma encabezados mic_* propios</p><p>IntegrationProcedure</p><p><code>NotificationWMRequest</code></p><p>INT-UTIL: arma encabezados mic_* propios</p><p>IntegrationProcedure</p><p><code>TMF641Cancel</code></p><p>INT-UTIL: arma encabezados mic_* propios</p><p>IntegrationProcedure</p><p><code>TMF666PartyAccount</code></p><p>INT-UTIL: arma encabezados mic_* propios</p><p>IntegrationProcedure</p><p><code>TMF666PartyAccountPatch</code></p><p>INT-UTIL: arma encabezados mic_* propios</p><p>IntegrationProcedure</p><p><code>TMF681CommunicationMsg</code></p><p>INT-UTIL: arma encabezados mic_* propios; INT-RETRY: retryCount fijo = 3 (Type TMX_OM)</p><p>IntegrationProcedure</p><p><code>TMX_OM_CreateBillingRequest</code></p><p>INT-UTIL: arma encabezados mic_* propios</p><p>IntegrationProcedure</p><p><code>TMX_OM_CreateBillingRequestOTT</code></p><p>INT-UTIL: arma encabezados mic_* propios</p><p>IntegrationProcedure</p><p><code>TMX_OM_CreateBillingRequestProdFisicos</code></p><p>INT-UTIL: arma encabezados mic_* propios</p><p>IntegrationProcedure</p><p><code>TMX_OM_CreateNotificationPedidoRequest</code></p><p>INT-UTIL: arma encabezados mic_* propios</p><p>IntegrationProcedure</p><p><code>TMX_OM_CreateNotificationRequest</code></p><p>INT-UTIL: arma encabezados mic_* propios</p><p>IntegrationProcedure</p><p><code>TMX_OM_HomologarActivosRequest</code></p><p>INT-UTIL: arma encabezados mic_* propios</p><p>IntegrationProcedure</p><p><code>TMX_OM_NotificationLigaRequest</code></p><p>INT-UTIL: arma encabezados mic_* propios</p><p>IntegrationProcedure</p><p><code>TMX_OM_NotificationPortInRequest</code></p><p>INT-UTIL: arma encabezados mic_* propios</p><p>IntegrationProcedure</p><p><code>TMX_OM_NotificationWMRequest</code></p><p>INT-UTIL: arma encabezados mic_* propios</p><p>IntegrationProcedure</p><p><code>TMX_OM_TMF641Cancel</code></p><p>INT-UTIL: arma encabezados mic_* propios</p><p>IntegrationProcedure</p><p><code>TMX_OM_TMF666PartyAccount</code></p><p>INT-UTIL: arma encabezados mic_* propios</p><p>IntegrationProcedure</p><p><code>TMX_OM_TMF666PartyAccountPatch</code></p><p>INT-UTIL: arma encabezados mic_* propios</p><p>IntegrationProcedure</p><p><code>TMX_OM_TMF681CommunicationMsg</code></p><p>INT-UTIL: arma encabezados mic_* propios; INT-RETRY: retryCount fijo = 3</p><p>IntegrationProcedure</p><p><code>TMX_OM_WS_MKCEmail</code></p><p>INT-UTIL: arma encabezados mic_* propios; INT-RETRY: retryCount fijo = 1</p><p>IntegrationProcedure</p><p><code>TMX_OM_WS_MKCSMS</code></p><p>INT-UTIL: arma encabezados mic_* propios; INT-RETRY: retryCount fijo = 1</p><p>IntegrationProcedure</p><p><code>TMX_VNT_TMF641ActualizarMemoPedido</code></p><p>INT-UTIL: arma encabezados mic_* propios</p><p><strong>Criterios de aceptación</strong></p><p><strong>B3-01 · Error de integración con mensaje accionable (error)</strong></p><ul><li><p><strong>GIVEN</strong> un CSR o Fielder ejecuta un proceso del alcance (p. ej. factibilidad o Alta de Domicilio)</p></li><li><p><strong>WHEN</strong> Salesforce recibe un resultado final de error de la integración</p></li><li><p><strong>THEN</strong> el usuario ve un mensaje que dice qué ocurrió y qué puede hacer, y nunca el texto "error desconocido" (ni como mensaje ni como estado del registro)</p></li></ul><p><strong>B3-02 · Error registrado con correlación (efecto secundario)</strong></p><ul><li><p><strong>GIVEN</strong> Salesforce recibió un resultado final de error de una integración del alcance</p></li><li><p><strong>WHEN</strong> termina de procesar ese resultado</p></li><li><p><strong>THEN</strong> existe una entrada en el registro de errores con identificador de correlación, integración, componente que la invocó, código de error y fecha y hora</p></li></ul><p><strong>B3-03 · Sin reintentos automáticos en Salesforce (error)</strong></p><ul><li><p><strong>GIVEN</strong> una integración del alcance que va por MuleSoft devuelve error o no responde</p></li><li><p><strong>WHEN</strong> Salesforce recibe ese resultado</p></li><li><p><strong>THEN</strong> Salesforce no vuelve a enviar la solicitud por su cuenta: el registro muestra un único envío por cada acción del usuario o evento de negocio</p></li></ul><p><strong>B3-04 · Consulta por correlación (feliz)</strong></p><ul><li><p><strong>GIVEN</strong> existe una entrada en el registro de errores con un identificador de correlación</p></li><li><p><strong>WHEN</strong> el Release Manager busca ese identificador</p></li><li><p><strong>THEN</strong> encuentra la entrada con todos los datos de B3-02</p></li></ul><p><strong>B3-05 · Registro no visible para usuarios operativos (alternativo)</strong></p><ul><li><p><strong>GIVEN</strong> un CSR, Fielder, Supervisor u Order Back-office</p></li><li><p><strong>WHEN</strong> intenta consultar el registro de errores</p></li><li><p><strong>THEN</strong> no tiene acceso a las entradas</p></li></ul><p><strong>B3-06 · Integración exitosa sin cambio de comportamiento (feliz)</strong></p><ul><li><p><strong>GIVEN</strong> un CSR o Fielder ejecuta un proceso del alcance</p></li><li><p><strong>WHEN</strong> la integración responde con éxito</p></li><li><p><strong>THEN</strong> el usuario obtiene el mismo resultado que antes de la remediación</p></li></ul><p><strong>B3-07 · Interruptor de automatización nueva (feliz)</strong></p><ul><li><p><strong>GIVEN</strong> un Desarrollador entregó una integración nueva</p></li><li><p><strong>WHEN</strong> el Release Manager apaga su interruptor en la configuración del ambiente</p></li><li><p><strong>THEN</strong> la integración deja de ejecutarse en las transacciones siguientes sin desplegar ningún componente, y vuelve a ejecutarse cuando el interruptor se enciende</p></li></ul><p><strong>B3-08 · Carga por identificador externo (alternativo)</strong></p><ul><li><p><strong>GIVEN</strong> un objeto del alcance recibe registros de un sistema externo</p></li><li><p><strong>WHEN</strong> MuleSoft envía dos veces el mismo registro con el mismo identificador externo</p></li><li><p><strong>THEN</strong> Salesforce conserva un solo registro, actualizado con los datos del segundo envío</p></li></ul><p><strong>Notas</strong></p><ul><li><p>Los hallazgos son candidatos: el squad los valida en refine-story-technically (Phase 2).</p></li><li><p>B3-03 ⚠️: no aplica a las integraciones directas a MIC del inventario de ADR-019 (los componentes del alcance que llaman directo a MIC se identifican en Phase 2). Sus reintentos y timeouts siguen en Salesforce mientras el equipo de MIC no valide asumirlos; si no los asume, no se migran.</p></li></ul></div>
+    </details>
+    <details >
+      <summary class="section-label ac-label">Criterios de Aceptación</summary>
+      <div class="section-content ac-content"><p class="no-ac">⚠️ Sin Criterios de Aceptación</p></div>
+    </details>
+  </div>
+</article>
+
+<article class="card" id="TAC-9034">
+  <div class="card-header">
+    <div class="card-meta">
+      <a class="key-link" href="https://tmxrncomosi1.atlassian.net/browse/TAC-9034" target="_blank">TAC-9034</a>
+      <span class="badge badge-backlog">Backlog</span>
+      <span class="label-tag">buenas-practicas, domain:shared, functionally-refined, squad:om</span>
+    </div>
+    <h2 class="card-title">OM-B5 · Código productivo sin simulaciones ni datos de prueba</h2>
+    <div class="card-epic">Épica: <a href="https://tmxrncomosi1.atlassian.net/browse/TAC-9007" target="_blank">TAC-9007</a></div>
+  </div>
+  <div class="card-body">
+    <details open>
+      <summary class="section-label">Historia de Usuario</summary>
+      <div class="section-content desc-content"><p><strong>Como</strong> Desarrollador,</p><p><strong>quiero</strong> que el código productivo de los componentes del alcance no tenga respuestas simuladas ni datos de prueba, y que sus integraciones se prueben con dobles de prueba,</p><p><strong>para que</strong> la solución sea fácil de probar y proteja la operación de producción.</p><h2>Requerimientos del Business Spec</h2><ul><li><p>[§4 Desarrollo programático] El código productivo no contiene respuestas simuladas ni datos de prueba. (Los identificadores de registros fijos se detallan en OM-B2 / CROSS-B2.)</p></li><li><p>[§4 Pruebas y calidad] Las pruebas cubren escenarios en lote, con registros válidos e inválidos.</p></li><li><p>[§4 Pruebas y calidad] Las integraciones se prueban con dobles de prueba en desarrollo, y con el sistema real o un simulador en los ambientes de prueba.</p></li><li><p>Aplica el gate de T0 (TAC-9017): cobertura del 85 % por clase nueva o modificada, ningún desarrollo programático terminado sin pruebas (en lote, con registros válidos e inválidos), convención de nombres, lo existente no se modifica sin análisis de impacto y aprobación del TA, y en lo existente la regla aplica a todo el componente que se toca.</p></li></ul><h2>Preguntas abiertas</h2><ul><li><p>Ninguna.</p></li></ul><h2>Contexto</h2><ul><li><p>Business Spec: BS-CROSS-01 · Buenas prácticas de desarrollo programático y declarativo (TAC-9008) — §4 Desarrollo programático, Pruebas y calidad</p></li><li><p>Estado del BS: Borrador, pendiente de revisión de la PO</p></li><li><p>Épicas del BS: F2 · Deudas técnicas / Estándares de desarrollo · Épica Jira: TAC-9007</p></li><li><p>Persona: Desarrollador · Squad: OM · Derived de VNT-B5 · Depende de: T0 (TAC-9017) · Relacionadas: VNT-B5, PVT-B5, CEX-B5, CAT-B5</p></li><li><p>Referencias: ADR-014 (estrategia de pruebas de integración), ADR-021 (Test.isRunningTest() aceptado solo alrededor de invocaciones OmniStudio), docs/testing.md. El BS no tiene §8. El detalle técnico remite a la Guía de Buenas Prácticas de Desarrollo y Configuración de Telmex vigente (V1.2).</p></li><li><p>ID provisional del mapa de historias: OM-B5 (sin Sheet de mapa de historias)</p></li></ul><p><strong>Alcance (3 componentes; 2 a remediar tras ADR-021)</strong></p><p>Tipo</p><p>Componente</p><p>Hallazgo</p><p>ApexClass</p><p><code>TMX_OM_IntegrationInterface</code></p><p>TST-PROD: 1× Test.isRunningTest() en código productivo — Aceptado por ADR-021 (solo envuelve la invocación OmniStudio); no se remedia</p><p>ApexClass</p><p><code>TMX_OM_TMF641CreateServiceInterface</code></p><p>TST-PROD: 4× Test.isRunningTest() en código productivo (2 aceptados por ADR-021: invocación al IP y resultado del DataRaptor; se remedian los que reemplazan el request y el mapa de salida)</p><p>NamedCredential</p><p><code>TMX_OM_MuleSoftPisa</code></p><p>TST-MOCK: apunta a servicio de mock</p><p><strong>Criterios de aceptación</strong></p><p><strong>B5-01 · Código productivo limpio (feliz)</strong></p><ul><li><p><strong>GIVEN</strong> los componentes del alcance fueron remediados</p></li><li><p><strong>WHEN</strong> el TA revisa el código productivo del squad, apoyado en el reporte de análisis estático</p></li><li><p><strong>THEN</strong> ningún componente contiene caminos de ejecución exclusivos de prueba, respuestas simuladas ni datos de prueba, salvo la respuesta fija que reemplaza una invocación a un Integration Procedure o DataRaptor aceptada por ADR-021</p></li></ul><p><strong>B5-02 · Dobles de prueba en desarrollo (feliz)</strong></p><ul><li><p><strong>GIVEN</strong> un Desarrollador ejecuta las pruebas automatizadas de un componente del alcance</p></li><li><p><strong>WHEN</strong> el componente llama a una integración</p></li><li><p><strong>THEN</strong> la prueba usa un doble de prueba y no se llama a ningún sistema externo</p></li></ul><p><strong>B5-03 · Simulador o sistema real en ambientes de prueba (alternativo)</strong></p><ul><li><p><strong>GIVEN</strong> un ambiente de pruebas donde una integración del alcance usa simulador</p></li><li><p><strong>WHEN</strong> el Release Manager la cambia al sistema real</p></li><li><p><strong>THEN</strong> el cambio se hace solo por configuración, y el proceso del usuario funciona contra el sistema real sin cambios en componentes</p></li></ul><p><strong>B5-04 · Ningún destino de simulación hacia producción (error)</strong></p><ul><li><p><strong>GIVEN</strong> un componente o Named Credential del alcance apunta a un servicio de simulación</p></li><li><p><strong>WHEN</strong> el TA revisa el cambio antes de su despliegue a producción</p></li><li><p><strong>THEN</strong> el TA lo regresa con la indicación del componente, y el cambio no se despliega a producción</p></li></ul><p><strong>B5-05 · Pruebas en lote con registros válidos e inválidos (feliz)</strong></p><ul><li><p><strong>GIVEN</strong> una clase del alcance fue remediada</p></li><li><p><strong>WHEN</strong> se ejecutan sus pruebas automatizadas</p></li><li><p><strong>THEN</strong> incluyen un escenario en lote con registros válidos e inválidos, y la clase alcanza cobertura ≥ 85%</p></li></ul><p><strong>Notas</strong></p><ul><li><p>Los hallazgos son candidatos: el squad los valida en refine-story-technically (Phase 2).</p></li><li><p>ADR-021: un <code>Test.isRunningTest()</code> que solo reemplaza la invocación de un Integration Procedure o DataRaptor (o su resultado) por una respuesta fija está aceptado (no recomendado) y no es hallazgo; el gate lo reporta como advertencia. Excepciones forzadas, DML/SOQL/correos omitidos, Ids o datos de prueba siguen siendo hallazgo.</p></li></ul></div>
+    </details>
+    <details >
+      <summary class="section-label ac-label">Criterios de Aceptación</summary>
+      <div class="section-content ac-content"><p class="no-ac">⚠️ Sin Criterios de Aceptación</p></div>
+    </details>
+  </div>
+</article>
+
+<article class="card" id="TAC-9035">
+  <div class="card-header">
+    <div class="card-meta">
+      <a class="key-link" href="https://tmxrncomosi1.atlassian.net/browse/TAC-9035" target="_blank">TAC-9035</a>
+      <span class="badge badge-backlog">Backlog</span>
+      <span class="label-tag">buenas-practicas, domain:shared, functionally-refined, squad:om</span>
+    </div>
+    <h2 class="card-title">OM-B6 · Arquitectura de código: trigger único, capas, lote y sharing</h2>
+    <div class="card-epic">Épica: <a href="https://tmxrncomosi1.atlassian.net/browse/TAC-9007" target="_blank">TAC-9007</a></div>
+  </div>
+  <div class="card-body">
+    <details open>
+      <summary class="section-label">Historia de Usuario</summary>
+      <div class="section-content desc-content"><p><strong>Como</strong> Desarrollador,</p><p><strong>quiero</strong> que la lógica de los componentes del alcance siga un solo trigger por objeto y las capas de servicios y de consultas, procese en lote y respete los permisos del usuario,</p><p><strong>para que</strong> la solución sea fácil de mantener y de probar.</p><h2>Requerimientos del Business Spec</h2><ul><li><p>[§4 Desarrollo programático] Un solo trigger por objeto, que delega la lógica a una capa de manejo o handler.</p></li><li><p>[§4 Desarrollo programático] La lógica de negocio vive en una capa de servicios. Los controladores de pantalla, de servicios expuestos o de acciones solo adaptan la entrada y la salida.</p></li><li><p>[§4 Desarrollo programático] Las consultas a datos viven en una capa dedicada, respetan los permisos del usuario y nunca se hacen dentro de ciclos.</p></li><li><p>[§4 Desarrollo programático] El código procesa registros en lote y respeta los límites de la plataforma.</p></li><li><p>[§4 Generales] Todo disparador nuevo se puede apagar por configuración, en especial para cargas masivas y migraciones. El Release Manager enciende y apaga los interruptores de cada ambiente. (Procesos automatizados: B7; integraciones: B3.)</p></li><li><p>Aplica el gate de T0 (TAC-9017): cobertura del 85 % por clase nueva o modificada, ningún desarrollo programático terminado sin pruebas (en lote, con registros válidos e inválidos), convención de nombres, lo existente no se modifica sin análisis de impacto y aprobación del TA, y en lo existente la regla aplica a todo el componente que se toca.</p></li></ul><h2>Preguntas abiertas</h2><ul><li><p>Requerimientos sin criterio de aceptación todavía: el trigger delega en un handler; las consultas nunca van dentro de ciclos (solo implícito en B6-03).</p></li></ul><h2>Contexto</h2><ul><li><p>Business Spec: BS-CROSS-01 · Buenas prácticas de desarrollo programático y declarativo (TAC-9008) — §4 Generales, Desarrollo programático</p></li><li><p>Estado del BS: Borrador, pendiente de revisión de la PO</p></li><li><p>Épicas del BS: F2 · Deudas técnicas / Estándares de desarrollo · Épica Jira: TAC-9007</p></li><li><p>Persona: Desarrollador · Squad: OM · Derived de CROSS-B6 · Depende de: T0 (TAC-9017), CROSS-B6 (TAC-9022) · Relacionadas: CROSS-B6, VNT-B6, PVT-B6, CEX-B6, CAT-B6</p></li><li><p>Referencias: ADR-010 (capa de servicios), ADR-011 (capa de consultas), HIGH-LEVEL-CORE §Business Logic (un trigger por objeto). El BS no tiene §8. El detalle técnico remite a la Guía de Buenas Prácticas de Desarrollo y Configuración de Telmex vigente (V1.2).</p></li><li><p>ID provisional del mapa de historias: OM-B6 (sin Sheet de mapa de historias)</p></li></ul><p><strong>Alcance (4 componentes)</strong></p><p>Tipo</p><p>Componente</p><p>Hallazgo</p><p>ApexClass</p><p><code>TMX_OM_CloseOrder</code></p><p>ARQ-SELECTOR: 3 consultas fuera de capa selector (ADR-011)</p><p>ApexClass</p><p><code>TMX_OM_CreateNotificationLinkOTT</code></p><p>SEC-SHARING: clase sin declaración de sharing</p><p>ApexClass</p><p><code>TMX_OM_IntegrationInterface</code></p><p>SEC-SHARING: clase sin declaración de sharing</p><p>ApexClass</p><p><code>TMX_OM_OrderItemTriggerHandler</code></p><p>ARQ-SELECTOR: 8 consultas fuera de capa selector (ADR-011); SEC-SHARING: clase sin declaración de sharing</p><p><strong>Criterios de aceptación</strong></p><p><strong>B6-02 · Controladores solo adaptan (alternativo)</strong></p><ul><li><p><strong>GIVEN</strong> un controlador de pantalla, servicio expuesto o acción del alcance</p></li><li><p><strong>WHEN</strong> el TA revisa el bloque</p></li><li><p><strong>THEN</strong> el controlador no contiene consultas ni reglas de negocio; delega en la capa de servicios (ADR-010) y la de consultas (ADR-011)</p></li></ul><p><strong>B6-03 · Procesamiento en lote (error)</strong></p><ul><li><p><strong>GIVEN</strong> una operación del alcance recibe 200 registros en una sola transacción</p></li><li><p><strong>WHEN</strong> se ejecuta su lógica</p></li><li><p><strong>THEN</strong> la operación completa sin exceder límites de la plataforma</p></li></ul><p><strong>B6-04 · Respeto de permisos del usuario (error)</strong></p><ul><li><p><strong>GIVEN</strong> un CSR o Fielder sin acceso a un campo o registro</p></li><li><p><strong>WHEN</strong> usa un componente del alcance que consulta esos datos</p></li><li><p><strong>THEN</strong> no ve los datos a los que no tiene acceso</p></li></ul><p><strong>B6-05 · Interruptor de automatización nueva (feliz)</strong></p><ul><li><p><strong>GIVEN</strong> un Desarrollador entregó un disparador nuevo</p></li><li><p><strong>WHEN</strong> el Release Manager apaga su interruptor en la configuración del ambiente</p></li><li><p><strong>THEN</strong> el disparador deja de ejecutarse en las transacciones siguientes sin desplegar ningún componente, y vuelve a ejecutarse cuando el interruptor se enciende</p></li></ul><p><strong>Notas</strong></p><ul><li><p>Los hallazgos son candidatos: el squad los valida en refine-story-technically (Phase 2).</p></li></ul></div>
+    </details>
+    <details >
+      <summary class="section-label ac-label">Criterios de Aceptación</summary>
+      <div class="section-content ac-content"><p class="no-ac">⚠️ Sin Criterios de Aceptación</p></div>
+    </details>
+  </div>
+</article>
+
+<article class="card" id="TAC-9188">
+  <div class="card-header">
+    <div class="card-meta">
+      <a class="key-link" href="https://tmxrncomosi1.atlassian.net/browse/TAC-9188" target="_blank">TAC-9188</a>
+      <span class="badge badge-backlog">Backlog</span>
+      
+    </div>
+    <h2 class="card-title">[OM] Estatus de identidad del cliente y operaciones que permite</h2>
+    <div class="card-epic">Épica: <a href="https://tmxrncomosi1.atlassian.net/browse/TAC-8934" target="_blank">TAC-8934</a></div>
+  </div>
+  <div class="card-body">
+    <details open>
+      <summary class="section-label">Historia de Usuario</summary>
+      <div class="section-content desc-content"><p><strong>Como</strong> Desarrollador,</p><p><strong>quiero</strong> que cada cliente tenga un estatus de identidad (No validada, Parcial o Validada) y que solo con identidad Validada se permitan las operaciones contractuales,</p><p><strong>para que</strong> los clientes migrados de PISA operen con normalidad mientras su identidad se completa.</p><h2>Requerimientos del Business Spec</h2><ul><li><p>[§4] Solo con identidad Validada se permiten operaciones contractuales.</p></li><li><p>[§6 S6] Estatus de identidad y origen de los registros: Estatus_Identidad__c, Origen_Registro__c, Id_Legado_PISA__c y estado / fecha de migración, con la nomenclatura de SPEC-COL-01.</p></li><li><p>[Documento §12] Estatus de identidad y lo que permite: No validada (sin CURP, RFC ni documento) y Parcial (RFC sin CURP o RFC sin verificar) permiten operación normal (uso, pago, consultas y reporte de fallas); Validada permite todo, incluidas las operaciones contractuales.</p></li><li><p>[Documento §12] Escenarios de identidad al migrar (M1 a M7) y validaciones obligatorias al pasar a Validada; los registros de PISA quedan exentos mientras no estén validados.</p></li><li><p>[§7 H9] Habilitador; fase posterior, con la migración.</p></li></ul><h2>Se cubre en otras historias</h2><ul><li><p>Estatus de validación de la CURP y del RFC capturados en la venta (validado o pendiente por falla de la integración): TAC-9052, TAC-9053. Esta historia debe reutilizar ese estatus para los clientes nuevos y no crear un segundo indicador paralelo.</p></li><li><p>Carga desde PISA, clasificación del tipo de persona y orden de carga: BS-OM-05 «Migración de datos PISA».</p></li><li><p>Nomenclatura de los campos de migración y llaves externas: SPEC-COL-01 «Modelo de Datos para Coliving».</p></li><li><p>Bloqueo de operaciones contractuales de la persona moral sin representante: BS-VEN-09 H7.</p></li></ul><h2>Restricciones para el refinamiento técnico</h2><ul><li><p>Depende de la decisión de Solutioning S6 y de SPEC-COL-01.</p></li><li><p>Squad OM: el estatus distinto de Validada solo existe para clientes migrados de PISA (BS-VEN-09 §7 H9 la marca «con la migración»).</p></li></ul><h2>Contexto</h2><ul><li><p><strong>Business Spec:</strong> BS-VEN-09 · Modelo de cuentas e identidad del cliente (TAC-9068) — §4, §6 S6, §7 H9</p></li><li><p><strong>Estado del BS:</strong> BORRADOR (versión del 22/10/2026), pendiente de revisión por los POs y de la sesión de Solutioning (§6).</p></li><li><p><strong>Épica Jira:</strong> F2 · Gestión de prospectos y cuentas (TAC-8934)</p></li><li><p><strong>Persona:</strong> Desarrollador (habilitador; criterios verificables sobre los datos)</p></li><li><p><strong>Primary / Derived:</strong> Primary</p></li><li><p><strong>Depende de:</strong> Solutioning S6; BS-OM-05; SPEC-COL-01</p></li><li><p><strong>Relacionadas:</strong> TAC-9052, TAC-9053</p></li><li><p><strong>Referencias:</strong> Documento de Diseño de Modelo de Cuentas e Identidad V2 (v2.3) §12</p></li><li><p><strong>ID provisional:</strong> BS-VEN-09 H9</p></li></ul></div>
+    </details>
+    <details >
+      <summary class="section-label ac-label">Criterios de Aceptación</summary>
+      <div class="section-content ac-content"><p class="no-ac">⚠️ Sin Criterios de Aceptación</p></div>
+    </details>
+  </div>
+</article>
+
+<article class="card" id="TAC-9245">
+  <div class="card-header">
+    <div class="card-meta">
+      <a class="key-link" href="https://tmxrncomosi1.atlassian.net/browse/TAC-9245" target="_blank">TAC-9245</a>
+      <span class="badge badge-backlog">Backlog</span>
+      <span class="label-tag">domain:order-management, entretenimiento, squad:om</span>
+    </div>
+    <h2 class="card-title">TMX - OM - Envío del entretenimiento contratado por el flujo de OM</h2>
+    <div class="card-epic">Épica: <a href="https://tmxrncomosi1.atlassian.net/browse/TAC-8971" target="_blank">TAC-8971</a></div>
+  </div>
+  <div class="card-body">
+    <details open>
+      <summary class="section-label">Historia de Usuario</summary>
+      <div class="section-content desc-content"><p><strong>Como</strong> OM,</p><p><strong>quiero</strong> que, una vez contratado el servicio de entretenimiento, se envíe por el flujo de OM,</p><p><strong>para que</strong> se envíen los códigos al facturador, el aprovisionamiento y el acompañamiento.</p><h2>Requerimientos del Business Spec</h2><ul><li><p>[§3 paso 6] Una vez contratado se envía por el flujo de OM para enviar los códigos al facturador, aprovisionamiento y acompañamiento.</p></li><li><p>[§1 · Hoy en el sistema] En el pedido, el entretenimiento se identifica y se envía como servicio independiente con su código de facturación y la liga para que el cliente vincule su cuenta.</p></li><li><p>[HU existente · Mantener] TAC-879 · «OM-TMX -Envío de acompañamiento OTT» (Diseño de Solución; épica TAC-213 R-2.0-Acompañamiento) — relacionada (acompañamiento de OTT; el control la liga a BS-OM-02).</p></li><li><p>[HU existente · Mantener] TAC-960 · «OM-TMX - Evolutivo construcción de Link de Vinculación del servicio de  OTT para (NETFLIX)» (Diseño de Solución; épica TAC-198 R-2.0-OTT) — relacionada (liga de vinculación de Netflix; el control la liga a BS-OM-02).</p></li><li><p>[HU existente · Mantener] TAC-973 · «OM-TMX -Agregar campos dinámicos faltantes para completar el envio del Mensaje de acompañamiento OTT Netflix» (REFINAMIENTO; épica TAC-953 Order Management - Acompañamiento) — relacionada (campos del mensaje de acompañamiento de Netflix).</p></li><li><p>[HU existente · Mantener] TAC-1065 · «OM-TMX  Instanciar Aprovisionamiento para Alta OTTs en el SOM» (BACKLOG; épica TAC-956 Order Management - OTTs) — relacionada (aprovisionamiento del alta de OTT en el SOM).</p></li><li><p>[HU existente · Mantener] TAC-7121 · «OM -TMX Apagar acompañamiento cuando la venta es de telmex.com» (BACKLOG; épica TAC-198 R-2.0-OTT) — relacionada (acompañamiento cuando la venta es de telmex.com).</p></li></ul><h2>Preguntas abiertas</h2><ul><li><p>[§5] ¿Con los nuevos entretenimientos de Negocio las notificaciones (OM) aplicarán igual o se deben configurar independiente con nuevas historias?</p></li><li><p>Ambigüedad: §1 dice que hoy los productos de entretenimiento ya «conviven con los paquetes negocio y residencial»; §5 habla de «nuevos entretenimientos de Negocio». ¿Los servicios Negocio son productos nuevos o los mismos de hoy habilitados en las ofertas Negocio?</p></li><li><p>El control de Business Specs liga TAC-879 y TAC-960 a BS-OM-02 (Descomposición de productos y envío a PISA): ¿esta historia es parte de BS-OM-02?</p></li></ul><h2>Contexto</h2><ul><li><p>Business Spec: BS-CAT-01 · Servicios de entretenimiento (Streaming) y Entretenimiento Negocio (Funcionalidad TAC-9208 · épica TAC-8971 · F2 · MACD Entretenimiento) — <code>docs/business-specs/catalogo/servicios-entretenimiento.md</code> §3 paso 6; §1; §5</p></li><li><p>Estado del BS: Revisado por la PO · Indicador de éxito: por confirmar (§1)</p></li><li><p>Épicas del BS: Servicios de Entretenimiento (Streaming y TV de paga) y Entretenimiento Negocio · Épica Jira: TAC-8971 · F2 · MACD Entretenimiento</p></li><li><p>HU anteriores: mapeadas por indicación del TA (23-oct-2026) con el criterio de BS-CAT-05 §1 (etiqueta «Mantener» en Jira o con solución de diseño)</p></li><li><p>Squad dueño del BS: Catálogo · Squad de esta historia: OM</p></li><li><p>Persona: OM (§2) · Sistema en el mapa (DECOMPOSITION-RULES, principio 3) · Primary</p></li><li><p>Depende de: EN-01 · Tener disponible el servicio «F1TV» para Residencial · EN-13 · Tener disponible el servicio «F1TV» para Negocio</p></li><li><p>Relacionadas: TAC-879 · OM-TMX -Envío de acompañamiento OTT · TAC-960 · OM-TMX - Evolutivo construcción de Link de Vinculación del servicio de  OTT para (NETFLIX) · TAC-973 · OM-TMX -Agregar campos dinámicos faltantes para completar el envio del Mensaje de acompañamiento OTT Netflix · TAC-1065 · OM-TMX  Instanciar Aprovisionamiento para Alta OTTs en el SOM · TAC-7121 · OM -TMX Apagar acompañamiento cuando la venta es de telmex.com</p></li><li><p>Referencias: Archivo de referencia de Telmex que se debe tomar en cuenta:  · Los códigos CAT-nnn (CAT-006, CAT-012) son los que cita el BS; el BS no trae su leyenda (por confirmar).</p></li><li><p>ID de trabajo: EN-27 (borrador v3). Las referencias PR-nn y EN-nn llevan su título; la §6 de la Funcionalidad TAC-9208 da su clave de Jira.</p></li></ul></div>
+    </details>
+    <details >
+      <summary class="section-label ac-label">Criterios de Aceptación</summary>
+      <div class="section-content ac-content"><p class="no-ac">⚠️ Sin Criterios de Aceptación</p></div>
+    </details>
+  </div>
+</article>
+
+<article class="card" id="TAC-9369">
+  <div class="card-header">
+    <div class="card-meta">
+      <a class="key-link" href="https://tmxrncomosi1.atlassian.net/browse/TAC-9369" target="_blank">TAC-9369</a>
+      <span class="badge badge-approval">En Aprobación</span>
+      <span class="label-tag">domain:om</span>
+    </div>
+    <h2 class="card-title">[OM] Ajuste del mapeo de datos de contacto y cuenta enviados en TMF641 por nuevo modelo de identidad</h2>
+    <div class="card-epic">Épica: <a href="https://tmxrncomosi1.atlassian.net/browse/TAC-8934" target="_blank">TAC-8934</a></div>
+  </div>
+  <div class="card-body">
+    <details open>
+      <summary class="section-label">Historia de Usuario</summary>
+      <div class="section-content desc-content"><p><strong>Como  </strong>Usuario Administrador del sistema de aprovisionamiento COM (OM COM),</p><p><strong>necesito </strong>que la información de contacto y cuenta que se envía a PISA en la integración TMF641 refleje el nuevo modelo de cuentas e identidad BS-VEN-09,</p><p><strong>para que </strong>el aprovisionamiento del servicio llegue siempre con los datos correctos del titular.</p><p><strong>Campos nuevos que deben incluirse en el mapeo:</strong></p><ul><li><p>Tipo_Persona__c (Consumer) — Persona Física o Moral; antes no existía, ahora es obligatorio.</p></li><li><p>Id_Fiscal_Unico__c (Consumer) — identificador fiscal único (Tipo de Persona + CURP / RFC); base de identificación del titular en integraciones.</p></li></ul><p><strong>Campos que cambiaron de lugar:</strong></p><ul><li><p>Contacto principal — antes se tomaba cualquier contacto asociado a la cuenta sin criterio de selección; ahora debe ser el contacto con relación directa (titular del Consumer según BS-VEN-09 §8.1).</p></li><li><p>Segmento — antes estaba en el Consumer; ahora vive en el Service Account, Billing Account y Suscripción. El mapeo debe leerlo desde ahí.</p></li><li><p>Representante legal — antes no estaba modelado; ahora es un contacto con rol y vigencia vinculado al Consumer de la persona moral. Para persona moral, el nombre del titular que va a PISA debe ser el del Consumer PM, no el del representante.</p></li></ul><p>Depende de: BS-VEN-09 (TAC-9068), Solutioning S2 y S5, TAC-9189.</p></div>
+    </details>
+    <details >
+      <summary class="section-label ac-label">Criterios de Aceptación</summary>
+      <div class="section-content ac-content"><p class="no-ac">⚠️ Sin Criterios de Aceptación</p></div>
+    </details>
+  </div>
+</article>
+
+<article class="card" id="TAC-9370">
+  <div class="card-header">
+    <div class="card-meta">
+      <a class="key-link" href="https://tmxrncomosi1.atlassian.net/browse/TAC-9370" target="_blank">TAC-9370</a>
+      <span class="badge badge-approval">En Aprobación</span>
+      <span class="label-tag">domain:om</span>
+    </div>
+    <h2 class="card-title">[OM] Ajuste del mapeo de datos de contacto y cuenta enviados en TMF666 por nuevo modelo de identidad</h2>
+    <div class="card-epic">Épica: <a href="https://tmxrncomosi1.atlassian.net/browse/TAC-8934" target="_blank">TAC-8934</a></div>
+  </div>
+  <div class="card-body">
+    <details open>
+      <summary class="section-label">Historia de Usuario</summary>
+      <div class="section-content desc-content"><p><strong>Como </strong>Usuario Administrador del<strong> </strong>sistema de aprovisionamiento COM (OM COM),</p><p><strong>necesito </strong>que la información de contacto y cuenta que se envía a PISA en la integración TMF666 refleje el nuevo modelo de cuentas e identidad BS-VEN-09,</p><p><strong>para que </strong>la facturación en PISA reciba siempre los datos correctos del titular y no de un contacto indeterminado.</p><p><strong>Campos nuevos que deben incluirse en el mapeo:</strong></p><ul><li><p>Tipo_Persona__c (Consumer) — Persona Física o Moral; antes no existía,  ahora es obligatorio.</p></li><li><p>Id_Fiscal_Unico__c (Consumer) — identificador fiscal único (Tipo de Persona + CURP / RFC); base de identificación del titular en integraciones.</p></li></ul><p><strong>Campos que cambiaron de lugar:</strong></p><ul><li><p>Nombre del cliente hacia PISA — antes se tomaba de cualquier contacto asociado a la cuenta sin filtro; ahora debe ser el nombre del contacto con relación directa (titular del Consumer según BS-VEN-09 §8.1). Con el nuevo modelo puede haber múltiples contactos por cuenta; sin filtro el valor es indeterminado.</p></li><li><p>Segmento — antes estaba en el Consumer; ahora vive en el Service Account, Billing Account y Suscripción. El mapeo debe leerlo desde ahí.</p></li><li><p>Identificador fiscal (RFC) — sigue leyéndose de la Billing Account; si el Solutioning S5 confirma que el RFC pasa al Consumer, este mapeo requiere un ajuste adicional.</p></li><li><p>Representante legal — antes no estaba modelado; ahora es un contacto con rol y vigencia vinculado al Consumer PM. Para persona moral, el nombre que va a PISA debe ser el del Consumer PM, no el del representante legal.</p></li></ul><p>Depende de: BS-VEN-09 (TAC-9068), Solutioning S2 y S5, TAC-9183, TAC-9189.</p></div>
+    </details>
+    <details >
+      <summary class="section-label ac-label">Criterios de Aceptación</summary>
+      <div class="section-content ac-content"><p class="no-ac">⚠️ Sin Criterios de Aceptación</p></div>
+    </details>
+  </div>
+</article>
+
+<article class="card" id="TAC-9371">
+  <div class="card-header">
+    <div class="card-meta">
+      <a class="key-link" href="https://tmxrncomosi1.atlassian.net/browse/TAC-9371" target="_blank">TAC-9371</a>
+      <span class="badge badge-refine">Refinamiento</span>
+      <span class="label-tag">domain:om</span>
+    </div>
+    <h2 class="card-title">[OM] Alta de Persona Moral y Cambio de Segmento en el Envío a Aprovisionamiento (TMF641)</h2>
+    <div class="card-epic">Épica: <a href="https://tmxrncomosi1.atlassian.net/browse/TAC-8934" target="_blank">TAC-8934</a></div>
+  </div>
+  <div class="card-body">
+    <details open>
+      <summary class="section-label">Historia de Usuario</summary>
+      <div class="section-content desc-content"><p>Como sistema de aprovisionamiento COM (OM COM),</p><p><strong>necesito </strong>que el envío a aprovisionamiento (TMF641) refleje el alta de persona moral y el segmento correcto del pedido según el nuevo modelo de clientes BS-VEN-01,</p><p><strong>para que </strong>PISA reciba los datos correctos del titular y del servicio al aprovisionar.</p><h3>Cambios requeridos</h3><ul><li><p>Alta de persona moral: el nombre del titular que viaja en TMF641 debe corresponder al Consumer PM (razón social), no a un contacto sin criterio de rol.</p></li><li><p>Contacto para datos del OTT (correo y celular): debe ser el contacto principal del Consumer con relación directa (BS-VEN-09 §8.1). Para persona moral, el contacto principal debe estar definido antes de enviar TMF641.</p></li><li><p>Segmento: TMF641 debe leer el segmento (Residencial / Comercial) directamente del pedido, no del cliente ni de la cuenta de servicio.</p></li></ul><h3>Campos impactados</h3><p><strong>Campo</strong></p><p><strong>Situación actual</strong></p><p><strong>Cambio requerido</strong></p><p>Nombre del titular / accounts:name</p><p>Cualquier contacto del Account sin criterio de rol</p><p>Contacto con relación directa del Consumer (vlocity_cmt__PrimaryContactId__c)</p><p>Correo y celular OTT</p><p>Contacto principal del cliente (PF)</p><p>Para PM: contacto principal del Consumer PM con relación directa</p><p>Segmento</p><p>Leído del cliente o cuenta de servicio</p><p>Leído del campo Segmento del Pedido directamente</p><p>Tipo de Persona</p><p>No se envía  validar si se envía o no o si sólo se utiliza como decisión.</p><p>Tipo_Persona__c del Consumer (Física / Moral)</p><p><strong>Depende de: </strong>BS-VEN-01 (TAC-8924), BS-VEN-09 (TAC-9068), TAC-9161 Propuestas 2 y 3, TAC-9061.</p></div>
+    </details>
+    <details open>
+      <summary class="section-label ac-label">Criterios de Aceptación</summary>
+      <div class="section-content ac-content"><h2><strong>Criterios de Aceptación</strong></h2><ol><li><p><strong>AC-9371-01 - Persona Moral: se envía la Razón Social como nombre del titular en TMF641 (Happy path)</strong></p><ul><li><p><strong>DADO </strong>existe una orden asociada a un Consumer PM (Tipo_Persona__c = Moral) con Razón Social capturada en el campo de la cuenta Y la orden está en etapa Resumen</p></li><li><p><strong>CUANDO </strong>el Administrador de Sistemas ejecuta la acción Enviar a Aprovisionamiento</p></li><li><p><strong>ENTONCES </strong>el payload TMF641 lleva como nombre del titular (accounts:name) la Razón Social de la cuenta Consumer PMel nombre enviado NO es el Nombre y Apellido de ningún contacto asociado a la cuentala orden transiciona a En Aprovisionamiento sin errores</p></li></ul></li><li><p><strong>AC-9371-02 - Persona Moral: correo y celular del OTT se toman del contacto principal con relación directa (Happy path)</strong></p><ul><li><p><strong>DADO </strong>existe una orden asociada a un Consumer PM Y el Consumer PM tiene un contacto principal definido (vlocity_cmt__PrimaryContactId__c) con relación directa según BS-VEN-09 §8.1</p></li><li><p><strong>CUANDO </strong>el Administrador de Sistemas ejecuta Enviar a Aprovisionamiento</p></li><li><p><strong>ENTONCES </strong>el payload TMF641 lleva el correo y celular del OTT del contacto principal con relación directano se usan datos de correo o celular de un contacto sin ese criterio</p></li></ul></li><li><p><strong>AC-9371-03 - Segmento: se lee del pedido, no del Consumer ni de la cuenta de servicio (Happy path)</strong></p><ul><li><p><strong>DADO </strong>existe una orden con segmento Residencial o Comercial definido en el pedido según ADR-017</p></li><li><p><strong>CUANDO </strong>el Administrador de Sistemas ejecuta Enviar a Aprovisionamiento</p></li><li><p><strong>ENTONCES </strong>el segmento en el payload TMF641 corresponde al segmento del pedido directamenteel segmento no se deriva del Consumer ni de la cuenta de servicio</p></li></ul></li><li><p><strong>AC-9371-04 - Persona Física: nombre enviado es el del contacto (Alternative path)</strong></p><ul><li><p><strong>DADO </strong>existe una orden asociada a un Consumer PF (Tipo_Persona__c = Física)</p></li><li><p><strong>CUANDO </strong>el Administrador de Sistemas ejecuta Enviar a Aprovisionamiento</p></li><li><p><strong>ENTONCES </strong>el payload TMF641 lleva como nombre del titular el Nombre y Apellido del contacto principal del Consumer PFel segmento se lee del pedido (ADR-017)</p></li></ul></li><li><p><strong>AC-9371-05 - Persona Moral sin Razón Social capturada: la orden no avanza sin datos completos (Error path)</strong></p><ul><li><p><strong>DADO </strong>existe una orden asociada a un Consumer PM cuya Razón Social está vacía</p></li><li><p><strong>CUANDO </strong>el Administrador de Sistemas ejecuta Enviar a Aprovisionamiento</p></li><li><p><strong>ENTONCES </strong>el sistema no genera el payload TMF641 con el nombre del titular vacío o con un nombre de contacto como sustituto<span class="pending">⚠️ PENDIENTE: confirmar con TA si la ausencia de Razón Social bloquea la transición de la orden o genera un error registrable sin bloquear</span></p></li></ul></li></ol></div>
+    </details>
+  </div>
+</article>
+
+<article class="card" id="TAC-9372">
+  <div class="card-header">
+    <div class="card-meta">
+      <a class="key-link" href="https://tmxrncomosi1.atlassian.net/browse/TAC-9372" target="_blank">TAC-9372</a>
+      <span class="badge badge-refine">Refinamiento</span>
+      <span class="label-tag">domain:om</span>
+    </div>
+    <h2 class="card-title">[OM] Alta de Persona Moral y Cambio de Segmento en el Envío a Facturación (TMF666)</h2>
+    <div class="card-epic">Épica: <a href="https://tmxrncomosi1.atlassian.net/browse/TAC-8934" target="_blank">TAC-8934</a></div>
+  </div>
+  <div class="card-body">
+    <details open>
+      <summary class="section-label">Historia de Usuario</summary>
+      <div class="section-content desc-content"><p>Como sistema de aprovisionamiento COM (OM COM),</p><p><strong>necesito </strong>que el envío a facturación (TMF666) refleje el alta de persona moral y el segmento correcto del pedido según el nuevo modelo de clientes BS-VEN-01,</p><p><strong>para que </strong>PISA reciba los datos fiscales y de contacto correctos del titular al facturar.</p><h3>Cambios requeridos</h3><ul><li><p>Alta de persona moral: el campo fiscalName debe enviarse con la razón social del Consumer PM, no con el nombre de la Billing Account.</p></li><li><p>Nombre del cliente (accounts:name): debe tomarse del contacto principal del Consumer con relación directa (BS-VEN-09 §8.1), no de cualquier contacto sin filtro de rol.</p></li><li><p>Segmento (regime): TMF666 debe leer el segmento (Residencial / Comercial) directamente del pedido, no del cliente. Si el segmento viaja vacío, el comportamiento en PISA es incorrecto.</p></li></ul><h3>Campos impactados</h3><p><strong>Campo</strong></p><p><strong>Situación actual</strong></p><p><strong>Cambio requerido</strong></p><p>fiscalName</p><p>Nombre de la Billing Account</p><p>Razón Social del Consumer PM</p><p>accounts:name</p><p>Cualquier contacto del Account sin filtro de rol</p><p>Contacto con relación directa del Consumer (vlocity_cmt__PrimaryContactId__c)</p><p>regime (segmento)</p><p>Leído del cliente</p><p>Leído del campo Segmento del Pedido directamente</p><p>Tipo de Persona</p><p>No se envía</p><p>Tipo_Persona__c del Consumer (Física / Moral)</p><p><strong>Depende de: </strong>BS-VEN-01 (TAC-8924), BS-VEN-09 (TAC-9068), TAC-9161 Propuestas 1 y 2, TAC-9061.</p></div>
+    </details>
+    <details open>
+      <summary class="section-label ac-label">Criterios de Aceptación</summary>
+      <div class="section-content ac-content"><h2><strong>Criterios de Aceptación</strong></h2><ol><li><p><strong>AC-9372-01 - Persona Moral: fiscalName y accounts:name llevan la Razón Social del Consumer PM (Happy path)</strong></p><ul><li><p><strong>DADO </strong>existe una orden asociada a un Consumer PM con Razón Social capturada en el campo de la cuenta</p></li><li><p><strong>CUANDO </strong>el sistema COM ejecuta el envío a facturación TMF666</p></li><li><p><strong>ENTONCES </strong>el campo fiscalName del payload TMF666 lleva la Razón Social del Consumer PMel campo accounts:name del payload TMF666 lleva la misma Razón Social de la cuentaninguno de los dos campos lleva el Nombre y Apellido de un contacto ni el nombre de la Billing Account</p></li></ul></li><li><p><strong>AC-9372-02 - Segmento (regime): se lee del pedido, no del Consumer (Happy path)</strong></p><ul><li><p><strong>DADO </strong>existe una orden con segmento Residencial o Comercial definido en el pedido (ADR-017)</p></li><li><p><strong>CUANDO </strong>el sistema COM ejecuta el envío TMF666</p></li><li><p><strong>ENTONCES </strong>el campo regime del payload TMF666 corresponde al segmento del pedido directamente<span class="pending">⚠️ PENDIENTE: confirmar con TA el comportamiento cuando el segmento del pedido no está definido (error controlado vs. valor por defecto explícito)</span></p></li></ul></li><li><p><strong>AC-9372-03 - RFC sigue leyéndose de la Billing Account mientras Solutioning S5 no cierre (Alternative path)</strong></p><ul><li><p><strong>DADO </strong>existe una orden con Billing Account que tiene RFC capturado (TMX_VNT_RFC__c) Y el Solutioning S5 del modelo de cuentas (BS-VEN-09) no ha cerrado</p></li><li><p><strong>CUANDO </strong>el sistema COM ejecuta el envío TMF666</p></li><li><p><strong>ENTONCES </strong>el RFC en el payload TMF666 se lee de la Billing Account<span class="pending">⚠️ PENDIENTE: una vez cerrado el Solutioning S5, revisar si el RFC se mueve al Consumer y actualizar este mapeo</span></p></li></ul></li><li><p><strong>AC-9372-04 - Persona Física: accounts:name lleva Nombre y Apellido del contacto (Alternative path)</strong></p><ul><li><p><strong>DADO </strong>existe una orden asociada a un Consumer PF (Tipo_Persona__c = Física)</p></li><li><p><strong>CUANDO </strong>el sistema COM ejecuta el envío TMF666</p></li><li><p><strong>ENTONCES </strong>el campo accounts:name del payload TMF666 lleva el Nombre y Apellido del contacto principal del Consumer PFel segmento se lee del pedido (ADR-017)</p></li></ul></li><li><p><strong>AC-9372-05 - Persona Moral sin Razón Social: el payload no se genera con campos vacíos o datos incorrectos (Error path)</strong></p><ul><li><p><strong>DADO </strong>existe una orden asociada a un Consumer PM cuya Razón Social está vacía</p></li><li><p><strong>CUANDO </strong>el sistema COM intenta ejecutar el envío TMF666</p></li><li><p><strong>ENTONCES </strong>el sistema no genera el payload con fiscalName ni accounts:name vacíos ni con el nombre de la Billing Account como sustituto<span class="pending">⚠️ PENDIENTE: confirmar con TA la acción correctiva cuando la Razón Social no está capturada (bloqueo de la operación o error registrado)</span></p></li></ul></li></ol></div>
+    </details>
+  </div>
+</article>
+
+<article class="card" id="TAC-9373">
+  <div class="card-header">
+    <div class="card-meta">
+      <a class="key-link" href="https://tmxrncomosi1.atlassian.net/browse/TAC-9373" target="_blank">TAC-9373</a>
+      <span class="badge badge-refine">Refinamiento</span>
+      <span class="label-tag">domain:om</span>
+    </div>
+    <h2 class="card-title">[OM] Alta de Persona Moral y Cambio de Segmento en el Envío de Notificaciones de Acompañamiento (TMF681)</h2>
+    <div class="card-epic">Épica: <a href="https://tmxrncomosi1.atlassian.net/browse/TAC-8934" target="_blank">TAC-8934</a></div>
+  </div>
+  <div class="card-body">
+    <details open>
+      <summary class="section-label">Historia de Usuario</summary>
+      <div class="section-content desc-content"><p>Como sistema de aprovisionamiento COM (OM COM),</p><p><strong>necesito </strong>que el envío de notificaciones de acompañamiento (TMF681) refleje el alta de persona moral y el segmento correcto del pedido según el nuevo modelo de clientes BS-VEN-01,</p><p><strong>para que </strong>las notificaciones del proceso de instalación lleguen al contacto correcto del titular y con el tipo de persona real.</p><h3>Cambios requeridos</h3><ul><li><p>Contacto de notificaciones: para persona moral, TMF681 debe usar el contacto principal del Consumer PM con relación directa (BS-VEN-09 §8.1). Hoy se usa el contacto principal del cliente sin distinción de tipo de persona.</p></li><li><p>Tipo de persona (cantidadExpira / característica 59): debe enviarse el tipo de persona real del Consumer (Persona Física o Persona Moral). Hoy siempre se envía "Persona Fisica".</p></li><li><p>Segmento (tipoServicio): TMF681 debe leer el segmento (Residencial / Comercial) directamente del pedido. Si el segmento viaja vacío, TMF681 lo trata como Negocio por defecto.</p></li></ul><h3>Campos impactados</h3><p><strong>Campo</strong></p><p><strong>Situación actual</strong></p><p><strong>Cambio requerido</strong></p><p>Contacto de notificaciones (SMS / correo)</p><p>Contacto principal genérico del cliente</p><p>Para PM: contacto principal del Consumer PM con relación directa</p><p>cantidadExpira / característica 59 (tipo de persona)</p><p>Siempre "Persona Fisica"nota: se toma el contacto principal o contacto relacionado de la cuenta.</p><p>Tipo_Persona__c real del Consumer (Física / Moral)</p><p>tipoServicio (segmento)</p><p>Comparación de texto "Hogar" / "Negocio" del cliente</p><p>Leído del campo Segmento del Pedido directamente</p><p><strong>Depende de: </strong>BS-VEN-01 (TAC-8924), BS-VEN-09 (TAC-9068), TAC-9161 Propuestas 1 y 3, TAC-9061.</p></div>
+    </details>
+    <details open>
+      <summary class="section-label ac-label">Criterios de Aceptación</summary>
+      <div class="section-content ac-content"><h2><strong>Criterios de Aceptación</strong></h2><ol><li><p><strong>AC-9373-01 - Persona Moral: notificaciones se envían al contacto principal del Consumer PM con relación directa (Happy path)</strong></p><ul><li><p><strong>DADO </strong>existe una orden asociada a un Consumer PM Y el Consumer PM tiene un contacto principal definido (vlocity_cmt__PrimaryContactId__c) con relación directa según BS-VEN-09 §8.1</p></li><li><p><strong>CUANDO </strong>el sistema COM ejecuta el envío de notificaciones de acompañamiento TMF681 durante el proceso de instalación</p></li><li><p><strong>ENTONCES </strong>el payload TMF681 lleva el correo y celular del contacto principal del Consumer PM con relación directael nombre que acompaña la notificación corresponde a la Razón Social del Consumer PM, no al Nombre y Apellido del contactono se usan datos de un contacto sin relación directa definida</p></li></ul></li><li><p><strong>AC-9373-02 - Tipo de persona (cantidadExpira / característica 59): refleja el tipo real del Consumer (Happy path)</strong></p><ul><li><p><strong>DADO </strong>existe una orden asociada a un Consumer PM (Tipo_Persona__c = Moral)</p></li><li><p><strong>CUANDO </strong>el sistema COM ejecuta el envío TMF681</p></li><li><p><strong>ENTONCES </strong>el campo cantidadExpira (característica 59) del payload TMF681 lleva el valor correspondiente a Persona Moralel campo NO envía el valor fijo "Persona Fisica" que se usaba antes del cambio</p></li></ul></li><li><p><strong>AC-9373-03 - Segmento (tipoServicio): se lee del pedido, no del Consumer (Happy path)</strong></p><ul><li><p><strong>DADO </strong>existe una orden con segmento Residencial o Comercial definido en el pedido (ADR-017)</p></li><li><p><strong>CUANDO </strong>el sistema COM ejecuta el envío TMF681</p></li><li><p><strong>ENTONCES </strong>el campo tipoServicio del payload TMF681 refleja el segmento leído directamente del pedido<span class="pending">⚠️ PENDIENTE: confirmar con TA el comportamiento cuando el segmento del pedido no está definido, para evitar que TMF681 lo trate como Negocio por defecto</span></p></li></ul></li><li><p><strong>AC-9373-04 - Persona Física: comportamiento de notificaciones no cambia (Alternative path)</strong></p><ul><li><p><strong>DADO </strong>existe una orden asociada a un Consumer PF (Tipo_Persona__c = Física)</p></li><li><p><strong>CUANDO </strong>el sistema COM ejecuta el envío TMF681</p></li><li><p><strong>ENTONCES </strong>el payload TMF681 lleva el Nombre y Apellido del contacto principal del Consumer PF para las notificacionesel campo cantidadExpira lleva el valor correspondiente a Persona Físicael segmento se lee del pedido (ADR-017)</p></li></ul></li><li><p><strong>AC-9373-05 - Persona Moral sin contacto principal definido no genera notificación con datos incorrectos (Error path)</strong></p><ul><li><p><strong>DADO </strong>existe una orden asociada a un Consumer PM sin contacto principal con relación directa (vlocity_cmt__PrimaryContactId__c vacío)</p></li><li><p><strong>CUANDO </strong>el sistema COM intenta ejecutar el envío TMF681</p></li><li><p><strong>ENTONCES </strong>el sistema no envía la notificación con correo o celular de un contacto aleatorio de la cuenta<span class="pending">⚠️ PENDIENTE: confirmar con TA si la ausencia de contacto principal bloquea el envío de la notificación o se registra como error para gestión operativa</span></p></li></ul></li></ol></div>
+    </details>
+  </div>
+</article>
+
+<article class="card" id="TAC-9415">
+  <div class="card-header">
+    <div class="card-meta">
+      <a class="key-link" href="https://tmxrncomosi1.atlassian.net/browse/TAC-9415" target="_blank">TAC-9415</a>
+      <span class="badge badge-backlog">Backlog</span>
+      <span class="label-tag">domain:om, functionally-refined</span>
+    </div>
+    <h2 class="card-title">[OM] Auto-crear Suscripción y Billing Group al assetizar una orden nueva</h2>
+    <div class="card-epic">Épica: <a href="https://tmxrncomosi1.atlassian.net/browse/TAC-8979" target="_blank">TAC-8979</a></div>
+  </div>
+  <div class="card-body">
+    <details open>
+      <summary class="section-label">Historia de Usuario</summary>
+      <div class="section-content desc-content"><p>Como sistema de aprovisionamiento COM (OM COM),</p><p><strong>necesito </strong>crear automáticamente la Suscripción (vlocity_cmt__Subscription__c) y el Billing Group (Grupo de Facturación) al assetizar una orden nueva, vinculándolos al Asset activado, al Billing Account del segmento correcto (ADR-017) y al Consumer,</p><p><strong>para que </strong>cada producto activado en una venta nueva tenga su representación completa de Coliving desde el momento de la assetización.</p><h3>Requerimientos del SPEC-COL-01</h3><ul><li><p>[§2 Escenario 1] Cliente nuevo: OM crea Suscripción y Billing Group como parte del proceso de Assetización</p></li><li><p>[R-01] Suscripción y Billing Group se crean en la Assetización de una venta nueva</p></li><li><p>[R-02] Segmento (Residencial/PyME) = atributo de Service Account, Billing Account y Suscripción — no del Consumer (ADR-017)</p></li><li><p>Trigger: cambio de estado de Order a "En Aprovisionamiento" / proceso de Assetización</p></li><li><p>Relaciones a crear: Suscripción → Asset, Suscripción → Billing Account (con segmento), Suscripción → Consumer, Billing Group → Billing Account</p></li><li><p>vlocity_cmt__Subscription__c es objeto del paquete manejado — NO crear objeto custom</p></li></ul><h3>Contexto</h3><ul><li><p>Business Spec: SPEC-COL-01 (TAC-9401) — §2 Escenario 1; §7 H1 (TAC-714); R-01; R-02</p></li><li><p>Épica Jira: TAC-8979</p></li><li><p>Primary · Depende de: COL-01, TAC-295</p></li><li><p>Story ID provisional: OM-01</p></li></ul></div>
+    </details>
+    <details open>
+      <summary class="section-label ac-label">Criterios de Aceptación</summary>
+      <div class="section-content ac-content"><p><span class="pending">🔴 BORRADOR — Pendiente validación con BA y SA antes de transición a Listo para Implementación.</span></p><h2>Criterios de Aceptación</h2><ol><li><p><strong>AC-01 — Creación exitosa de Suscripción y Billing Group al assetizar orden nueva</strong></p><ul><li><p><strong>DADO </strong>existe una Order en proceso de assetización con Billing Account asociado cuyo segmento es Hogar o Negocio (ADR-017) Y el Consumer Account padre existe y está activo Y no existen aún vlocity_cmt__Subscription__c ni Billing Group vinculados a esa Order</p></li><li><p><strong>CUANDO </strong>el sistema COM (OM) ejecuta el proceso de assetización de la Order</p></li><li><p><strong>ENTONCES </strong>se crea un registro vlocity_cmt__Subscription__c vinculado al Asset generado</p><p>el Billing Group creado queda relacionado al Asset, al Billing Account del segmento correspondiente (ADR-017 — nunca al Consumer Account) y al Consumer Account padre</p><p>los tres registros (Asset, Suscripción, Billing Group) quedan vinculados entre sí con referencias cruzadas coherentes</p><p>no se realizan callouts síncronos Apex fuera del facade de MuleSoft (ADR-001 Passive Core)</p></li></ul></li><li><p><strong>AC-02 — El segmento del Billing Account determina el Billing Group correcto (ADR-017)</strong></p><ul><li><p><strong>DADO </strong>el Consumer Account tiene dos Billing Accounts, uno con segmento Hogar y otro con segmento Negocio Y la Order está asociada al Billing Account de segmento Negocio</p></li><li><p><strong>CUANDO </strong>el sistema COM (OM) ejecuta el proceso de assetización</p></li><li><p><strong>ENTONCES </strong>el Billing Group creado queda relacionado al Billing Account de segmento Negocio</p><p>no se lee ni se usa el segmento del Consumer Account para determinar el Billing Group (ADR-017)</p></li></ul></li><li><p><strong>AC-03 — Error controlado cuando Billing Account no se resuelve al assetizar</strong></p><ul><li><p><strong>DADO </strong>la Order en assetización no tiene Billing Account asociado o su Billing Account está inactivo</p></li><li><p><strong>CUANDO </strong>el sistema COM (OM) intenta ejecutar la assetización</p></li><li><p><strong>ENTONCES </strong>el proceso termina con error controlado Y no se crea ningún registro parcial (ni Asset, ni Suscripción, ni Billing Group)</p><p>el error queda registrado con información suficiente para diagnóstico operativo <span class="pending">⚠️ PENDIENTE: definir mecanismo de reporte de error (Platform Event de fallout, campo de estado en la Order, o cola de fallout) — requiere decisión TA</span></p></li></ul></li><li><p><strong>AC-04 — Idempotencia: no se duplican registros si el proceso se reintenta</strong></p><ul><li><p><strong>DADO </strong>la assetización de una Order ya fue ejecutada exitosamente y existen Suscripción y Billing Group vinculados</p></li><li><p><strong>CUANDO </strong>el sistema COM recibe una segunda instrucción de assetización para la misma Order</p></li><li><p><strong>ENTONCES </strong>el sistema detecta que ya existen los registros y no crea duplicados</p><p>el proceso concluye sin error indicando que la assetización ya estaba completa <span class="pending">⚠️ PENDIENTE: confirmar campo o condición de detección de idempotencia (External ID, campo de estado de Order, o campo en Asset)</span></p></li></ul></li></ol></div>
+    </details>
+  </div>
+</article>
+
+<article class="card" id="TAC-9416">
+  <div class="card-header">
+    <div class="card-meta">
+      <a class="key-link" href="https://tmxrncomosi1.atlassian.net/browse/TAC-9416" target="_blank">TAC-9416</a>
+      <span class="badge badge-backlog">Backlog</span>
+      <span class="label-tag">domain:om, functionally-refined</span>
+    </div>
+    <h2 class="card-title">[OM] Homologación de IDs: actualizar Billing Group y Asset con el External ID de PISA post-TMF641</h2>
+    <div class="card-epic">Épica: <a href="https://tmxrncomosi1.atlassian.net/browse/TAC-8979" target="_blank">TAC-8979</a></div>
+  </div>
+  <div class="card-body">
+    <details open>
+      <summary class="section-label">Historia de Usuario</summary>
+      <div class="section-content desc-content"><p>Como sistema de aprovisionamiento COM (OM COM),</p><p><strong>necesito </strong>actualizar el Billing Group con TMX_OM_Pisa_BillingAccount_Id y el Asset con TMX_CROSS_LlaveUnica__c (Número de Servicio + código de facturación del atributo) al recibir el External ID de PISA como resultado de la provisión (back-propagación post-TMF641),</p><p><strong>para que </strong>la homologación bidireccional de IDs entre PISA y Salesforce se complete automáticamente sin intervención manual.</p><h3>Requerimientos del SPEC-COL-01</h3><ul><li><p>[R-06] Homologación bidireccional: actualizar en SF los IDs generados por PISA y enviar de vuelta a PISA los IDs de SF</p></li><li><p>Billing Group → TMX_OM_Pisa_BillingAccount_Id (objeto Billing Group, NOT el campo en Billing Account)</p></li><li><p>Asset → TMX_CROSS_LlaveUnica__c = concatenación Número de Servicio + código de facturación del atributo del producto</p></li><li><p>Patrón: Platform Event consumer (ADR-001) — no callout Apex directo</p></li><li><p>⚠️ Bloqueante: contrato API TMF641 PISA pendiente de entrega (payload, endpoint, error codes)</p></li></ul><h3>Contexto</h3><ul><li><p>Business Spec: SPEC-COL-01 (TAC-9401) — §2 Alcance homologación; R-06</p></li><li><p>Épica Jira: TAC-8979</p></li><li><p>Primary · Depende de: OM-01, MS-02</p></li><li><p>Story ID provisional: OM-02</p></li></ul></div>
+    </details>
+    <details open>
+      <summary class="section-label ac-label">Criterios de Aceptación</summary>
+      <div class="section-content ac-content"><p><span class="pending">🔴 BORRADOR — Pendiente validación con BA y SA antes de transición a Listo para Implementación.</span></p><p><span class="pending">⚠️ BLOQUEANTE: el contrato API TMF641 de PISA está pendiente. Esta historia está bloqueada por MS-01 (TAC-9417) — no puede iniciarse hasta que MS-01 esté completada.</span></p><h2>Criterios de Aceptación</h2><ol><li><p><strong>AC-01 — Actualización exitosa de External ID en Billing Group y LlaveUnica en Asset</strong></p><ul><li><p><strong>DADO </strong>existe un Billing Group sin valor en TMX_OM_Pisa_BillingAccount_Id Y un Asset sin valor en TMX_CROSS_LlaveUnica__c Y MuleSoft (MS-02 / TAC-9418) ha recibido la confirmación TMF641 de PISA con el External ID y el Número de Servicio + código de facturación del atributo</p></li><li><p><strong>CUANDO </strong>MuleSoft envía la back-propagación a Salesforce vía Standard API (Pattern 2 — ADR-001)</p></li><li><p><strong>ENTONCES </strong>el sistema actualiza TMX_OM_Pisa_BillingAccount_Id en el Billing Group con el External ID de PISA ⚠️ PENDIENTE: confirmar regla de composición exacta de TMX_CROSS_LlaveUnica__c (separador, orden) con el contrato TMF641 PISA</p><p>el sistema compone TMX_CROSS_LlaveUnica__c en el Asset concatenando Número de Servicio y código de facturación del atributo</p><p>la actualización es idempotente: si los valores ya existen e iguales, no genera cambio adicional</p></li></ul></li><li><p><strong>AC-02 — Error controlado cuando Billing Group no existe en Salesforce</strong></p><ul><li><p><strong>DADO </strong>MuleSoft envía la back-propagación con un External ID de PISA para un Billing Group que no existe en Salesforce</p></li><li><p><strong>CUANDO </strong>el sistema intenta actualizar el Billing Group</p></li><li><p><strong>ENTONCES </strong>la operación falla con error controlado "registro no encontrado"</p><p>el error es capturado por MuleSoft para enrutarlo a la cola de fallout</p><p>no se generan actualizaciones parciales sobre otros registros</p></li></ul></li><li><p><strong>AC-03 — Número de Servicio o código de facturación ausentes bloquean composición de TMX_CROSS_LlaveUnica__c</strong></p><ul><li><p><strong>DADO </strong>MuleSoft envía la back-propagación con el External ID de PISA pero sin Número de Servicio o sin código de facturación del atributo</p></li><li><p><strong>CUANDO </strong>el sistema intenta componer y escribir TMX_CROSS_LlaveUnica__c en el Asset</p></li><li><p><strong>ENTONCES </strong>la escritura sobre el Asset es rechazada con error de validación</p><p>la actualización del Billing Group sí se intenta si su dato llegó completo (operaciones independientes)</p><p>el error en el Asset es reportado a MuleSoft para fallout manual <span class="pending">⚠️ PENDIENTE: confirmar si la actualización de Billing Group y Asset debe ser atómica — requiere decisión TA</span></p></li></ul></li></ol></div>
+    </details>
+  </div>
+</article>
+</main>
+
+<script>
+function filter(type, btn) {
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.card').forEach(card => {
+    const hasAC = !card.querySelector('.no-ac');
+    if (type === 'all') card.classList.remove('hidden');
+    else if (type === 'ac')   card.classList.toggle('hidden', !hasAC);
+    else if (type === 'noac') card.classList.toggle('hidden', hasAC);
+  });
+}
+</script>
+</body>
+</html>

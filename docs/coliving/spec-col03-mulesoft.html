@@ -1,0 +1,2972 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>SPEC-COL-03 — MuleSoft Solution Design</title>
+<style>
+:root{
+  --ink:#032d60;--cloud:#0176d3;--sky:#1b96ff;
+  --mist:#eef4ff;--fog:#f6f9fe;--line:#d8e3f4;
+  --text:#0b2545;--muted:#4a6285;--paper:#fff;
+  --signal:#fe9339;--critical:#ea001e;--green:#2e844a;
+  --warn:#ffe8cc;--err:#fce4ec;--ok:#e8f5e9;
+  --sans:"Inter",system-ui,sans-serif;
+  --mono:"JetBrains Mono","Fira Code","Consolas",monospace;
+  --disp:"Figtree",system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:#f0f4fb;color:var(--text);font-family:var(--sans);font-size:14px;line-height:1.65;display:flex;flex-direction:column;height:100vh;overflow:hidden;}
+a{color:var(--cloud);}
+
+/* ── HEADER ── */
+header{background:linear-gradient(135deg,var(--ink) 0%,#0a4b8a 100%);color:#fff;
+  padding:22px 36px 16px;border-bottom:3px solid var(--sky);position:sticky;top:0;z-index:100;}
+header h1{font-family:var(--disp);font-size:20px;font-weight:900;letter-spacing:-.02em;}
+header .sub{font-size:12px;opacity:.7;margin-top:2px;}
+
+/* ── LAYOUT ── */
+.app-body{display:flex;flex:1;overflow:hidden;}
+
+/* ── SIDEBAR ── */
+.sidebar{width:220px;min-width:180px;max-width:260px;background:var(--paper);
+  border-right:2px solid var(--line);display:flex;flex-direction:column;
+  overflow-y:auto;flex-shrink:0;}
+.sidebar::-webkit-scrollbar{width:4px;}
+.sidebar::-webkit-scrollbar-thumb{background:var(--line);border-radius:4px;}
+.sidebar-group{padding:10px 0 2px;}
+.sidebar-label{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.07em;
+  color:var(--muted);padding:4px 16px 2px;}
+.tab-btn{display:block;width:100%;padding:9px 16px;border:none;background:none;cursor:pointer;
+  font-size:12.5px;font-weight:500;color:var(--text);text-align:left;
+  border-left:3px solid transparent;transition:.12s;font-family:var(--sans);line-height:1.4;
+  white-space:normal;word-break:break-word;}
+.tab-btn:hover{color:var(--cloud);background:var(--mist);}
+.tab-btn.active{color:var(--cloud);border-left-color:var(--cloud);background:var(--fog);font-weight:700;}
+
+/* ── CONTENT ── */
+.content-area{flex:1;overflow-y:auto;overflow-x:hidden;}
+.tab-panel{display:none;padding:28px 36px 48px;max-width:1200px;}
+.tab-panel.active{display:block;}
+
+/* ── RESIZE HANDLE ── */
+@media(max-width:768px){
+  .sidebar{width:160px;}
+  .tab-panel{padding:16px 16px 32px;}
+}
+
+/* ── SECTION ── */
+.section{background:var(--paper);border:1.5px solid var(--line);border-radius:12px;
+  margin-bottom:20px;overflow:hidden;}
+.section-head{background:var(--fog);padding:12px 20px;border-bottom:1px solid var(--line);
+  display:flex;align-items:center;gap:10px;}
+.section-head h2{font-family:var(--disp);font-size:14px;font-weight:800;color:var(--ink);}
+.section-body{padding:16px 20px;}
+
+/* ── TABLE ── */
+table{width:100%;border-collapse:collapse;font-size:13px;}
+thead th{background:var(--mist);color:var(--ink);font-weight:700;padding:9px 12px;
+  text-align:left;border-bottom:2px solid var(--line);}
+tbody td{padding:8px 12px;border-bottom:1px solid var(--line);vertical-align:top;}
+tbody tr:last-child td{border-bottom:none;}
+tbody tr:hover{background:#f8fbff;}
+
+/* ── CODE ── */
+pre{background:#0d1117;color:#e6edf3;border-radius:8px;padding:16px;
+  overflow-x:auto;font-size:12.5px;line-height:1.55;font-family:var(--mono);}
+code{font-family:var(--mono);font-size:12px;background:#f0f4fb;
+  padding:1px 5px;border-radius:4px;color:#032d60;}
+pre code{background:none;padding:0;color:inherit;font-size:inherit;}
+
+/* ── BADGES ── */
+.badge{font-size:11px;font-weight:700;padding:2px 9px;border-radius:20px;
+  text-transform:uppercase;letter-spacing:.04em;white-space:nowrap;}
+.b-om{background:#e8f5e9;color:#2e844a;}
+.b-upsert{background:#eef4ff;color:#0176d3;}
+.b-both{background:#fff3e0;color:#c45f00;}
+.b-warn{background:var(--warn);color:#8c4a00;}
+.b-pend{background:#f3e5f5;color:#7b1fa2;}
+.b-ref{background:#f5f5f5;color:#555;}
+
+/* ── ALERT BOXES ── */
+.alert{border-radius:8px;padding:11px 15px;margin-bottom:12px;font-size:13px;border-left:4px solid;}
+.alert-warn{background:var(--warn);border-color:var(--signal);}
+.alert-err{background:var(--err);border-color:var(--critical);}
+.alert-ok{background:var(--ok);border-color:var(--green);}
+.alert-info{background:var(--mist);border-color:var(--cloud);}
+
+/* ── FIELD MAP ── */
+.field-map{display:grid;grid-template-columns:1fr auto 1fr;gap:4px 8px;align-items:center;
+  font-size:12.5px;}
+.field-src,.field-dst{font-family:var(--mono);font-size:12px;
+  background:#f0f4fb;padding:3px 8px;border-radius:4px;}
+.field-arr{color:var(--cloud);font-weight:700;}
+
+/* ── DETAILS / EXPAND ── */
+details{margin-bottom:8px;}
+details[open]>summary .tri{transform:rotate(90deg);}
+summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:6px;
+  font-weight:600;font-size:13px;color:var(--ink);padding:5px 0;}
+summary::-webkit-details-marker{display:none;}
+.tri{transition:transform .15s;display:inline-block;font-size:10px;color:var(--cloud);}
+
+/* ── STEP SEQUENCE ── */
+.steps{counter-reset:step;display:flex;flex-direction:column;gap:14px;}
+.step{display:grid;grid-template-columns:32px 1fr;gap:0 12px;align-items:start;}
+.step-num{counter-increment:step;width:32px;height:32px;border-radius:50%;
+  background:var(--cloud);color:#fff;display:flex;align-items:center;justify-content:center;
+  font-weight:800;font-size:13px;font-family:var(--disp);flex-shrink:0;margin-top:3px;}
+.step-body{padding-top:4px;}
+.step-title{font-weight:700;color:var(--ink);margin-bottom:4px;}
+.step-body p,.step-body ul{font-size:13px;color:var(--text);}
+.step-body ul{padding-left:18px;}
+.step-body li{margin:2px 0;}
+
+/* ── JIRA PILL ── */
+.jira{font-family:var(--mono);font-size:11.5px;background:var(--mist);color:var(--cloud);
+  padding:1px 8px;border-radius:5px;font-weight:700;text-decoration:none;}
+.jira:hover{background:var(--cloud);color:#fff;}
+
+/* ── GRID 2-COL ── */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+.g2 .section{margin-bottom:0;}
+@media(max-width:900px){.g2{grid-template-columns:1fr;}}
+
+/* ── LABEL INLINE ── */
+.lbl{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;
+  color:var(--muted);display:block;margin-bottom:3px;}
+.assumed{font-style:italic;color:var(--muted);}
+.pend{color:#7b1fa2;font-weight:600;}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>SPEC-COL-03 — MuleSoft Solution Design</h1>
+  <div class="sub">Coliving MACD · Sincronización PISA ↔ Salesforce Communications Cloud · v2.0 · 2026-11-24</div>
+</header>
+
+<!-- ═══════════════════════════════════════════
+     APP BODY — SIDEBAR + CONTENT
+════════════════════════════════════════════ -->
+<div class="app-body">
+
+<!-- SIDEBAR -->
+<nav class="sidebar" role="tablist" aria-label="Secciones">
+  <div class="sidebar-group">
+    <div class="sidebar-label">Diseño</div>
+    <button class="tab-btn active" id="btn-global" onclick="showTab('global',this)">🌐 Solución Global</button>
+    <button class="tab-btn" id="btn-order" onclick="showTab('order',this)">🏭 Creación de Orden OM</button>
+  </div>
+  <div class="sidebar-group">
+    <div class="sidebar-label">Operaciones</div>
+    <button class="tab-btn" id="btn-op1" onclick="showTab('op1',this)">1 · Coliving_UpsellDownsell</button>
+    <button class="tab-btn" id="btn-op2" onclick="showTab('op2',this)">2 · Coliving_AddDeleteOTT</button>
+    <button class="tab-btn" id="btn-op3" onclick="showTab('op3',this)">3 · Coliving_AddDeleteLíneasAdicionales</button>
+    <button class="tab-btn" id="btn-op4" onclick="showTab('op4',this)">4 · Coliving_Baja</button>
+    <button class="tab-btn" id="btn-op5" onclick="showTab('op5',this)">5 · Coliving_CesionDerechos</button>
+    <button class="tab-btn" id="btn-op6" onclick="showTab('op6',this)">6 · Coliving_CambioDomicilio</button>
+    <button class="tab-btn" id="btn-op7" onclick="showTab('op7',this)">7 · Coliving_ActualizacionDatos_Fiscales</button>
+    <button class="tab-btn" id="btn-op8" onclick="showTab('op8',this)">8 · Coliving_ActualizacionDatos_Contacto</button>
+    <button class="tab-btn" id="btn-op9" onclick="showTab('op9',this)">9 · Coliving_ActualizacionDatos_BillingGroup</button>
+    <button class="tab-btn" id="btn-op10" onclick="showTab('op10',this)">10 · Coliving_ActualizacionDatos_AssetSuscripcion</button>
+  </div>
+  <div class="sidebar-group">
+    <div class="sidebar-label">Decisiones</div>
+    <button class="tab-btn" id="btn-decisions" onclick="showTab('decisions',this)">🔍 Decisiones de Diseño</button>
+    <button class="tab-btn" id="btn-pending" onclick="showTab('pending',this)">⏳ Decisiones Pendientes</button>
+  </div>
+  <div class="sidebar-group" style="padding:12px 10px 16px;">
+    <button onclick="savePage()" style="width:100%;padding:8px 12px;background:var(--cloud);color:#fff;border:none;border-radius:7px;font-size:12.5px;font-weight:700;cursor:pointer;font-family:var(--sans);">💾 Guardar página</button>
+    <div id="save-hint" style="font-size:11px;color:var(--green);text-align:center;margin-top:5px;display:none;">✓ Descarga iniciada</div>
+  </div>
+</nav>
+
+<!-- CONTENT AREA -->
+<div class="content-area" id="contentArea">
+
+<!-- ═══════════════════════════════════════════
+     TAB 0 — GLOBAL
+════════════════════════════════════════════ -->
+<div id="global" class="tab-panel active">
+
+  <!-- ─── OPERATION MATRIX ─── -->
+  <div class="section">
+    <div class="section-head"><h2>📊 Matriz de Operaciones</h2></div>
+    <div class="section-body" style="overflow-x:auto;">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th><th>requestOperation</th><th>Jira</th><th>Escenario</th>
+            <th>Entidades afectadas</th><th>Escrituras directas MuleSoft</th>
+            <th>Requiere OM</th><th>Patrón</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>1</td>
+            <td><code>Coliving_UpsellDownsell</code></td>
+            <td><a class="jira" href="#" title="TAC-10956">TAC-10956</a></td>
+            <td>Cambio de plan (superior/inferior) o de segmento</td>
+            <td>Asset (Add nuevo plan, Disconnect plan viejo) + Suscripción</td>
+            <td>Ninguna directa — OM gestiona todo</td>
+            <td><span class="badge b-om">OM</span></td>
+            <td><span class="badge b-om">Order + Submit</span></td>
+          </tr>
+          <tr>
+            <td>2</td>
+            <td><code>Coliving_AddDeleteOTT</code></td>
+            <td><a class="jira" href="#" title="TAC-10957">TAC-10957</a></td>
+            <td>Agregar o quitar servicio OTT/streaming</td>
+            <td>Asset (Add o Disconnect OTT) + Suscripción</td>
+            <td>Ninguna directa — OM gestiona todo</td>
+            <td><span class="badge b-om">OM</span></td>
+            <td><span class="badge b-om">Order + Submit</span></td>
+          </tr>
+          <tr>
+            <td>3</td>
+            <td><code>Coliving_AddDeleteLíneasAdicionales</code></td>
+            <td><a class="jira" href="#" title="TAC-10958">TAC-10958</a></td>
+            <td>Agregar o eliminar líneas adicionales</td>
+            <td>Asset (Add o Disconnect línea) + Suscripción</td>
+            <td>Ninguna directa — OM gestiona todo</td>
+            <td><span class="badge b-om">OM</span></td>
+            <td><span class="badge b-om">Order + Submit</span></td>
+          </tr>
+          <tr>
+            <td>4</td>
+            <td><code>Coliving_Baja</code></td>
+            <td><a class="jira" href="#" title="TAC-10959">TAC-10959</a></td>
+            <td>Baja total del servicio por cliente (B2)</td>
+            <td>Todos los Assets activos + Suscripción (Disconnect)</td>
+            <td>Ninguna directa — OM gestiona todo</td>
+            <td><span class="badge b-om">OM</span></td>
+            <td><span class="badge b-om">Order + Submit</span></td>
+          </tr>
+          <tr>
+            <td>5</td>
+            <td><code>Coliving_CesionDerechos</code></td>
+            <td><a class="jira" href="#" title="TAC-10960">TAC-10960</a></td>
+            <td>Traspaso de titularidad: Consumer origen → Consumer destino</td>
+            <td>Consumer Account (titular destino), Suscripción, Assets</td>
+            <td>Upsert Consumer destino, Upsert Suscripción (nuevo owner), Upsert Assets</td>
+            <td><span class="badge b-warn">Pendiente TA</span></td>
+            <td><span class="badge b-upsert">Upsert directo</span></td>
+          </tr>
+          <tr>
+            <td>6</td>
+            <td><code>Coliving_CambioDomicilio</code></td>
+            <td><a class="jira" href="#" title="TAC-10961">TAC-10961</a></td>
+            <td>Cambio de dirección de instalación (D2)</td>
+            <td>Service Account (destino), Asset, Suscripción</td>
+            <td>Upsert Service Account por <code>TMX_COL_RegionIdDomicilio__c</code></td>
+            <td>No</td>
+            <td><span class="badge b-upsert">Upsert directo</span></td>
+          </tr>
+          <tr>
+            <td>7</td>
+            <td><code>Coliving_ActualizacionDatos_Fiscales</code></td>
+            <td><a class="jira" href="#" title="TAC-10962">TAC-10962</a></td>
+            <td>Actualización de datos fiscales y dirección de facturación</td>
+            <td>Billing Account, Billing Group</td>
+            <td>Upsert Billing Account por <code>TMX_OM_PisaBillingAccount_Id__c</code> + Upsert Billing Group por <code>TMX_OM_Pisa_BillingAccount_Id</code></td>
+            <td>No</td>
+            <td><span class="badge b-upsert">Upsert directo</span></td>
+          </tr>
+          <tr>
+            <td>8</td>
+            <td><code>Coliving_ActualizacionDatos_Contacto</code></td>
+            <td><a class="jira" href="#" title="TAC-10963">TAC-10963</a></td>
+            <td>Actualización de datos del titular (nombre, teléfono)</td>
+            <td>Contact (y/o Consumer Account)</td>
+            <td>Upsert Contact por <code>TMX_OM_CUC__c</code> + número telefónico</td>
+            <td>No</td>
+            <td><span class="badge b-upsert">Upsert directo</span></td>
+          </tr>
+          <tr>
+            <td>9</td>
+            <td><code>Coliving_ActualizacionDatos_BillingGroup</code></td>
+            <td><a class="jira" href="#" title="TAC-10964">TAC-10964</a></td>
+            <td>Cambio de domiciliación o paperless</td>
+            <td>Billing Group</td>
+            <td>Upsert Billing Group por <code>TMX_OM_Pisa_BillingAccount_Id</code></td>
+            <td>No</td>
+            <td><span class="badge b-upsert">Upsert directo</span></td>
+          </tr>
+          <tr>
+            <td>10</td>
+            <td><code>Coliving_ActualizacionDatos_AssetSuscripcion</code></td>
+            <td><a class="jira" href="#" title="TAC-10965">TAC-10965</a></td>
+            <td>Cambio de número público/privado en la Suscripción</td>
+            <td>Suscripción (<code>vlocity_cmt__Subscription__c</code>)</td>
+            <td>Upsert Suscripción por <code>TMX_CROSS_LlaveUnica__c</code></td>
+            <td>No</td>
+            <td><span class="badge b-upsert">Upsert directo</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ─── INBOUND CONTRACT ─── -->
+  <div class="section">
+    <div class="section-head"><h2>📨 Contrato JSON Inbound (baseline v2)</h2></div>
+    <div class="section-body">
+      <p style="margin-bottom:12px;font-size:13px;">Todas las operaciones usan la misma estructura raíz. Las diferencias son qué arrays de <code>relatedEntities</code> se populan y qué <code>action</code> llevan los <code>orderItem</code>. Los campos requeridos de enrutamiento son:</p>
+      <table style="margin-bottom:16px;">
+        <thead><tr><th>Ruta JSON</th><th>Rol</th><th>Ejemplo</th></tr></thead>
+        <tbody>
+          <tr><td><code>requestOperation</code></td><td>Enrutamiento al flujo de operación</td><td><code>"Coliving_Baja"</code></td></tr>
+          <tr><td><code>macdPisaInfo.idOperacionPISA</code></td><td>External ID de idempotencia (Order y tracking)</td><td><code>"PISA-OS-00072057"</code></td></tr>
+          <tr><td><code>macdPisaInfo.prioridadRealtime</code></td><td>Routing realtime vs batch EOD</td><td><code>false</code></td></tr>
+          <tr><td><code>relatedParty[0].id</code> / <code>.cuc</code></td><td>CUC del cliente — validación previa</td><td><code>"SIM0120263"</code></td></tr>
+          <tr><td><code>relatedEntities.*[].action</code></td><td>Acción sobre la entidad</td><td><code>"Change"</code>, <code>"Existing"</code></td></tr>
+        </tbody>
+      </table>
+      <div class="alert alert-info">ℹ️ <strong>Regla de Asset inbound:</strong> Un Asset inbound con <code>action = "Add"</code> <strong>no tiene</strong> <code>sfId</code> ni <code>externalId</code> porque el Asset será creado por OM como resultado de la operación — no existe aún en Salesforce. MuleSoft usa el <code>ProductCode</code> del Asset para resolver el <code>Product2Id</code> y construir el OrderItem de alta. Para <code>action ≠ "Add"</code>, el Asset debe tener <code>sfId</code> o <code>externalId</code> para que MuleSoft pueda referenciarlo en el OrderItem outbound. Para Account y Subscription, <code>Disconnect</code> solo aplica cuando la historia de negocio lo autoriza explícitamente (ver cada tab de operación). Los OrderItems outbound que MuleSoft genera para OM (Add, Disconnect, Change) se documentan en el tab <strong>Creación de Orden OM</strong>.</div>
+      <div style="margin-top:16px;">
+        <span class="lbl">Campos de <code>macdPisaInfo</code></span>
+        <table>
+          <thead><tr><th>Campo</th><th>Tipo</th><th>Obligatorio</th><th>Regla</th></tr></thead>
+          <tbody>
+            <tr><td><code>medioMovimiento</code></td><td>String, max 50</td><td>Sí</td><td>Valores: <code>PISA_Orden</code>, <code>PISA_NMP</code>, <code>PISA_SuspensionReanudación</code>. Mapeo a tabla de tracking en fase posterior.</td></tr>
+            <tr><td><code>idOperacionPISA</code></td><td>String, max 20</td><td>Sí</td><td>External ID de idempotencia. Mapeo a tabla de tracking en fase posterior.</td></tr>
+            <tr><td><code>tipoOperacionPISA</code></td><td>String, max 50</td><td>Sí</td><td>Tipo de movimiento PISA. Mapeo a tabla de tracking en fase posterior. <span class="pend">[PENDIENTE]</span> Evaluar si PISA puede enviar un default acordado para <code>PISA_NMP</code>.</td></tr>
+            <tr><td><code>bibliotecaOrigen</code></td><td>String, max 4</td><td>Sí</td><td>Longitud configurada: 10 caracteres. Mapeo a tabla de tracking en fase posterior.</td></tr>
+            <tr><td><code>canal</code></td><td>String, max 50</td><td>No</td><td>Opcional. Mapeo a tabla de tracking en fase posterior.</td></tr>
+            <tr><td><code>prioridadRealtime</code></td><td>Boolean</td><td>Sí</td><td><code>false</code> = batch EOD (default). <code>true</code> = procesamiento inmediato. <span class="pend">[PENDIENTE]</span> Confirmar significado exacto y si afecta el procesamiento en la cola.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── SHARED MULESOFT FLOW ─── -->
+  <div class="section">
+    <div class="section-head"><h2>🔄 Flujo MuleSoft Compartido</h2></div>
+    <div class="section-body">
+      <div class="steps">
+        <div class="step">
+          <div class="step-num">1</div>
+          <div class="step-body">
+            <div class="step-title">Recepción y validación estructural</div>
+            <p>Validar presencia de <code>requestOperation</code>, <code>macdPisaInfo.idOperacionPISA</code>, <code>relatedParty[0]</code>. Rechazar con HTTP 400 + código de error si falla.</p>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">2</div>
+          <div class="step-body">
+            <div class="step-title">Idempotencia — verificar <code>TMX_COL_OperacionSync__c</code></div>
+            <p>SOQL: <code>SELECT Id, TMX_COL_Estado__c FROM TMX_COL_OperacionSync__c WHERE TMX_COL_IdOperacionPISA__c = :idOperacionPISA LIMIT 1</code>. Si existe con Estado = Exitoso → responder 200 (ya procesado). Si Estado = Error o Pendiente → continuar para reintento.</p>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">3</div>
+          <div class="step-body">
+            <div class="step-title">Validación de cliente (CUC)</div>
+            <p>SOQL: <code>SELECT Id FROM Account WHERE TMX_OM_CUC__c = :cuc AND RecordType.DeveloperName = 'Consumer' LIMIT 1</code>. Si no existe → fallout con error <code>CONSUMER_NOT_FOUND</code> + CUC.</p>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">4</div>
+          <div class="step-body">
+            <div class="step-title">Validación de catálogo EPC (solo operaciones OM, ops 1–4)</div>
+            <p>Cruzar cada <code>relatedEntities.assets[i].characteristic[name=ProductCode].value</code> contra <code>Product2.ProductCode</code>. Si algún código no existe → fallout con error <code>PRODUCT_NOT_IN_EPC</code> + el ProductCode faltante. Este paso bloquea la creación de la Order para todos los assets del payload. Para operaciones de upsert directo (ops 5–10), este paso se omite.</p>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">5</div>
+          <div class="step-body">
+            <div class="step-title">Crear registro de tracking — Estado: Pendiente</div>
+            <p>Insert <code>TMX_COL_OperacionSync__c</code> con todos los campos (ver SPEC-COL-03 §8). Este registro se crea antes de cualquier escritura en SF.</p>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">6</div>
+          <div class="step-body">
+            <div class="step-title">Enrutamiento por prioridad</div>
+            <p>Si <code>macdPisaInfo.prioridadRealtime = true</code> → procesamiento inmediato (pasos 7–10). Si <code>false</code> → encolar para batch EOD (mismos pasos 7–10 en la ventana nocturna).</p>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">7</div>
+          <div class="step-body">
+            <div class="step-title">Enrutamiento por tipo de operación</div>
+            <p>Choice router sobre <code>requestOperation</code>:</p>
+            <ul>
+              <li><strong>Upsert directo</strong>: ops 6–10 → transformar <code>characteristic</code> → upsert(s) SF</li>
+              <li><strong>OM</strong>: ops 1–4 → construir Order + OrderItems → submitOrder → esperar orquestación</li>
+              <li><strong>Upsert directo</strong>: op 5 (CesiónDerechos) → flujo combinado account + asset upserts</li>
+            </ul>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">8</div>
+          <div class="step-body">
+            <div class="step-title">Transformación dinámica de <code>characteristic</code> → registro SF</div>
+            <p>Ver sección DataWeave más abajo. Aplicar por cada entidad de <code>relatedEntities</code>. El External ID se extrae de la ruta configurada, no del array <code>characteristic</code>.</p>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">9</div>
+          <div class="step-body">
+            <div class="step-title">Escritura en Salesforce + actualizar tracking</div>
+            <p>Ejecutar upsert(s) o creación de Order. Actualizar <code>TMX_COL_OperacionSync__c</code> a Exitoso o Error con detalle.</p>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">10</div>
+          <div class="step-body">
+            <div class="step-title">Respuesta a PISA</div>
+            <p>Éxito: HTTP 200 + <code>{"status":"OK","idOperacionPISA":"..."}</code>. Error: HTTP 422 + <code>{"codigoError":"...","entidadRelacionada":"..."}</code>.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── DIAGRAMA: GLOBAL SOLUTION FLOW ─── -->
+  <div class="section">
+    <div class="section-head"><h2>📊 Diagrama — Flujo Global MuleSoft Coliving</h2></div>
+    <div class="section-body">
+      <div id="diagram-global" style="overflow-x:auto;"></div>
+      <div class="alert alert-info" style="margin-top:8px;font-size:12.5px;">El diagrama se genera automáticamente al abrir el archivo.</div>
+    </div>
+  </div>
+
+  <!-- ─── DATAWEAVE ─── -->
+  <div class="section">
+    <div class="section-head"><h2>⚙️ DataWeave 2.0 — Transformación dinámica de <code>characteristic</code></h2></div>
+    <div class="section-body">
+<pre><code>%dw 2.0
+output application/java
+
+// ── ENTITY CONFIGURATION (Mule secure properties or config map) ────────────
+// EXTERNAL_ID_FIELD: the Salesforce External ID field for this entity.
+// Its value is taken from the envelope, never from characteristic.
+// TARGET_OBJECT is informational (used in error messages).
+var EXTERNAL_ID_FIELD = p('sf.entity.externalIdField')  // e.g. "TMX_OM_PisaBillingAccount_Id__c"
+var TARGET_OBJECT     = p('sf.entity.object')            // e.g. "Account"
+
+// ── VALUE COERCION ─────────────────────────────────────────────────────────
+// Dispatch on the declared `type` from the characteristic entry.
+// raw == null → returns null (Salesforce clears the field).
+// raw == ""   → returns "" (PISA explicit field-clear instruction; sent as-is).
+// false and 0 are valid values and are never treated as null.
+fun coerce(field: String, raw: Any, inType: String): Any =
+  if (raw == null) null
+  else do {
+    var s = raw as String default ""
+    ---
+    inType match {
+      case "boolean"  -&gt;
+        s match {
+          case "true"  -&gt; true
+          case "false" -&gt; false
+          else -&gt; error('$(field): "$(s)" is not a valid boolean — expected "true" or "false"')
+        }
+      case "Integer"  -&gt; s as Number { class: "integer" }
+      case "integer"  -&gt; s as Number { class: "integer" }
+      case "decimal"  -&gt; s as Number
+      case "date"     -&gt; s as Date     { format: "yyyy-MM-dd" }
+      case "datetime" -&gt; s as DateTime { format: "yyyy-MM-dd'T'HH:mm:ssz" }
+      else            -&gt; s   // "string" and any other type: pass through as-is
+    }
+  }
+
+// ── TRANSFORM AN ENTITY ────────────────────────────────────────────────────
+// chars:          the characteristic array for this entity
+// externalIdField: protected key injected at the end (from envelope)
+// externalIdValue: the External ID value extracted from the envelope
+//
+// Rules:
+//   - Every entry in chars is processed. No field-name filtering.
+//   - characteristic.name is the exact Salesforce field API name.
+//   - If externalIdField appears in chars, its characteristic entry is ignored
+//     and the envelope value is used instead (PROTECTED).
+//   - Duplicate names: last entry wins.
+//   - Omitted characteristic → field absent from body → Salesforce unchanged.
+//   - value: null → field cleared in Salesforce.
+//   - value: "" → empty string sent to Salesforce (field-clear for PISA).
+//   - false and 0 are preserved as values.
+fun transformEntity(chars: Array, externalIdField: String, externalIdValue: Any): Object = do {
+  var allNames = chars map ($.name as String)
+  var dupNames = (allNames filter (n -&gt; (allNames filter ($ == n)) sizeOf &gt; 1)) distinctBy $
+  var deduped  = (chars groupBy ($.name)) pluck ((entries, _) -&gt; entries[-1])
+
+  var processed = deduped map ((entry) -&gt; do {
+    var field    = entry.name as String
+    var inType   = entry.'type' as String default "string"
+    var rawValue = entry.value default null
+
+    var isProtected = ([externalIdField] contains field)
+
+    var coerceResult =
+      if (isProtected) { success: true, result: null }
+      else try(() -&gt; coerce(field, rawValue, inType))
+
+    ---
+    {
+      field:    field,
+      skip:     isProtected,
+      sfValue:  if (!isProtected and coerceResult.success) coerceResult.result else null,
+      error:    if (!isProtected and !coerceResult.success)
+                  coerceResult.error.message default "Coerce failed for '$(field)'"
+                else null
+    }
+  })
+
+  var fieldEntries = processed filter (!$.skip)
+  var errors       = fieldEntries filter ($.error != null) map ($.error)
+  var goodEntries  = fieldEntries filter ($.error == null)
+  var warnings     = dupNames map ("Duplicate field '$($ as String)': last entry used")
+
+  var sfRecord = goodEntries reduce ((entry, acc = {}) -&gt;
+    acc ++ {(entry.field): entry.sfValue})
+
+  var sfRecordFinal = sfRecord ++ {(externalIdField): externalIdValue}
+  ---
+  {
+    record:   if (isEmpty(errors) and externalIdValue != null) sfRecordFinal else {},
+    errors:   errors ++ (if (externalIdValue == null) ["$(externalIdField) is null"] else []),
+    warnings: warnings
+  }
+}
+
+// ── ENTRY POINT: example for Billing Account ──────────────────────────────
+var entity   = payload.relatedEntities.billingAccounts[0]
+var chars    = entity.characteristic default []
+var extVal   = entity.externalId
+---
+transformEntity(chars, EXTERNAL_ID_FIELD, extVal)
+
+// ── EXACT OUTPUT for Coliving_ActualizacionDatos_Fiscales sample ───────────
+// Input characteristic (excerpt):
+//   { name:"TMX_VNT_Sin_RFC__c",  type:"string",  value:"true"      }
+//   { name:"TMX_VNT_RFC__c",      type:"string",  value:"XAXX010101000" }
+//   { name:"TMX_VNT_Calle__c",    type:"string",  value:""           }  ← field-clear
+//   { name:"TMX_VNT_Estado__c",   type:"string",  value:null         }  ← field-clear (null)
+//   External ID from envelope: externalId = "PSBL0120263"
+//
+// Output (record field):
+// {
+//   "TMX_VNT_Sin_RFC__c":  "true",          // string passed as-is; SF field is checkbox → SF casts
+//   "TMX_VNT_RFC__c":      "XAXX010101000",
+//   "TMX_VNT_Calle__c":    "",               // empty string → SF clears the text field
+//   "TMX_VNT_Estado__c":   null,             // null → SF clears the field
+//   "TMX_OM_PisaBillingAccount_Id__c": "PSBL0120263"  // External ID injected last
+// }
+//
+// Salesforce connector behavior on empty string:
+//   The Salesforce Connector (upsert) sends "" as an explicit empty string in the JSON body.
+//   Salesforce REST API stores "" as blank on Text fields.
+//   For picklist / lookup fields, "" is treated as null (field cleared).
+//   PISA uses "" to signal "clear this field"; null means the same thing.
+//   Both are accepted. PISA must not omit a characteristic entry to clear — omission leaves the
+//   field unchanged.
+//
+// Salesforce rejection of an invalid field API name:
+//   The Salesforce Connector returns a SaveResult with success=false and an error entry:
+//   { statusCode: "INVALID_FIELD", message: "No such column 'BadField__c' on sobject Account" }
+//   MuleSoft reads SaveResult.errors[0] and reports it in the tracking record
+//   (TMX_COL_OperacionSync__c.TMX_COL_CodigoError__c / TMX_COL_DetalleError__c)
+//   and in the error response to PISA: { codigoError: "INVALID_FIELD", entidadRelacionada: "PSBL0120263" }
+</code></pre>
+      <div class="alert alert-info" style="margin-top:12px;">
+        <strong>Comportamiento de valores — resumen:</strong>
+        <table style="font-size:12.5px;margin-top:8px;">
+          <thead><tr><th>Situación en characteristic</th><th>Qué envía MuleSoft a SF</th><th>Resultado en Salesforce</th></tr></thead>
+          <tbody>
+            <tr><td>Entrada omitida del array</td><td>Campo ausente del body</td><td>Campo sin cambio</td></tr>
+            <tr><td><code>value: null</code></td><td><code>"field": null</code></td><td>Campo limpiado (blank/null)</td></tr>
+            <tr><td><code>value: ""</code></td><td><code>"field": ""</code></td><td>Blank en Text; null en picklist/lookup</td></tr>
+            <tr><td><code>value: false</code> / <code>value: 0</code></td><td><code>"field": false</code> / <code>"field": 0</code></td><td>Valor preservado — nunca tratado como null</td></tr>
+            <tr><td>Nombre de campo inválido</td><td>Incluido en body</td><td>SF retorna <code>INVALID_FIELD</code> en SaveResult; MuleSoft reporta a PISA</td></tr>
+            <tr><td>Campo no escribible (FLS)</td><td>Incluido en body</td><td>SF retorna <code>FIELD_INTEGRITY_EXCEPTION</code>; MuleSoft reporta a PISA</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── ERROR & RETRY ─── -->
+  <div class="section">
+    <div class="section-head"><h2>🛡️ Error, Retry y Replay</h2></div>
+    <div class="section-body">
+      <div class="g2">
+        <div>
+          <span class="lbl">Categorías de error</span>
+          <table>
+            <thead><tr><th>Categoría</th><th>Acción MuleSoft</th></tr></thead>
+            <tbody>
+              <tr><td>Validación estructural (400)</td><td>Rechazo inmediato, sin tracking, respuesta a PISA con código + campo</td></tr>
+              <tr><td>Consumer/producto no encontrado</td><td>Fallout, tracking Estado=Error, notifica a PISA</td></tr>
+              <tr><td>External ID nulo o sin match (insert inesperado)</td><td>Bloquear; alert si <code>SaveResult.created=true</code> en ops Change</td></tr>
+              <tr><td>Fallo transitorio SF (timeout, 503)</td><td>Retry con backoff exponencial (3 intentos); luego Error Permanente</td></tr>
+              <tr><td>Error de validación SF (picklist, FLS, trigger)</td><td>No reintentable; tracking Error con <code>SaveResult.errors[0]</code>; notifica a PISA</td></tr>
+              <tr><td>Fallo parcial en operación combinada</td><td>Ver política de compensación por operación (tabs individuales)</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div>
+          <span class="lbl">Idempotencia y replay</span>
+          <table>
+            <thead><tr><th>Escenario</th><th>Comportamiento</th></tr></thead>
+            <tbody>
+              <tr><td>Replay de upsert (misma <code>idOperacionPISA</code>)</td><td>Idempotente: SF sobrescribe con mismos valores; triggers disparan — revisar automatizaciones con guarda</td></tr>
+              <tr><td>Replay de Order OM</td><td>External ID en Order (<code>TMX_COL_IdOperacionPISA__c</code>) previene duplicado; SF retorna ID existente</td></tr>
+              <tr><td>Paso 2 (tracking check) detecta Exitoso</td><td>Responder 200 sin re-procesar</td></tr>
+              <tr><td>Paso 2 detecta Error/Pendiente</td><td>Continuar flujo desde paso 3 (reintento explícito)</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="alert alert-info" style="margin-top:14px;">
+        <strong>Idempotencia, reintentos y retomada de operaciones combinadas:</strong>
+        <ul style="margin-top:8px;padding-left:18px;font-size:13px;">
+          <li><strong>Idempotencia de la operación completa:</strong> la operación es idempotente. MuleSoft puede reintentar la misma <code>idOperacionPISA</code> solo mientras la Order <em>no</em> ha sido enviada al submit. Una vez enviada, la operación está cerrada y no puede reintentarse por este flujo.</li>
+          <li><strong>Upsert committed + Order no creada:</strong> si el upsert tiene éxito pero la creación de la Order falla, el upsert permanece committed. La reanudación crea solo la Order usando el External ID idempotente — sin re-ejecutar el upsert ya exitoso y sin crear Orders duplicadas (el <code>DUPLICATE_VALUE</code> en <code>TMX_COL_IdOperacionPISA__c</code> indica que la Order ya existe).</li>
+          <li><strong>Submit con timeout o resultado incierto:</strong> si la llamada al submit expira o su resultado es incierto, MuleSoft verifica el estado de la Order antes de reintentar: si <code>Status = "Activated"</code> o existe un <code>vlocity_cmt__OrchestrationPlan__c</code>, el submit fue exitoso — cerrar el flujo de reintento. Solo si la Order sigue en <code>Draft</code> y no hay plan se puede reintentar el submit.</li>
+          <li><strong>Operación con datos incorrectos:</strong> si un fallo requiere corrección de datos de negocio, PISA envía un nuevo archivo con los datos corregidos y un nuevo <code>idOperacionPISA</code>. Esa es una operación nueva, no un reintento de la original. Se registra con su propio tracking y se procesa desde el paso 1.</li>
+          <li><strong>Estado de retomada vs tracking:</strong> el campo <code>TMX_COL_Estado__c</code> en <code>TMX_COL_OperacionSync__c</code> es suficiente para saber si retomar (Error/Pendiente) o cerrar (Exitoso). La lógica de retomada detallada (qué pasos se completaron) pertenece a la historia TAC-10966; aquí se documenta el contrato de comportamiento.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── OM PATH REFERENCE ─── -->
+  <div class="section">
+    <div class="section-head"><h2>🏭 Creación de Orden OM</h2></div>
+    <div class="section-body">
+      <p style="font-size:13px;">Las operaciones 1–4 crean una Order en Salesforce OM. Ver <button class="tab-btn" style="display:inline;padding:2px 8px;border:1.5px solid var(--line);border-radius:5px;" onclick="showTab('order',document.getElementById('btn-order'))">🏭 Creación de Orden OM</button> para el diseño completo.</p>
+    </div>
+  </div>
+
+  <!-- ─── WARNINGS & DECISIONS ─── -->
+  <div class="g2">
+    <div class="section">
+      <div class="section-head"><h2>⚠️ Advertencias de Implementación</h2></div>
+      <div class="section-body">
+        <ul style="font-size:13px;padding-left:18px;">
+          <li><code>TMX_OM_Pisa_BillingAccount_Id</code> (Billing Group) ≠ <code>TMX_OM_PisaBillingAccount_Id__c</code> (Billing Account) — nombres casi idénticos en objetos distintos. Nombrar el objeto explícitamente en cada referencia.</li>
+          <li><code>TMX_COL_RegionIdDomicilio__c</code> depende de TAC-11108 — campo aún sin desplegar. CambioDomicilio está bloqueado hasta que ese campo exista en el org.</li>
+          <li>Picklists restringidas (<code>TMX_VNT_Tipo_Persona__c</code>, <code>TMX_VNT_Regimen_Fiscal__c</code>, etc.) no son validadas por DataWeave — SF retorna <code>INVALID_OR_NULL_FOR_RESTRICTED_PICKLIST</code> en tiempo de escritura.</li>
+          <li><code>TMX_VNT_Sin_RFC__c</code>: fuente envía <code>"true"</code> (string) — cast booleano obligatorio en DataWeave.</li>
+          <li>Triggers y automations SF disparan en replay; agregar guardas de condición en las automations que reaccionan a estos campos.</li>
+          <li>El plan de orquestación Coliving de OM es una historia separada — sin él, las operaciones OM crean Order pero no ejecutan la assetización.</li>
+          <li>Campos inválidos o sin escritura (FLS): SF retorna <code>INVALID_FIELD</code> o <code>FIELD_INTEGRITY_EXCEPTION</code> en <code>SaveResult</code>; MuleSoft reporta el detalle a PISA. No hay filtrado de campos en MuleSoft — el contrato de campos es responsabilidad de PISA.</li>
+          <li>Throughput nacional: ~50,000 ops/batch en 4h → ~208 ops/min. Validar capacidad de Workers de MuleSoft antes de Fase Nacional.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="section">
+      <div class="section-head"><h2>🔍 Decisiones a Confirmar</h2></div>
+      <div class="section-body">
+        <ul style="font-size:13px;padding-left:18px;">
+          <li>✅ <strong>Order.Type = "Coliving"</strong> — acordado; campo estándar Picklist, necesita nuevo valor en org Setup. Record Type dedicado <code>TMX_COL_ColivingOrder</code>: pendiente creación (D25).</li>
+          <li>✅ <strong>Pricebook</strong> — acordado: Pricebook estándar (<code>IsStandard = true</code>). No se requiere Pricebook nuevo.</li>
+          <li><strong>Campo action y subAction en OrderItem</strong> — API names exactos en Communications Cloud. Propuesta: <code>vlocity_cmt__Action__c</code>, <code>vlocity_cmt__SubAction__c</code>. <em>(D08, TAC-11102 §3)</em></li>
+          <li><strong>Mecanismo de submit desde MuleSoft</strong> — Endpoint REST exacto para invocar <code>CPQ_SubmitOrder</code>. Si aplica para Coliving o requiere IP específica. <em>(D21, TAC-11102 §2)</em></li>
+          <li><strong>Cesión de derechos</strong> — ¿Flujo de upserts directos o requiere Order OM? Confirmar con TA. <em>(TAC-10960, TAC-11116)</em></li>
+          <li><strong>Límite de reintentos</strong> — propuesta inicial: 3 antes de Error Permanente. Confirmar con TA. <em>(SPEC-COL-03 §10)</em></li>
+          <li><strong>SLA near-realtime</strong> — tiempo máximo de respuesta para <code>prioridadRealtime = true</code>. <em>(TAC-10941)</em></li>
+          <li><strong>Escenarios de Cesión de derechos</strong> — acotar los 3 escenarios (ambos en SF / destino nuevo / origen no en SF). <em>(TAC-10960)</em></li>
+          <li>✅ <strong>Política de campos</strong> — no hay filtrado de campos en MuleSoft. PISA es responsable del contrato de API names. SF rechaza campos inválidos vía SaveResult; MuleSoft reporta.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /global -->
+
+<!-- ═══════════════════════════════════════════
+     TAB 1 — UPSELL / DOWNSELL
+════════════════════════════════════════════ -->
+<div id="op1" class="tab-panel">
+  <div class="section">
+    <div class="section-head">
+      <h2>Coliving_UpsellDownsell</h2>
+      <a class="jira" href="#" title="TAC-10956">TAC-10956</a>
+      <span class="badge b-om">Order + Submit</span>
+    </div>
+    <div class="section-body">
+      <div id="seq-op1" style="margin-bottom:14px;overflow-x:auto;"></div>
+      <div class="g2" style="margin-bottom:16px;">
+        <div>
+          <span class="lbl">Jira</span> <a class="jira" href="#">TAC-10956</a> — REFINAMIENTO<br><br>
+          <span class="lbl">Escenario</span>Cambio de plan del cliente: Upsell (plan más alto), Downsell (plan más bajo) o Cambio de segmento (Residencial ↔ Negocio).<br><br>
+          <span class="lbl">Entidades afectadas</span>Asset (plan anterior: Disconnect + plan nuevo: Add), Suscripción (OM la gestiona)<br><br>
+          <span class="lbl">Escrituras directas MuleSoft</span>Ninguna. OM gestiona toda la assetización.<br><br>
+          <span class="lbl">Homologación TMF666</span>Sí — OM la dispara al finalizar el plan.
+        </div>
+        <div>
+          <span class="lbl">Variantes</span>
+          <ul style="font-size:13px;padding-left:18px;">
+            <li><strong>Upsell:</strong> OrderItem Add (nuevo plan) + OrderItem Disconnect (plan anterior)</li>
+            <li><strong>Downsell:</strong> igual que Upsell, con plan de menor jerarquía como Add</li>
+            <li><strong>Cambio de segmento:</strong> OrderItem Add (plan en segmento destino) + OrderItem Disconnect (plan en segmento origen)</li>
+          </ul>
+        </div>
+      </div>
+
+      <details open>
+        <summary><span class="tri">▶</span> JSON inbound — Upsell (plan superior)</summary>
+        <pre><code>{
+  "id": "1234568_Coliving_UpsellDownsell_21022026",
+  "category": "COLIVING_MACD",
+  "requestOperation": "Coliving_UpsellDownsell",
+  "requestDate": "2026-11-19T22:00:00Z",
+
+  "macdPisaInfo": {
+    "medioMovimiento": "PISA_Orden",
+    "idOperacionPISA": "PISA-OS-00072100",
+    "tipoOperacionPISA": "N1",
+    "bibliotecaOrigen": "MEX",
+    "canal": "PSVAC",
+    "prioridadRealtime": false
+  },
+
+  "relatedParty": [
+    {
+      "id": "SIM0120263",
+      "@type": "Consumer",
+      "role": "customer",
+      "cuc": "123456",
+      "name": "ANA LAURA GUERRA MONTES"
+    }
+  ],
+
+  "relatedEntities": {
+    "subscriptions": [
+      {
+        "sfId": "a5Ddm000002JUPREA4",
+        "externalId": "5521217686_PQI37",
+        "action": "Existing",
+        "characteristic": [
+          { "name": "vlocity_cmt__SubscriptionNumber__c", "type": "string", "value": "5521217686" }
+        ]
+      }
+    ],
+    "assets": [
+      {
+        "sfId": "02idm000008UHBhAAO",
+        "externalId": "5521217686_PQI37",
+        "action": "Disconnect",
+        "characteristic": [
+          { "name": "TMX_CROSS_LlaveUnica__c", "type": "string", "value": "5521217686_PQI37" },
+          { "name": "ProductCode",             "type": "string", "value": "OFF_TMX_PAQUETE_CONECTES_NEGOCIO" }
+        ]
+      },
+      {
+        "sfId": null,
+        "externalId": null,
+        "action": "Add",
+        "characteristic": [
+          { "name": "ProductCode", "type": "string", "value": "OFF_TMX_PAQUETE_CONECTES_NEGOCIO_PLUS" }
+        ]
+      }
+    ]
+  }
+}</code></pre>
+      <div class="alert alert-info" style="margin-top:8px;">📤 <strong>MuleSoft genera los OrderItems:</strong> El payload inbound no contiene <code>orderItem</code>. MuleSoft construye los OrderItems a partir de los datos de <code>relatedEntities.assets</code> al crear la Order en Salesforce OM. Ver tab <strong>🏭 Creación de Orden OM</strong>.</div>
+      </details>
+
+      <details>
+        <summary><span class="tri">▶</span> Secuencia de llamadas Salesforce</summary>
+        <div class="steps" style="margin-top:12px;">
+          <div class="step">
+            <div class="step-num">1</div>
+            <div class="step-body">
+              <div class="step-title">Resolver Product2Id de cada ProductCode</div>
+              <p>SOQL: <code>SELECT Id FROM Product2 WHERE ProductCode IN ('OFF_TMX_PAQUETE_CONECTES_NEGOCIO','OFF_TMX_PAQUETE_CONECTES_NEGOCIO_PLUS')</code>. Si alguno no existe → fallout.</p>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-num">2</div>
+            <div class="step-body">
+              <div class="step-title">Crear Order — tipo Coliving</div>
+              <pre><code>POST /services/data/v62.0/sobjects/Order
+{
+  "AccountId":                 "&lt;Consumer Account sfId&gt;",
+  "BillToContactId":           "&lt;Contact sfId&gt;",
+  "EffectiveDate":             "2026-11-19",
+  "Status":                    "Draft",
+  "Type":                      "Coliving",
+  "RecordTypeId":              "&lt;Id de TMX_COL_ColivingOrder&gt;",
+  "TMX_COL_IdOperacionPISA__c": "1234568_MEX_UpsellDownsell_19112026",
+  "Pricebook2Id":              "&lt;Pricebook estándar Id — IsStandard=true&gt;",
+  "vlocity_cmt__FulfilmentStatus__c":    "Draft",
+  "vlocity_cmt__IsChangesAccepted__c":   true,
+  "vlocity_cmt__OrderStatus__c":         "Ready To Submit"
+}</code></pre>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-num">3</div>
+            <div class="step-body">
+              <div class="step-title">Crear OrderItem — Disconnect plan anterior</div>
+              <pre><code>POST /services/data/v62.0/sobjects/OrderItem
+{
+  "OrderId": "&lt;Order Id del paso 2&gt;",
+  "Product2Id": "&lt;Id de OFF_TMX_PAQUETE_CONECTES_NEGOCIO&gt;",
+  "PricebookEntryId": "&lt;PricebookEntry Id&gt;",
+  "Quantity": 1,
+  "UnitPrice": 0,
+  // [PENDIENTE] action field: "Disconnect" o equivalente Communications Cloud
+  // [PENDIENTE] subAction field: "COLIVING"
+  "SBQQ__AssetId__c": "02idm000008UHBhAAO"
+  // ⚠️ Assumed field for Asset link — confirm API name with OM
+}</code></pre>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-num">4</div>
+            <div class="step-body">
+              <div class="step-title">Crear OrderItem — Add plan nuevo</div>
+              <pre><code>POST /services/data/v62.0/sobjects/OrderItem
+{
+  "OrderId": "&lt;Order Id del paso 2&gt;",
+  "Product2Id": "&lt;Id de OFF_TMX_PAQUETE_CONECTES_NEGOCIO_PLUS&gt;",
+  "PricebookEntryId": "&lt;PricebookEntry Id&gt;",
+  "Quantity": 1,
+  "UnitPrice": 0
+  // action = "Add" — no Asset requerido
+}</code></pre>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-num">5</div>
+            <div class="step-body">
+              <div class="step-title">Activar Order → Submit</div>
+              <pre><code>PATCH /services/data/v62.0/sobjects/Order/&lt;orderId&gt;
+{ "Status": "Activated" }</code></pre>
+              <p>Resultado esperado: Orchestration Plan generado por OM. OM desconecta el Asset anterior, crea el nuevo Asset y actualiza la Suscripción.</p>
+            </div>
+          </div>
+        </div>
+      </details>
+
+      <div class="alert alert-warn" style="margin-top:12px;">⚠️ <span class="pend">[PENDIENTE]</span> Confirmar: (1) nombre del campo Action en OrderItem para Communications Cloud; (2) campo discriminador Order Type "Coliving"; (3) campo subAction "COLIVING"; (4) si el plan de orquestación Coliving maneja el par Add+Disconnect en un solo plan o planes separados.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     TAB 2 — ADD/DELETE OTT
+════════════════════════════════════════════ -->
+<div id="op2" class="tab-panel">
+  <div class="section">
+    <div class="section-head">
+      <h2>Coliving_AddDeleteOTT</h2>
+      <a class="jira" href="#" title="TAC-10957">TAC-10957</a>
+      <span class="badge b-om">Order + Submit</span>
+    </div>
+    <div class="section-body">
+      <div id="seq-op2" style="margin-bottom:14px;overflow-x:auto;"></div>
+      <p style="font-size:13px;margin-bottom:14px;">Mismo patrón OM que UpsellDownsell (TAC-10957 es Derived de TAC-10956). Un OrderItem Add para OTT nuevo o un OrderItem Disconnect para OTT cancelado. El Asset OTT es <code>jerarquia: "independiente"</code>.</p>
+      <details open>
+        <summary><span class="tri">▶</span> JSON inbound — Add OTT</summary>
+        <pre><code>{
+  "id": "1234569_Coliving_AddDeleteOTT_21022026",
+  "category": "COLIVING_MACD",
+  "requestOperation": "Coliving_AddDeleteOTT",
+  "requestDate": "2026-11-19T22:00:00Z",
+
+  "macdPisaInfo": {
+    "medioMovimiento": "PISA_Orden",
+    "idOperacionPISA": "PISA-OS-00072101",
+    "tipoOperacionPISA": "N1",
+    "bibliotecaOrigen": "MEX",
+    "canal": "PSVAC",
+    "prioridadRealtime": false
+  },
+
+  "relatedParty": [
+    { "id": "SIM0120263", "@type": "Consumer", "role": "customer", "cuc": "123456", "name": "ANA LAURA GUERRA MONTES" }
+  ],
+
+  "relatedEntities": {
+    "assets": [
+      {
+        "sfId": null,
+        "externalId": null,
+        "action": "Add",
+        "characteristic": [
+          { "name": "ProductCode",          "type": "string", "value": "OFF_TMX_NETFLIX" },
+          { "name": "TMX_CROSS_LlaveUnica__c","type": "string","value": null }
+        ]
+      }
+    ]
+  }
+}</code></pre>
+      <div class="alert alert-info" style="margin-top:8px;">📤 <strong>MuleSoft genera los OrderItems:</strong> El payload inbound no contiene <code>orderItem</code>. MuleSoft construye los OrderItems a partir de los datos de <code>relatedEntities.assets</code> al crear la Order en Salesforce OM. Ver tab <strong>🏭 Creación de Orden OM</strong>.</div>
+      </details>
+      <details>
+        <summary><span class="tri">▶</span> JSON inbound — Delete OTT</summary>
+        <pre><code>{
+  "id": "1234570_Coliving_AddDeleteOTT_21022026",
+  "category": "COLIVING_MACD",
+  "requestOperation": "Coliving_AddDeleteOTT",
+  "requestDate": "2026-11-19T23:00:00Z",
+
+  "macdPisaInfo": {
+    "medioMovimiento": "PISA_Orden",
+    "idOperacionPISA": "PISA-OS-00072102",
+    "tipoOperacionPISA": "B2",
+    "bibliotecaOrigen": "MEX",
+    "canal": "PSVAC",
+    "prioridadRealtime": false
+  },
+
+  "relatedParty": [
+    { "id": "SIM0120263", "@type": "Consumer", "role": "customer", "cuc": "123456", "name": "ANA LAURA GUERRA MONTES" }
+  ],
+
+  "relatedEntities": {
+    "assets": [
+      {
+        "sfId": "02idm000008UHBqAAO",
+        "externalId": "5521217686_PQI37_ott",
+        "action": "Disconnect",
+        "characteristic": [
+          { "name": "ProductCode",             "type": "string", "value": "OFF_TMX_HBOMAX" },
+          { "name": "TMX_CROSS_LlaveUnica__c", "type": "string", "value": "5521217686_PQI37_ott" }
+        ]
+      }
+    ]
+  }
+}</code></pre>
+      <div class="alert alert-info" style="margin-top:8px;">📤 <strong>MuleSoft genera los OrderItems:</strong> El payload inbound no contiene <code>orderItem</code>. MuleSoft construye los OrderItems a partir de los datos de <code>relatedEntities.assets</code> al crear la Order en Salesforce OM. Ver tab <strong>🏭 Creación de Orden OM</strong>.</div>
+      </details>
+      <div class="alert alert-info" style="margin-top:12px;"><strong>Secuencia SF:</strong> idéntica a UpsellDownsell pasos 1–5. Para Add: solo un OrderItem Add (sin Disconnect). Para Delete: solo un OrderItem Disconnect con Asset referenciado en <code>relatedEntity</code>. OM gestiona la modificación del Asset y la Suscripción.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     TAB 3 — LÍNEAS ADICIONALES
+════════════════════════════════════════════ -->
+<div id="op3" class="tab-panel">
+  <div class="section">
+    <div class="section-head">
+      <h2>Coliving_AddDeleteLíneasAdicionales</h2>
+      <a class="jira" href="#" title="TAC-10958">TAC-10958</a>
+      <span class="badge b-om">Order + Submit</span>
+    </div>
+    <div class="section-body">
+      <div id="seq-op3" style="margin-bottom:14px;overflow-x:auto;"></div>
+      <p style="font-size:13px;margin-bottom:14px;">Patrón OM idéntico a OTT (TAC-10958 Derived de TAC-10956). Asset de tipo Línea Adicional con <code>jerarquia: "independiente"</code>. Add = línea nueva, Disconnect = baja de línea. La Suscripción es gestionada por OM.</p>
+      <details open>
+        <summary><span class="tri">▶</span> JSON inbound — Add Línea Adicional</summary>
+        <pre><code>{
+  "id": "1234571_Coliving_AddDeleteLineasAdicionales_21022026",
+  "category": "COLIVING_MACD",
+  "requestOperation": "Coliving_AddDeleteLíneasAdicionales",
+  "requestDate": "2026-11-19T22:00:00Z",
+
+  "macdPisaInfo": {
+    "medioMovimiento": "PISA_Orden",
+    "idOperacionPISA": "PISA-OS-00072103",
+    "tipoOperacionPISA": "N1",
+    "bibliotecaOrigen": "MEX",
+    "canal": "PSVAC",
+    "prioridadRealtime": false
+  },
+
+  "relatedParty": [
+    { "id": "SIM0120263", "@type": "Consumer", "role": "customer", "cuc": "123456", "name": "ANA LAURA GUERRA MONTES" }
+  ],
+
+  "relatedEntities": {
+    "assets": [
+      {
+        "sfId": null,
+        "externalId": null,
+        "action": "Add",
+        "characteristic": [
+          { "name": "ProductCode",             "type": "string", "value": "OFF_TMX_LINEAS_ADICIONALESS_NEGOCIO" },
+          { "name": "TMX_CROSS_LlaveUnica__c", "type": "string", "value": null }
+        ]
+      }
+    ]
+  }
+}</code></pre>
+      <div class="alert alert-info" style="margin-top:8px;">📤 <strong>MuleSoft genera los OrderItems:</strong> El payload inbound no contiene <code>orderItem</code>. MuleSoft construye los OrderItems a partir de los datos de <code>relatedEntities.assets</code> al crear la Order en Salesforce OM. Ver tab <strong>🏭 Creación de Orden OM</strong>.</div>
+      </details>
+      <div class="alert alert-info"><strong>Secuencia SF:</strong> pasos 1–5 idénticos a UpsellDownsell. Para Add: solo OrderItem Add. Para Delete: OrderItem Disconnect con Asset en <code>relatedEntity</code>. OM gestiona la modificación de Asset y Suscripción.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     TAB 4 — BAJA
+════════════════════════════════════════════ -->
+<div id="op4" class="tab-panel">
+  <div class="section">
+    <div class="section-head">
+      <h2>Coliving_Baja</h2>
+      <a class="jira" href="#" title="TAC-10959">TAC-10959</a>
+      <span class="badge b-om">Order + Submit</span>
+    </div>
+    <div class="section-body">
+      <div id="seq-op4" style="margin-bottom:14px;overflow-x:auto;"></div>
+      <p style="font-size:13px;margin-bottom:14px;">Baja total del servicio (tipo B2). Todos los Assets activos del cliente reciben un OrderItem <code>Disconnect</code>. MuleSoft construye un OrderItem por cada Asset en <code>relatedEntities.assets</code>. PISA típicamente indica <code>prioridadRealtime: true</code> para bajas.</p>
+      <details open>
+        <summary><span class="tri">▶</span> JSON inbound — Baja total</summary>
+        <pre><code>{
+  "id": "1234567_CambioDomicilio_21022026",
+  "category": "COLIVING_MACD",
+  "requestOperation": "Coliving_Baja",
+  "requestDate": "2026-11-19T22:00:00Z",
+
+  "macdPisaInfo": {
+    "medioMovimiento": "PISA_Orden",
+    "idOperacionPISA": "PISA-OS-00072057",
+    "tipoOperacionPISA": "B2",
+    "bibliotecaOrigen": "MEX",
+    "canal": "PSVAC",
+    "prioridadRealtime": true
+  },
+
+  "relatedParty": [
+    { "id": "SIM0120263", "@type": "Consumer", "role": "customer", "cuc": "123456", "name": "ANA LAURA GUERRA MONTES" }
+  ],
+
+  "relatedEntities": {
+    "subscriptions": [
+      {
+        "sfId": "a5Ddm000002JUPREA4",
+        "externalId": "5521217686_PQI37",
+        "action": "Existing",
+        "characteristic": [
+          { "name": "vlocity_cmt__SubscriptionNumber__c", "type": "string", "value": "5521217686" }
+        ]
+      }
+    ],
+    "assets": [
+      {
+        "sfId": "02idm000008UHBhAAO",
+        "externalId": "5521217686_PQI37",
+        "action": "Disconnect",
+        "characteristic": [
+          { "name": "TMX_CROSS_LlaveUnica__c", "type": "string", "value": "5521217686_PQI37" },
+          { "name": "ProductCode",             "type": "string", "value": "OFF_TMX_PAQUETE_CONECTES_NEGOCIO" }
+        ]
+      },
+      {
+        "sfId": "02idm000008UHBqAAO",
+        "externalId": "5521217686_PQI37_ott",
+        "action": "Disconnect",
+        "characteristic": [
+          { "name": "TMX_CROSS_LlaveUnica__c", "type": "string", "value": "5521217686_PQI37_ott" },
+          { "name": "ProductCode",             "type": "string", "value": "OFF_TMX_HBOMAX" }
+        ]
+      }
+    ]
+  }
+}</code></pre>
+      <div class="alert alert-info" style="margin-top:8px;">📤 <strong>MuleSoft genera los OrderItems:</strong> El payload inbound no contiene <code>orderItem</code>. MuleSoft construye los OrderItems a partir de los datos de <code>relatedEntities.assets</code> al crear la Order en Salesforce OM. Ver tab <strong>🏭 Creación de Orden OM</strong>.</div>
+      </details>
+      <details>
+        <summary><span class="tri">▶</span> Secuencia de llamadas SF</summary>
+        <div class="steps" style="margin-top:12px;">
+          <div class="step"><div class="step-num">1</div><div class="step-body"><div class="step-title">Resolver Product2Id por cada ProductCode</div></div></div>
+          <div class="step"><div class="step-num">2</div><div class="step-body"><div class="step-title">Crear Order tipo Coliving (Draft)</div><pre><code>{ "TMX_COL_IdOperacionPISA__c": "PISA-OS-00072057", "Status": "Draft", "Type": "Coliving", ... }</code></pre></div></div>
+          <div class="step"><div class="step-num">3</div><div class="step-body"><div class="step-title">Crear un OrderItem Disconnect por cada Asset activo</div><p>Uno por cada entrada en <code>orderItem[]</code> con <code>action: "Disconnect"</code> y Asset referenciado en <code>relatedEntity</code>.</p></div></div>
+          <div class="step"><div class="step-num">4</div><div class="step-body"><div class="step-title">Activar Order → Submit</div><pre><code>PATCH Order → { "Status": "Activated" }</code></pre><p>OM desconecta todos los Assets y actualiza la Suscripción. Homologación TMF666 al finalizar.</p></div></div>
+        </div>
+      </details>
+      <div class="alert alert-warn"><strong>Baja con prioridadRealtime = true:</strong> MuleSoft procesa inmediatamente (no encola para batch). Verificar que el plan de orquestación Coliving soporta desconexión de múltiples assets en un solo plan.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     TAB 5 — CESIÓN DE DERECHOS
+════════════════════════════════════════════ -->
+<div id="op5" class="tab-panel">
+  <div class="section">
+    <div class="section-head">
+      <h2>Coliving_CesionDerechos</h2>
+      <a class="jira" href="#" title="TAC-10960">TAC-10960</a>
+      <span class="badge b-upsert">Upsert directo</span>
+      <span class="badge b-warn">Pendiente TA</span>
+    </div>
+    <div class="section-body">
+      <div id="seq-op5" style="margin-bottom:14px;overflow-x:auto;"></div>
+      <div class="alert alert-warn"><span class="pend">[PENDIENTE — confirmar con TA]</span> TAC-10960 define este movimiento como upsert directo vía sync-account + sync-asset. TAC-11103 lo clasifica como "OM (orquestación)". Esta discrepancia debe resolverse antes de construcción. Este diseño asume <strong>upsert directo</strong> per TAC-11116 y TAC-10520 §5.</div>
+      <p style="font-size:13px;margin:12px 0;">Traspaso de titularidad: Suscripción y Assets pasan del Consumer origen al Consumer destino.</p>
+
+      <details open>
+        <summary><span class="tri">▶</span> Escenario A — Ambos Consumers existen en SF</summary>
+        <pre><code>{
+  "id": "1234572_Coliving_CesionDerechos_21022026",
+  "category": "COLIVING_MACD",
+  "requestOperation": "Coliving_CesionDerechos",
+  "requestDate": "2026-11-19T22:00:00Z",
+
+  "macdPisaInfo": {
+    "medioMovimiento": "PISA_Orden",
+    "idOperacionPISA": "PISA-OS-00072110",
+    "tipoOperacionPISA": "T2",
+    "bibliotecaOrigen": "MEX",
+    "canal": "PSVAC",
+    "prioridadRealtime": true
+  },
+
+  "relatedParty": [
+    { "id": "SIM0120263", "@type": "Consumer", "role": "customer", "cuc": "123456", "name": "ANA LAURA GUERRA MONTES" }
+  ],
+
+  "relatedEntities": {
+    "consumerAccounts": [
+      {
+        "sfId": "001dm00000tdxtSAAQ",
+        "externalId": "SIM0120263",
+        "action": "Existing",
+        "characteristic": [
+          { "name": "TMX_OM_CUC__c", "type": "string", "value": "SIM0120263" }
+        ]
+      },
+      {
+        "sfId": "001dm00000tdxtZZZZ",
+        "externalId": "SIM0120999",
+        "action": "Existing",
+        "characteristic": [
+          { "name": "TMX_OM_CUC__c", "type": "string", "value": "SIM0120999" }
+        ]
+      }
+    ],
+    "subscriptions": [
+      {
+        "sfId": "a5Ddm000002JUPREA4",
+        "externalId": "5521217686_PQI37",
+        "action": "Change",
+        "characteristic": [
+          { "name": "vlocity_cmt__SubscriptionNumber__c", "type": "string", "value": "5521217686" },
+          { "name": "TMX_COL_CuentaMaestra__c",           "type": "string", "value": "SIM0120999" }
+        ]
+      }
+    ],
+    "assets": [
+      {
+        "sfId": "02idm000008UHBhAAO",
+        "externalId": "5521217686_PQI37",
+        "action": "Change",
+        "characteristic": [
+          { "name": "TMX_CROSS_LlaveUnica__c", "type": "string", "value": "5521217686_PQI37" },
+          { "name": "AccountId",               "type": "string", "value": "001dm00000tdxtZZZZ" }
+        ]
+      }
+    ]
+  }
+}</code></pre>
+      </details>
+      <details>
+        <summary><span class="tri">▶</span> Escenario B — Consumer destino es nuevo (creado en PISA durante la cesión)</summary>
+        <pre><code>{
+  "id": "1234573_Coliving_CesionDerechos_21022026",
+  "category": "COLIVING_MACD",
+  "requestOperation": "Coliving_CesionDerechos",
+  "requestDate": "2026-11-19T22:00:00Z",
+
+  "macdPisaInfo": {
+    "medioMovimiento": "PISA_Orden",
+    "idOperacionPISA": "PISA-OS-00072111",
+    "tipoOperacionPISA": "T2",
+    "bibliotecaOrigen": "MEX",
+    "canal": "PSVAC",
+    "prioridadRealtime": true
+  },
+
+  "relatedParty": [
+    { "id": "SIM0120263", "@type": "Consumer", "role": "customer", "cuc": "123456" }
+  ],
+
+  "relatedEntities": {
+    "consumerAccounts": [
+      {
+        "sfId": null,
+        "externalId": "SIM9999999",
+        "action": "Add",
+        "characteristic": [
+          { "name": "TMX_OM_CUC__c",              "type": "string", "value": "SIM9999999" },
+          { "name": "Name",                        "type": "string", "value": "CARLOS PEREZ LOPEZ" },
+          { "name": "TMX_VNT_Nombre__c",           "type": "string", "value": "CARLOS" },
+          { "name": "TMX_VNT_Apellido_Paterno__c", "type": "string", "value": "PEREZ" },
+          { "name": "TMX_VNT_Apellido_Materno__c", "type": "string", "value": "LOPEZ" }
+        ]
+      }
+    ],
+    "subscriptions": [
+      {
+        "sfId": "a5Ddm000002JUPREA4",
+        "externalId": "5521217686_PQI37",
+        "action": "Change",
+        "characteristic": [
+          { "name": "vlocity_cmt__SubscriptionNumber__c", "type": "string", "value": "5521217686" },
+          { "name": "TMX_COL_CuentaMaestra__c",           "type": "string", "value": "SIM9999999" }
+        ]
+      }
+    ],
+    "assets": [
+      {
+        "sfId": "02idm000008UHBhAAO",
+        "externalId": "5521217686_PQI37",
+        "action": "Change",
+        "characteristic": [
+          { "name": "TMX_CROSS_LlaveUnica__c", "type": "string", "value": "5521217686_PQI37" },
+          { "name": "AccountId",               "type": "string", "value": null }
+        ]
+      }
+    ]
+  }
+}</code></pre>
+      </details>
+      <div class="steps" style="margin-top:14px;">
+        <div class="step"><div class="step-num">1</div><div class="step-body"><div class="step-title">Upsert Consumer destino (si action=Add)</div><p>Upsert Account por <code>TMX_OM_CUC__c</code>. El <code>AccountId</code> resultante se usa en los pasos siguientes.</p></div></div>
+        <div class="step"><div class="step-num">2</div><div class="step-body"><div class="step-title">Upsert Suscripción</div><p>Upsert <code>vlocity_cmt__Subscription__c</code> por <code>vlocity_cmt__SubscriptionNumber__c</code>. Actualizar <code>TMX_COL_CuentaMaestra__c</code> con CUC del destino.</p></div></div>
+        <div class="step"><div class="step-num">3</div><div class="step-body"><div class="step-title">Upsert Assets — cambio de <code>AccountId</code></div><p>Upsert Asset por <code>TMX_CROSS_LlaveUnica__c</code>. Escribir <code>AccountId</code> del Consumer destino. En Escenario B: usar el Id obtenido en el paso 1.</p></div></div>
+        <div class="step"><div class="step-num">4</div><div class="step-body"><div class="step-title">Homologación TMF666 PATCH</div><p>Tras confirmar upserts exitosos, disparar Homologación agnostica (TAC-11104).</p></div></div>
+      </div>
+      <div class="alert alert-warn"><span class="pend">[PENDIENTE]</span> Confirmar: (1) si Cesión va por upsert directo o OM — decisión TA pendiente; (2) qué campos de Asset/Suscripción cambian ownership; (3) si Escenario C (origen no existe en SF) aplica a Coliving o solo a PISA-Only.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     TAB 6 — CAMBIO DOMICILIO
+════════════════════════════════════════════ -->
+<div id="op6" class="tab-panel">
+  <div class="section">
+    <div class="section-head">
+      <h2>Coliving_CambioDomicilio</h2>
+      <a class="jira" href="#" title="TAC-10961">TAC-10961</a>
+      <span class="badge b-upsert">Upsert directo</span>
+    </div>
+    <div class="section-body">
+      <div id="seq-op6" style="margin-bottom:14px;overflow-x:auto;"></div>
+      <div class="alert alert-warn"><span class="pend">[BLOQUEANTE]</span> Depende de TAC-11108 — campo <code>TMX_COL_RegionIdDomicilio__c</code> en Service Account aún no desplegado. Esta operación no puede construirse en producción hasta que ese campo exista y esté marcado como External ID.</div>
+      <p style="font-size:13px;margin:12px 0;">Cambio de dirección de instalación (tipo D2). MuleSoft hace upsert de la Service Account destino. Los campos de dirección van en <code>characteristic</code>. <code>relatedEntities.serviceAccounts</code> puede contener dos entradas: <code>role: "origen"</code> (referencia solo) y <code>role: "destino"</code> (upsert).</p>
+      <details open>
+        <summary><span class="tri">▶</span> JSON inbound — Cambio de domicilio</summary>
+        <pre><code>{
+  "id": "1234574_Coliving_CambioDomicilio_21022026",
+  "category": "COLIVING_MACD",
+  "requestOperation": "Coliving_CambioDomicilio",
+  "requestDate": "2026-11-19T22:00:00Z",
+
+  "macdPisaInfo": {
+    "medioMovimiento": "PISA_Orden",
+    "idOperacionPISA": "PISA-OS-00072120",
+    "tipoOperacionPISA": "D2",
+    "bibliotecaOrigen": "MEX",
+    "canal": "PSVAC",
+    "prioridadRealtime": false
+  },
+
+  "relatedParty": [
+    { "id": "SIM0120263", "@type": "Consumer", "role": "customer", "cuc": "123456", "name": "ANA LAURA GUERRA MONTES" }
+  ],
+
+  "relatedEntities": {
+    "serviceAccounts": [
+      {
+        "sfId": "001dm00000tu6fnAAA",
+        "externalId": "MEX000013325455",
+        "action": "Existing",
+        "role": "origen",
+        "characteristic": [
+          { "name": "TMX_COL_RegionIdDomicilio__c", "type": "string", "value": "MEX000013325455" }
+        ]
+      },
+      {
+        "sfId": null,
+        "externalId": "MEX000013399001",
+        "action": "Change",
+        "role": "destino",
+        "characteristic": [
+          { "name": "TMX_COL_RegionIdDomicilio__c",    "type": "string", "value": "MEX000013399001" },
+          { "name": "TMX_VNT_IdDomicilio__c",          "type": "string", "value": "000013399001" },
+          { "name": "TMX_VNT_Libreria__c",             "type": "string", "value": "MEX" },
+          { "name": "TMX_VNT_CodigoSPWA__c",           "type": "Integer","value": "111" },
+          { "name": "TMX_VNT_Equipo__c",               "type": "string", "value": "QAS" },
+          { "name": "TMX_VNT_Esquema_DDS__c",          "type": "string", "value": "MEXV9" },
+          { "name": "TMX_VNT_Esquema_DB2__c",          "type": "string", "value": "MEXRDBV9" },
+          { "name": "TMX_VNT_Tipo_de_Calle__c",        "type": "string", "value": "CALLE" },
+          { "name": "TMX_VNT_Calle__c",                "type": "string", "value": "INSURGENTES SUR" },
+          { "name": "TMX_VNT_Numero_de_Exterior__c",   "type": "string", "value": "1234" },
+          { "name": "TMX_VNT_Numero_interior__c",      "type": "string", "value": "5B" },
+          { "name": "TMX_VNT_Colonia__c",              "type": "string", "value": "DEL VALLE" },
+          { "name": "TMX_VNT_Municipio_Alcaldia__c",   "type": "string", "value": "BENITO JUAREZ" },
+          { "name": "TMX_VNT_Estado__c",               "type": "string", "value": "CIUDAD DE MEXICO" },
+          { "name": "TMX_VNT_CodigoPostal__c",         "type": "string", "value": "03100" },
+          { "name": "TMX_VNT_Entre_Calle_1__c",        "type": "string", "value": null },
+          { "name": "TMX_VNT_Entre_Calle_2__c",        "type": "string", "value": null }
+        ]
+      }
+    ]
+  }
+}</code></pre>
+      </details>
+      <details>
+        <summary><span class="tri">▶</span> Secuencia de llamadas SF</summary>
+        <div class="steps" style="margin-top:12px;">
+          <div class="step"><div class="step-num">1</div><div class="step-body"><div class="step-title">Leer Service Account origen (<code>action: Existing</code>)</div><p>Solo resolución de referencia — no se escribe. Usada para vincular Assets/Suscripción si es necesario.</p></div></div>
+          <div class="step"><div class="step-num">2</div><div class="step-body"><div class="step-title">Upsert Service Account destino (<code>action: Change</code>)</div>
+            <p>External ID: <code>TMX_COL_RegionIdDomicilio__c = "MEX000013399001"</code></p>
+            <p><code>PATCH /services/data/v62.0/sobjects/Account/TMX_COL_RegionIdDomicilio__c/MEX000013399001</code></p>
+            <p>Body: todos los campos mapeados desde <code>characteristic</code> del destino via DataWeave (<code>transformEntity</code> con <code>ALLOWED_SERVICE_ACCOUNT</code>).</p></div></div>
+          <div class="step"><div class="step-num">3</div><div class="step-body"><div class="step-title">Homologación TMF666 PATCH</div><p>Disparar tras confirmar upsert exitoso (TAC-11104).</p></div></div>
+        </div>
+      </details>
+      <div class="alert alert-info"><strong>Insert gate:</strong> si la Service Account destino no existe, el upsert la crea con la nueva dirección. Esto es el comportamiento esperado para un domicilio nuevo en PISA. Confirmar que <code>ParentId</code> (Consumer Account) se incluye en <code>characteristic</code> o se inyecta desde el contexto del cliente.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     TAB 7 — DATOS FISCALES
+════════════════════════════════════════════ -->
+<div id="op7" class="tab-panel">
+  <div class="section">
+    <div class="section-head">
+      <h2>Coliving_ActualizacionDatos_Fiscales</h2>
+      <a class="jira" href="#" title="TAC-10962">TAC-10962</a>
+      <span class="badge b-upsert">Upsert directo</span>
+    </div>
+    <div class="section-body">
+      <div id="seq-op7" style="margin-bottom:14px;overflow-x:auto;"></div>
+      <p style="font-size:13px;margin-bottom:14px;">Actualización de datos fiscales y dirección de facturación. Dos upserts: Billing Account por <code>TMX_OM_PisaBillingAccount_Id__c</code> y Billing Group por <code>TMX_OM_Pisa_BillingAccount_Id</code>.</p>
+      <details open>
+        <summary><span class="tri">▶</span> JSON inbound</summary>
+        <pre><code>{
+  "id": "1234567_Coliving_ActualizacionDatos_Fiscales_21022026",
+  "category": "COLIVING_MACD",
+  "requestOperation": "Coliving_ActualizacionDatos_Fiscales",
+  "requestDate": "2026-11-19T22:00:00Z",
+
+  "macdPisaInfo": {
+    "medioMovimiento": "PISA_Orden",
+    "idOperacionPISA": "PISA-OS-00072057",
+    "tipoOperacionPISA": "B2",
+    "bibliotecaOrigen": "MEX",
+    "canal": "PSVAC",
+    "prioridadRealtime": false
+  },
+
+  "relatedParty": [
+    { "id": "SIM0120263", "@type": "Consumer", "role": "customer", "cuc": "123456", "name": "ANA LAURA GUERRA MONTES" }
+  ],
+
+  "relatedEntities": {
+    "billingAccounts": [
+      {
+        "sfId": "001dm00000tu53pAAA",
+        "externalId": "PSBL0120263",
+        "action": "Change",
+        "characteristic": [
+          { "name": "TMX_OM_PisaBillingAccount_Id__c",    "type": "string", "value": "PSBL0120263"                     },
+          { "name": "Name",                               "type": "string", "value": "ANA LAURA GUERRA MONTES"         },
+          { "name": "TMX_VNT_NombreRazonSocial__c",       "type": "string", "value": "PUBLICO EN GENERAL"              },
+          { "name": "TMX_VNT_RFC__c",                     "type": "string", "value": "XAXX010101000"                   },
+          { "name": "TMX_VNT_Sin_RFC__c",                 "type": "string", "value": "true"                            },
+          { "name": "TMX_VNT_Tipo_Persona__c",            "type": "string", "value": "Persona Fisica"                  },
+          { "name": "TMX_VNT_Regimen_Fiscal__c",          "type": "string", "value": "616 - Sin obligaciones fiscales" },
+          { "name": "TMX_VNT_Uso_de_CDFI__c",             "type": "string", "value": "S01 - SIN EFECTOS FISCALES"      },
+          { "name": "TMX_VNT_RFC_Estado_Validacion__c",   "type": "string", "value": "Sin Validar"                     },
+          { "name": "TMX_VNT_Codigo_Postal_fiscal__c",    "type": "string", "value": "06500"                           },
+          { "name": "TMX_VNT_Calle__c",                   "type": "string", "value": "MONTEVIDEO"                      },
+          { "name": "TMX_VNT_Numero_de_Exterior__c",      "type": "string", "value": "399"                             },
+          { "name": "TMX_VNT_Colonia__c",                 "type": "string", "value": "LINDAVISTA NORTE"                },
+          { "name": "TMX_VNT_Municipio_Alcaldia__c",      "type": "string", "value": "GUSTAVO A. MADERO"               },
+          { "name": "TMX_VNT_Estado__c",                  "type": "string", "value": "CIUDAD DE MEXICO"                }
+        ]
+      }
+    ],
+    "billingGroups": [
+      {
+        "sfId": null,
+        "externalId": "PSBL0120263",
+        "action": "Change",
+        "characteristic": [
+          { "name": "TMX_OM_Pisa_BillingAccount_Id", "type": "string", "value": "PSBL0120263" },
+          { "name": "TMX_COL_Domiciliacion__c",       "type": "string", "value": "false"       },
+          { "name": "TMX_COL_Paperless__c",           "type": "string", "value": "false"       }
+        ]
+      }
+    ]
+  }
+}</code></pre>
+      </details>
+      <details>
+        <summary><span class="tri">▶</span> Secuencia de llamadas SF</summary>
+        <div class="steps" style="margin-top:12px;">
+          <div class="step"><div class="step-num">1</div><div class="step-body"><div class="step-title">Upsert Billing Account</div>
+            <p>External ID: <code>TMX_OM_PisaBillingAccount_Id__c = "PSBL0120263"</code><br>
+            <code>PATCH /services/data/v62.0/sobjects/Account/TMX_OM_PisaBillingAccount_Id__c/PSBL0120263</code><br>
+            Body generado por <code>transformEntity(chars, "TMX_OM_PisaBillingAccount_Id__c", "PSBL0120263")</code> — itera cada <code>characteristic</code> directamente.<br>
+            Resultado esperado: 204 (update) o 201 (insert si no existe — alerta si <code>action=Change</code>).</p>
+          </div></div>
+          <div class="step"><div class="step-num">2</div><div class="step-body"><div class="step-title">Upsert Billing Group</div>
+            <p>External ID: <code>TMX_OM_Pisa_BillingAccount_Id = "PSBL0120263"</code><br>
+            <code>PATCH /services/data/v62.0/sobjects/TMX_COL_GrupoFacturacion__c/TMX_OM_Pisa_BillingAccount_Id/PSBL0120263</code><br>
+            <span class="assumed">(⚠ Nombre del objeto Billing Group asumido como <code>TMX_COL_GrupoFacturacion__c</code> — confirmar API name con TA)</span></p>
+          </div></div>
+          <div class="step"><div class="step-num">3</div><div class="step-body"><div class="step-title">Homologación TMF666 PATCH</div><p>Tras confirmar ambos upserts exitosos.</p></div></div>
+        </div>
+      </details>
+      <div class="alert alert-warn"><strong>Insert gate:</strong> si <code>action = "Change"</code> y el External ID no existe en SF → upsert crea registro nuevo. Para Billing Account esto es un riesgo: la nueva Account no tendría <code>ParentId</code> vinculado al Consumer. Considerar pre-check SOQL + fail explícito si no se encuentra el registro.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     TAB 8 — DATOS CONTACTO
+════════════════════════════════════════════ -->
+<div id="op8" class="tab-panel">
+  <div class="section">
+    <div class="section-head">
+      <h2>Coliving_ActualizacionDatos_Contacto</h2>
+      <a class="jira" href="#" title="TAC-10963">TAC-10963</a>
+      <span class="badge b-upsert">Upsert directo</span>
+    </div>
+    <div class="section-body">
+      <div id="seq-op8" style="margin-bottom:14px;overflow-x:auto;"></div>
+      <p style="font-size:13px;margin-bottom:14px;">Actualización de datos del titular (nombre, número telefónico). PISA consulta con la llave que incluye el teléfono viejo y envía el teléfono nuevo. MuleSoft actualiza la llave después del upsert exitoso.</p>
+      <details open>
+        <summary><span class="tri">▶</span> JSON inbound</summary>
+        <pre><code>{
+  "id": "1234575_Coliving_ActualizacionDatos_Contacto_21022026",
+  "category": "COLIVING_MACD",
+  "requestOperation": "Coliving_ActualizacionDatos_Contacto",
+  "requestDate": "2026-11-19T22:00:00Z",
+
+  "macdPisaInfo": {
+    "medioMovimiento": "PISA_Orden",
+    "idOperacionPISA": "PISA-OS-00072130",
+    "tipoOperacionPISA": "T2",
+    "bibliotecaOrigen": "MEX",
+    "canal": "PSVAC",
+    "prioridadRealtime": false
+  },
+
+  "relatedParty": [
+    { "id": "SIM0120263", "@type": "Consumer", "role": "customer", "cuc": "123456", "name": "MARIA LAURA GUERRA MONTES" }
+  ],
+
+  "relatedEntities": {
+    "consumerAccounts": [
+      {
+        "sfId": "001dm00000tdxtSAAQ",
+        "externalId": "SIM0120263",
+        "action": "Change",
+        "characteristic": [
+          { "name": "TMX_OM_CUC__c",              "type": "string", "value": "SIM0120263"             },
+          { "name": "Name",                        "type": "string", "value": "MARIA LAURA GUERRA MONTES" },
+          { "name": "TMX_VNT_Nombre__c",           "type": "string", "value": "MARIA LAURA"            },
+          { "name": "TMX_VNT_Apellido_Paterno__c", "type": "string", "value": "GUERRA"                 },
+          { "name": "TMX_VNT_Apellido_Materno__c", "type": "string", "value": "MONTES"                 },
+          { "name": "Phone",                       "type": "string", "value": "5541234567"             }
+        ],
+        "_note_contact_matching": "MuleSoft usa Phone como clave de match del Contact (SOQL por AccountId+Phone). PENDIENTE: confirmar si PISA envía el teléfono viejo para la búsqueda en un campo separado (ej. 'oldPhone') y el nuevo en 'Phone'."
+      }
+    ]
+  }
+}</code></pre>
+      </details>
+      <details>
+        <summary><span class="tri">▶</span> Secuencia de llamadas SF</summary>
+        <div class="steps" style="margin-top:12px;">
+          <div class="step"><div class="step-num">1</div><div class="step-body"><div class="step-title">Upsert Consumer Account (datos de nombre)</div>
+            <p>External ID: <code>TMX_OM_CUC__c = "SIM0120263"</code><br>
+            <code>PATCH /services/data/v62.0/sobjects/Account/TMX_OM_CUC__c/SIM0120263</code></p>
+          </div></div>
+          <div class="step"><div class="step-num">2</div><div class="step-body"><div class="step-title">Matching y actualización del Contact por teléfono</div>
+            <p>Contact.Phone es la clave de match (campo estándar, sin flag External ID — no es posible upsert nativo). MuleSoft hace SOQL + PATCH:</p>
+            <pre><code>// SOQL — query Contact por AccountId + teléfono viejo
+SELECT Id, Phone, Name FROM Contact
+WHERE AccountId = :consumerAccountId
+  AND Phone = :oldPhone
+LIMIT 1
+
+// Si encontrado: PATCH REST
+PATCH /services/data/v62.0/sobjects/Contact/&lt;contactId&gt;
+{
+  "Phone":      "5541234567",
+  "FirstName":  "MARIA LAURA",
+  "LastName":   "GUERRA MONTES"
+}
+
+// 0 resultados → error CONTACT_NOT_FOUND + Phone</code></pre>
+            <div class="alert alert-warn" style="margin-top:6px;font-size:12.5px;"><span class="pend">[PENDIENTE]</span> Confirmar: (1) si PISA envía el teléfono viejo y el nuevo en campos separados del JSON inbound (ej. <code>oldPhone</code> y <code>newPhone</code> en characteristic); (2) formato del número (10 dígitos, sin código país, sin guiones); (3) si la actualización del Contact en SF dispara alguna automation que actualice la clave en PISA (si no, es responsabilidad de PISA en su propio ciclo). D12 registra esta decisión.</div>
+          </div></div>
+          <div class="step"><div class="step-num">3</div><div class="step-body"><div class="step-title">Homologación TMF666 PATCH</div><p>Tras confirmar upserts exitosos.</p></div></div>
+        </div>
+      </details>
+      <div class="alert alert-warn"><span class="pend">[PENDIENTE]</span> Confirmar: (1) si el Contact tiene un External ID propio (CUC o combinado CUC+Phone); (2) si PISA envía el teléfono viejo en un campo separado para la resolución de la llave; (3) cómo se actualiza la llave de búsqueda en PISA tras el upsert exitoso.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     TAB 9 — BILLING GROUP
+════════════════════════════════════════════ -->
+<div id="op9" class="tab-panel">
+  <div class="section">
+    <div class="section-head">
+      <h2>Coliving_ActualizacionDatos_BillingGroup</h2>
+      <a class="jira" href="#" title="TAC-10964">TAC-10964</a>
+      <span class="badge b-upsert">Upsert directo</span>
+    </div>
+    <div class="section-body">
+      <div id="seq-op9" style="margin-bottom:14px;overflow-x:auto;"></div>
+      <p style="font-size:13px;margin-bottom:14px;">Cambio de preferencias de pago y facturación: Domiciliación (pago automático) y Paperless (factura electrónica). Solo afecta Billing Group. <strong>No genera Homologación TMF666.</strong></p>
+      <details open>
+        <summary><span class="tri">▶</span> JSON inbound</summary>
+        <pre><code>{
+  "id": "1234576_Coliving_ActualizacionDatos_BillingGroup_21022026",
+  "category": "COLIVING_MACD",
+  "requestOperation": "Coliving_ActualizacionDatos_BillingGroup",
+  "requestDate": "2026-11-19T22:00:00Z",
+
+  "macdPisaInfo": {
+    "medioMovimiento": "PISA_Orden",
+    "idOperacionPISA": "PISA-OS-00072140",
+    "tipoOperacionPISA": "AD",
+    "bibliotecaOrigen": "MEX",
+    "canal": "PSVAC",
+    "prioridadRealtime": false
+  },
+
+  "relatedParty": [
+    { "id": "SIM0120263", "@type": "Consumer", "role": "customer", "cuc": "123456", "name": "ANA LAURA GUERRA MONTES" }
+  ],
+
+  "relatedEntities": {
+    "billingGroups": [
+      {
+        "sfId": null,
+        "externalId": "PSBL0120263",
+        "action": "Change",
+        "characteristic": [
+          { "name": "TMX_OM_Pisa_BillingAccount_Id", "type": "string",  "value": "PSBL0120263" },
+          { "name": "TMX_COL_Domiciliacion__c",       "type": "string",  "value": "true"        },
+          { "name": "TMX_COL_Paperless__c",           "type": "string",  "value": "false"       }
+        ]
+      }
+    ]
+  }
+}</code></pre>
+      </details>
+      <details>
+        <summary><span class="tri">▶</span> Secuencia de llamadas SF</summary>
+        <div class="steps" style="margin-top:12px;">
+          <div class="step"><div class="step-num">1</div><div class="step-body"><div class="step-title">Upsert Billing Group</div>
+            <p>External ID: <code>TMX_OM_Pisa_BillingAccount_Id = "PSBL0120263"</code><br>
+            Body: <code>{ "TMX_OM_Pisa_BillingAccount_Id": "PSBL0120263", "TMX_COL_Domiciliacion__c": true, "TMX_COL_Paperless__c": false }</code><br>
+            Nota: <code>"true"</code>/<code>"false"</code> (string) → cast Boolean por DataWeave.</p>
+          </div></div>
+        </div>
+        <div class="alert alert-ok" style="margin-top:12px;">✅ <strong>Sin Homologación:</strong> esta operación no genera IDs ni los deshabilita — no aplica TMF666 PATCH (SPEC-COL-03 §5).</div>
+      </details>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     TAB 10 — ASSET / SUSCRIPCIÓN
+════════════════════════════════════════════ -->
+<div id="op10" class="tab-panel">
+  <div class="section">
+    <div class="section-head">
+      <h2>Coliving_ActualizacionDatos_AssetSuscripcion</h2>
+      <a class="jira" href="#" title="TAC-10965">TAC-10965</a>
+      <span class="badge b-upsert">Upsert directo</span>
+    </div>
+    <div class="section-body">
+      <div id="seq-op10" style="margin-bottom:14px;overflow-x:auto;"></div>
+      <p style="font-size:13px;margin-bottom:14px;">Cambio de número público/privado en la Suscripción. Solo afecta <code>vlocity_cmt__Subscription__c</code> por External ID <code>vlocity_cmt__SubscriptionNumber__c</code>. <strong>No genera Homologación TMF666.</strong></p>
+      <details open>
+        <summary><span class="tri">▶</span> JSON inbound</summary>
+        <pre><code>{
+  "id": "1234577_Coliving_ActualizacionDatos_AssetSuscripcion_21022026",
+  "category": "COLIVING_MACD",
+  "requestOperation": "Coliving_ActualizacionDatos_AssetSuscripcion",
+  "requestDate": "2026-11-19T22:00:00Z",
+
+  "macdPisaInfo": {
+    "medioMovimiento": "PISA_Orden",
+    "idOperacionPISA": "PISA-OS-00072150",
+    "tipoOperacionPISA": "N0",
+    "bibliotecaOrigen": "MEX",
+    "canal": "PSVAC",
+    "prioridadRealtime": false
+  },
+
+  "relatedParty": [
+    { "id": "SIM0120263", "@type": "Consumer", "role": "customer", "cuc": "123456", "name": "ANA LAURA GUERRA MONTES" }
+  ],
+
+  "relatedEntities": {
+    "subscriptions": [
+      {
+        "sfId": "a5Ddm000002JUPREA4",
+        "externalId": "5521217686",
+        "action": "Change",
+        "characteristic": [
+          { "name": "vlocity_cmt__SubscriptionNumber__c", "type": "string", "value": "5521217686" },
+          { "name": "TMX_VNT_PrivacidadNumero__c",        "type": "string", "value": "Privado"    }
+        ]
+      }
+    ]
+  }
+}</code></pre>
+      </details>
+      <details>
+        <summary><span class="tri">▶</span> Secuencia de llamadas SF</summary>
+        <div class="steps" style="margin-top:12px;">
+          <div class="step"><div class="step-num">1</div><div class="step-body"><div class="step-title">Upsert Suscripción</div>
+            <p>External ID: <code>vlocity_cmt__SubscriptionNumber__c = "5521217686"</code><br>
+            <code>PATCH /services/data/v62.0/sobjects/vlocity_cmt__Subscription__c/vlocity_cmt__SubscriptionNumber__c/5521217686</code><br>
+            Body: <code>{ "vlocity_cmt__SubscriptionNumber__c": "5521217686", "TMX_VNT_PrivacidadNumero__c": "Privado" }</code></p>
+          </div></div>
+        </div>
+        <div class="alert alert-ok" style="margin-top:12px;">✅ <strong>Sin Homologación:</strong> cambio de número público/privado no genera IDs — no aplica TMF666 PATCH (SPEC-COL-03 §5).</div>
+        <div class="alert alert-warn" style="margin-top:8px;"><span class="pend">[PENDIENTE]</span> Confirmar valores exactos de picklist <code>TMX_VNT_PrivacidadNumero__c</code> (candidatos: "Publico", "Privado" — verificar en org). Este es un campo de picklist restringida en Suscripción.</div>
+      </details>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     DESIGN DECISIONS TAB
+════════════════════════════════════════════ -->
+<div id="decisions" class="tab-panel">
+
+<div class="section">
+  <div class="section-head"><h2>🔍 Registro de Decisiones de Diseño</h2></div>
+  <div class="section-body">
+    <div class="alert alert-info" style="margin-bottom:16px;">
+      <strong>Almacenamiento local:</strong> Los cambios de estado y comentarios se guardan en <code>localStorage</code> de este navegador. Sobreviven recargas y reaperturas del archivo en el mismo navegador y ubicación. No se sincronizan entre equipos ni navegadores.
+    </div>
+    <div id="decisions-accordion"></div>
+  </div>
+</div>
+
+</div><!-- /decisions -->
+
+<!-- ═══════════════════════════════════════════
+     TAB PENDING — DECISIONES PENDIENTES
+════════════════════════════════════════════ -->
+<div id="pending" class="tab-panel">
+<div class="section">
+  <div class="section-head"><h2>⏳ Decisiones Pendientes</h2></div>
+  <div class="section-body">
+    <div class="alert alert-info" style="margin-bottom:16px;">
+      Esta vista muestra solo las decisiones con estado <strong>En Análisis</strong> o <strong>Pendiente de Revisión</strong>. Las decisiones <strong>Acordadas</strong> desaparecen automáticamente. Los cambios de estado y comentarios son los mismos que en Decisiones de Diseño — comparten el mismo almacenamiento local.
+    </div>
+    <div id="pending-list"></div>
+  </div>
+</div>
+</div><!-- /pending -->
+
+<!-- ═══════════════════════════════════════════
+     TAB ORDER — CREACIÓN DE ORDEN OM
+════════════════════════════════════════════ -->
+<div id="order" class="tab-panel">
+
+<div class="section">
+  <div class="section-head"><h2>🏭 Creación de Orden OM — Diseño Completo</h2></div>
+  <div class="section-body">
+    <p style="font-size:13px;margin-bottom:14px;">Aplica a operaciones 1–4 (UpsellDownsell, AddDeleteOTT, AddDeleteLíneasAdicionales, Baja). MuleSoft construye y envía la Order a Salesforce OM. OM gestiona la assetización.</p>
+    <div class="alert alert-info" style="margin-bottom:16px;">← <a href="#" onclick="showTab('global',document.getElementById('btn-global'));return false;">Volver a Solución Global</a> · Los OrderItems <strong>no</strong> llegan en el payload inbound — MuleSoft los genera desde <code>relatedEntities.assets</code>.</div>
+
+    <!-- ─── STEP A: RESOLVE PRODUCT AND PRICEBOOK ─── -->
+    <div class="steps">
+      <div class="step">
+        <div class="step-num">A</div>
+        <div class="step-body">
+          <div class="step-title">Resolver Product2Id y PricebookEntryId</div>
+          <p>Para cada <code>ProductCode</code> en <code>relatedEntities.assets[].characteristic</code>, MuleSoft ejecuta esta secuencia:</p>
+
+          <span class="lbl" style="margin-top:12px;">SOQL 1 — Resolver Product2Id</span>
+          <pre><code>SELECT Id, Name, ProductCode
+FROM Product2
+WHERE ProductCode = :productCode
+  AND IsActive = true
+LIMIT 1</code></pre>
+          <table style="margin-top:6px;font-size:12.5px;">
+            <thead><tr><th>Parámetro</th><th>Fuente</th></tr></thead>
+            <tbody>
+              <tr><td><code>:productCode</code></td><td><code>relatedEntities.assets[i].characteristic[name=ProductCode].value</code></td></tr>
+            </tbody>
+          </table>
+          <div class="alert alert-warn" style="margin-top:8px;font-size:12.5px;">
+            <strong>0 resultados</strong> → fallout con <code>PRODUCT_NOT_IN_EPC</code> + ProductCode. No se crea la Order.<br>
+            <strong>&gt;1 resultado</strong> → no aplica (filtro único por ProductCode + IsActive).
+          </div>
+
+          <span class="lbl" style="margin-top:12px;">SOQL 2 — Resolver PricebookEntryId</span>
+          <pre><code>SELECT Id, Pricebook2Id, UnitPrice, CurrencyIsoCode
+FROM PricebookEntry
+WHERE Product2Id = :product2Id
+  AND Pricebook2Id = :pricebook2Id
+  AND IsActive = true
+  AND CurrencyIsoCode = 'MXN'
+LIMIT 1</code></pre>
+          <table style="margin-top:6px;font-size:12.5px;">
+            <thead><tr><th>Parámetro</th><th>Fuente</th></tr></thead>
+            <tbody>
+              <tr><td><code>:product2Id</code></td><td>Id obtenido en SOQL 1</td></tr>
+              <tr><td><code>:pricebook2Id</code></td><td>Pricebook estándar (<code>IsStandard = true</code>) — mismo que usa la solución existente. MuleSoft resuelve el Id por ambiente: <code>SELECT Id FROM Pricebook2 WHERE IsStandard = true LIMIT 1</code> o lee de propiedad configurada. No se crea un Pricebook nuevo para Coliving.</td></tr>
+            </tbody>
+          </table>
+          <div class="alert alert-warn" style="margin-top:8px;font-size:12.5px;">
+            <strong>0 resultados</strong> → fallout con <code>PRICEBOOK_ENTRY_NOT_FOUND</code> + ProductCode. No se crea la Order.<br>
+            <strong>Asset existente (sfId presente, action ≠ Add)</strong>: MuleSoft puede leer <code>PricebookEntryId</code> directamente del Asset existente con SOQL 3 en lugar de resolver desde ProductCode — ver paso B.<br>
+            <strong>Asset nuevo (Add)</strong>: siempre requiere resolución por ProductCode (SOQL 1 → SOQL 2).
+          </div>
+
+          <span class="lbl" style="margin-top:12px;">SOQL 3 — Consultar Asset existente por sfId</span>
+          <pre><code>SELECT Id, Product2Id, PricebookEntryId,
+       TMX_CROSS_LlaveUnica__c,
+       vlocity_cmt__SubscriptionNumber__c,
+       AccountId, Status
+FROM Asset
+WHERE Id = :assetSfId
+LIMIT 1</code></pre>
+          <table style="margin-top:6px;font-size:12.5px;">
+            <thead><tr><th>Parámetro</th><th>Fuente</th></tr></thead>
+            <tbody>
+              <tr><td><code>:assetSfId</code></td><td><code>relatedEntities.assets[i].sfId</code></td></tr>
+            </tbody>
+          </table>
+          <div class="alert alert-warn" style="margin-top:8px;font-size:12.5px;">
+            <strong>0 resultados</strong> → error de referencia <code>ASSET_NOT_FOUND</code> + sfId. No se crea la Order (aplica a action ≠ Add).<br>
+            <strong>Asset encontrado</strong>: MuleSoft usa <code>Product2Id</code> y <code>PricebookEntryId</code> del Asset en lugar de resolver desde ProductCode. Los cambios del inbound (campo <code>characteristic</code>) tienen precedencia sobre los valores actuales del Asset.
+          </div>
+        </div>
+      </div>
+
+      <!-- ─── STEP B: CREATE ORDER ─── -->
+      <div class="step">
+        <div class="step-num">B</div>
+        <div class="step-body">
+          <div class="step-title">Crear Order con Type = "Coliving" y RecordType Coliving</div>
+          <p>MuleSoft crea la Order via Salesforce REST API. <code>Type = "Coliving"</code> se usa en el campo estándar <code>Order.Type</code> (Picklist estándar — requiere añadir el valor "Coliving" en org Setup; no hay cambio de metadata). <code>RecordTypeId</code> se resuelve por DeveloperName per-environment.</p>
+
+          <span class="lbl" style="margin-top:10px;">SOQL 4a — Resolver RecordTypeId Coliving</span>
+          <pre><code>SELECT Id FROM RecordType
+WHERE SObjectType = 'Order'
+  AND DeveloperName = 'TMX_COL_ColivingOrder'
+LIMIT 1</code></pre>
+          <div class="alert alert-warn" style="margin-top:4px;font-size:12.5px;"><span class="pend">[PENDIENTE]</span> Record Type <code>TMX_COL_ColivingOrder</code> aún no existe en el org — se crea en implementación (D25). MuleSoft debe fallar explícitamente si no encuentra el RT en lugar de usar el RT por defecto.</div>
+
+          <span class="lbl" style="margin-top:10px;">SOQL 4b — Resolver BillToContactId</span>
+          <pre><code>SELECT Id FROM Contact
+WHERE AccountId = :consumerAccountId
+LIMIT 1</code></pre>
+          <div class="alert alert-warn" style="margin-top:4px;font-size:12.5px;">
+            <strong>0 resultados</strong>: continuar sin <code>BillToContactId</code> si el campo no es obligatorio para el plan Coliving. <span class="pend">[PENDIENTE]</span> Confirmar con OM.
+          </div>
+
+          <span class="lbl" style="margin-top:10px;">SOQL 4c — Resolver Pricebook2Id (Pricebook estándar)</span>
+          <pre><code>SELECT Id FROM Pricebook2
+WHERE IsStandard = true
+LIMIT 1</code></pre>
+          <div class="alert alert-ok" style="margin-top:4px;font-size:12.5px;">✅ <strong>Pricebook acordado:</strong> Pricebook estándar (<code>IsStandard = true</code>) — mismo que usa la solución existente. No se crea un Pricebook nuevo para Coliving. MuleSoft resuelve el Id por ambiente con esta query o lo lee de propiedad configurada.</div>
+
+          <span class="lbl" style="margin-top:10px;">Outbound payload — POST Order</span>
+          <pre><code>POST /services/data/v62.0/sobjects/Order
+Content-Type: application/json
+
+{
+  "AccountId":                 "&lt;Consumer Account sfId&gt;",
+  "BillToContactId":           "&lt;Contact sfId — ver SOQL 4b&gt;",
+  "EffectiveDate":             "2026-11-24",
+  "Status":                    "Draft",
+  "Type":                      "Coliving",
+  "RecordTypeId":              "&lt;Id de TMX_COL_ColivingOrder — ver SOQL 4a&gt;",
+  "TMX_COL_IdOperacionPISA__c": "1234567_MEX_CambioDomicilio_21022026",
+  "Pricebook2Id":              "&lt;Pricebook estándar Id — ver SOQL 4c&gt;",
+  "vlocity_cmt__FulfilmentStatus__c": "Draft",
+  "vlocity_cmt__IsChangesAccepted__c": true,
+  "vlocity_cmt__OrderStatus__c": "Ready To Submit"
+}</code></pre>
+          <div class="alert alert-info" style="margin-top:8px;font-size:12.5px;">
+            <strong>Type = "Coliving"</strong> (campo estándar Picklist — valor nuevo en Setup). <strong>Idempotencia:</strong> <code>TMX_COL_IdOperacionPISA__c</code> = clave de idempotencia en formato <code>&lt;CUC&gt;_&lt;Biblioteca&gt;_&lt;Operación&gt;_&lt;ddMMyyyy&gt;</code>. <strong>Prerrequisitos para submit:</strong> los campos <code>vlocity_cmt__FulfilmentStatus__c</code>, <code>vlocity_cmt__IsChangesAccepted__c</code> y <code>vlocity_cmt__OrderStatus__c</code> se establecen al crear la Order para que el IP <code>CPQ_SubmitOrder</code> pueda procesar la Order sin pasos previos de UI (evidencia: <code>TMX_VNT_Submit_Order</code> IP — Limpiar campos requeridos para Submit).
+          </div>
+          <span class="lbl" style="margin-top:10px;">Response esperado</span>
+          <pre><code>HTTP 201 Created
+{
+  "id": "801XX000000XXXAAA",
+  "success": true,
+  "errors": []
+}</code></pre>
+          <div class="alert alert-err" style="margin-top:6px;font-size:12.5px;"><strong>Error / duplicate:</strong> si SF retorna <code>DUPLICATE_VALUE</code> en <code>TMX_COL_IdOperacionPISA__c</code> → la Order ya existe (replay). MuleSoft consulta el Id existente y continúa con la verificación del Orchestration Plan (paso D). No reintenta la creación.</div>
+        </div>
+      </div>
+
+      <!-- ─── STEP C: CREATE ORDER ITEMS ─── -->
+      <div class="step">
+        <div class="step-num">C</div>
+        <div class="step-body">
+          <div class="step-title">Crear OrderItems — un item por Asset</div>
+          <p>MuleSoft crea un OrderItem por cada entrada en <code>relatedEntities.assets</code>. Usa los campos resueltos en el paso A.</p>
+
+          <span class="lbl" style="margin-top:10px;">Outbound payload — POST OrderItem (Asset existente, action = Disconnect)</span>
+          <pre><code>POST /services/data/v62.0/sobjects/OrderItem
+Content-Type: application/json
+
+{
+  "OrderId":          "801XX000000XXXAAA",
+  "Product2Id":       "01tXX000000XXXBBB",
+  "PricebookEntryId": "01uXX000000XXXCCC",
+  "Quantity":         1,
+  "UnitPrice":        0,
+  "vlocity_cmt__Action__c":    "Disconnect",
+  "vlocity_cmt__SubAction__c": "COLIVING",
+  "SBQQ__AssetId__c":          "02iXX000000XXXDDD"
+}</code></pre>
+
+          <span class="lbl" style="margin-top:12px;">Outbound payload — POST OrderItem (nuevo Add, sin sfId)</span>
+          <pre><code>POST /services/data/v62.0/sobjects/OrderItem
+Content-Type: application/json
+
+{
+  "OrderId":          "801XX000000XXXAAA",
+  "Product2Id":       "01tXX000000XXXEEE",
+  "PricebookEntryId": "01uXX000000XXXFFF",
+  "Quantity":         1,
+  "UnitPrice":        0,
+  "vlocity_cmt__Action__c":    "Add",
+  "vlocity_cmt__SubAction__c": "COLIVING"
+}</code></pre>
+
+          <div class="alert alert-warn" style="margin-top:8px;font-size:12.5px;">
+            <span class="pend">[PROPUESTA — PENDIENTE DE CONFIRMACIÓN]</span> Los campos <code>vlocity_cmt__Action__c</code>, <code>vlocity_cmt__SubAction__c</code> y <code>SBQQ__AssetId__c</code> son los candidatos basados en el paquete Communications Cloud. Confirmar los API names exactos con OM/TA antes de construcción. TAC-11102 §3 registra esta decisión abierta.
+          </div>
+        </div>
+      </div>
+
+      <!-- ─── STEP D: SUBMIT ─── -->
+      <div class="step">
+        <div class="step-num">D</div>
+        <div class="step-body">
+          <div class="step-title">Submit de la Order — IP CPQ_SubmitOrder</div>
+
+          <p style="font-size:13px;margin-bottom:10px;">MuleSoft inicia el submit invocando la Integration Procedure <code>CPQ_SubmitOrder</code> de Communications Cloud. Esta es la ruta probada en el org para Alta Nueva y se propone reutilizar para Coliving. <strong>MuleSoft la invoca directamente</strong> — sin pasar por <code>TMX_CEX_SubmitOrderHelper</code> (que es Apex interno de SF, no invocable desde MuleSoft directamente).</p>
+
+          <span class="lbl">Prerrequisitos de la Order antes del submit</span>
+          <p style="font-size:13px;margin:4px 0 8px;">Los siguientes campos deben estar establecidos en la Order <em>antes</em> de llamar a <code>CPQ_SubmitOrder</code> (evidencia: <code>TMX_VNT_Submit_Order</code> IP, elemento "Limpiar campos requeridos para Submit" — DataRaptor Post Action bundle <code>TMX_VNT_Update_Order</code>). Se establecen al crear la Order en el paso B:</p>
+          <table style="font-size:12.5px;margin-bottom:8px;">
+            <thead><tr><th>Campo</th><th>Valor requerido</th></tr></thead>
+            <tbody>
+              <tr><td><code>vlocity_cmt__FulfilmentStatus__c</code></td><td><code>"Draft"</code></td></tr>
+              <tr><td><code>vlocity_cmt__IsChangesAccepted__c</code></td><td><code>true</code></td></tr>
+              <tr><td><code>vlocity_cmt__OrderStatus__c</code></td><td><code>"Ready To Submit"</code></td></tr>
+            </tbody>
+          </table>
+
+          <span class="lbl">Invocación desde MuleSoft — REST OmniStudio</span>
+          <pre><code>// MuleSoft invoca CPQ_SubmitOrder via REST API de OmniStudio:
+POST /services/apexrest/v1/integrationprocedure/CPQ_SubmitOrder
+Content-Type: application/json
+
+{
+  "ContextId": "801XX000000XXXAAA",
+  "cartId":    "801XX000000XXXAAA",
+  "orderId":   "801XX000000XXXAAA"
+}
+
+// Respuesta esperada (éxito):
+{
+  "message": {
+    "message": "Submission of order 801XX000000XXXAAA was successful.",
+    "severity": "INFO",
+    "code": "200"
+  },
+  "hasError": false,
+  "cpqCreateAssetsValue": "OM"
+}
+
+// MuleSoft verifica: message.code == "200" || "SUBMIT-1008" || severity == "INFO"
+// → Éxito: Order queda en Status = Activated, OM genera el Orchestration Plan
+// → Error: message contiene el detalle — actualizar tracking Estado = Error</code></pre>
+
+          <div class="alert alert-info" style="margin-top:8px;font-size:12.5px;">
+            <strong>Flujo interno de CPQ_SubmitOrder (evidencia DataPack):</strong> (1) <code>canSubmitOrder</code> — Remote Action <code>SubmitOrderService.canSubmitOrder</code> con <code>cartId=%ContextId%</code>; (2) <code>SetCreateAssetsValue</code> — determina si flujo es CPQ, CPQ-OM u OM; (3) <code>DecomposeAndSubmit</code> — Remote Action <code>XOMDecompositionController.decompose</code> con <code>orderId=%ContextId%</code> (se ejecuta solo cuando <code>createAssetsFlow='OM'</code>). Para Coliving el flujo debe ser OM.
+          </div>
+
+          <div class="alert alert-warn" style="margin-top:8px;font-size:12.5px;">
+            <span class="pend">[PENDIENTE — confirmar con TA/OM]</span> (1) Endpoint REST exacto para invocar el IP desde MuleSoft (el endpoint mostrado asume OmniStudio REST Apex; confirmar el path exacto para este org). (2) Si <code>CPQ_SubmitOrder</code> puede procesar Orders Coliving o si requiere una IP específica con Type="Coliving" en su condicional. (3) Si es necesario un PATCH adicional <code>Status="Activated"</code> además de llamar al IP. TAC-11102 §2 registra esta decisión abierta (D21).
+          </div>
+        </div>
+      </div>
+
+      <!-- ─── STEP E: VERIFY ORCHESTRATION PLAN ─── -->
+      <div class="step">
+        <div class="step-num">E</div>
+        <div class="step-body">
+          <div class="step-title">Verificar generación del Orchestration Plan</div>
+
+          <span class="lbl">SOQL 5 — Verificar Orchestration Plan</span>
+          <pre><code>SELECT Id, Name, vlocity_cmt__Status__c,
+       vlocity_cmt__OrderId__c
+FROM vlocity_cmt__OrchestrationPlan__c
+WHERE vlocity_cmt__OrderId__c = :orderId
+ORDER BY CreatedDate DESC
+LIMIT 1</code></pre>
+          <table style="margin-top:6px;font-size:12.5px;">
+            <thead><tr><th>Resultado</th><th>Acción MuleSoft</th></tr></thead>
+            <tbody>
+              <tr><td>Plan encontrado, Status = "Queued" o "In Progress"</td><td>✅ Éxito — responder 200 a PISA. OM continúa la orquestación de forma asíncrona.</td></tr>
+              <tr><td>0 resultados en &lt;N segundos</td><td>⚠️ Alerta — log de warning; actualizar tracking con detalle. <span class="pend">[PENDIENTE]</span> Definir N (timeout) con OM/TA.</td></tr>
+              <tr><td>Plan encontrado, Status = "Failed"</td><td>❌ Error — actualizar tracking Estado = Error. Notificar a PISA.</td></tr>
+            </tbody>
+          </table>
+          <div class="alert alert-info" style="margin-top:8px;font-size:12.5px;">OM gestiona la assetización, la modificación de Suscripción y la Homologación TMF666 PATCH al finalizar el plan. MuleSoft <strong>no</strong> escribe Assets/Suscripción directamente en operaciones OM — evitar doble escritura.</div>
+        </div>
+      </div>
+    </div><!-- /steps -->
+  </div>
+</div>
+
+<!-- ─── DIAGRAMA: ORDER CREATION FLOW ─── -->
+<div class="section">
+  <div class="section-head"><h2>📊 Diagrama — Flujo de Creación de Orden</h2></div>
+  <div class="section-body">
+    <div id="diagram-order" style="overflow-x:auto;"></div>
+    <div class="alert alert-info" style="margin-top:8px;font-size:12.5px;">El diagrama se genera automáticamente al abrir el archivo. Si no es visible, verifica que JavaScript está habilitado en el navegador.</div>
+  </div>
+</div>
+
+</div><!-- /order -->
+
+</div><!-- /content-area -->
+</div><!-- /app-body -->
+
+<!-- ═══════════════════════════════════════════
+     STYLES FOR DECISIONS + ACCORDION
+════════════════════════════════════════════ -->
+<style>
+/* ── ACCORDION ── */
+.acc-item{border:1.5px solid var(--line);border-radius:10px;margin-bottom:10px;overflow:hidden;}
+.acc-header{display:flex;align-items:center;gap:10px;padding:12px 16px;cursor:pointer;
+  background:var(--fog);user-select:none;transition:background .12s;}
+.acc-header:hover{background:var(--mist);}
+.acc-header.open{background:var(--mist);border-bottom:1px solid var(--line);}
+.acc-title{flex:1;font-weight:700;font-size:13.5px;color:var(--ink);}
+.acc-id{font-family:var(--mono);font-size:11px;color:var(--muted);background:#f0f4fb;
+  padding:1px 7px;border-radius:4px;white-space:nowrap;}
+.acc-status-pill{font-size:11px;font-weight:700;padding:2px 10px;border-radius:20px;
+  white-space:nowrap;}
+.pill-acordada{background:var(--ok);color:#2e844a;}
+.pill-pendiente{background:#f3e5f5;color:#7b1fa2;}
+.pill-analisis{background:var(--warn);color:#8c4a00;}
+.acc-chevron{font-size:11px;color:var(--muted);transition:transform .15s;}
+.acc-header.open .acc-chevron{transform:rotate(90deg);}
+.acc-body{display:none;padding:16px 18px 18px;background:var(--paper);}
+.acc-body.open{display:block;}
+.acc-body p,.acc-body li{font-size:13px;}
+.acc-body ul{padding-left:18px;margin:.4em 0;}
+.acc-body strong{color:var(--ink);}
+
+/* decision meta grid */
+.dec-meta{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px;}
+@media(max-width:700px){.dec-meta{grid-template-columns:1fr;}}
+.dec-meta-block{background:var(--fog);border-radius:8px;padding:10px 13px;}
+
+/* editable fields */
+.dec-field-label{font-size:10.5px;font-weight:700;text-transform:uppercase;
+  letter-spacing:.06em;color:var(--muted);margin-bottom:5px;}
+.dec-status-select{width:100%;padding:5px 8px;border:1.5px solid var(--line);
+  border-radius:6px;font-size:12.5px;font-family:var(--sans);color:var(--text);
+  background:var(--paper);cursor:pointer;}
+.dec-status-select:focus{outline:2px solid var(--cloud);border-color:var(--cloud);}
+.dec-comment{width:100%;min-height:64px;padding:7px 10px;border:1.5px solid var(--line);
+  border-radius:6px;font-size:12.5px;font-family:var(--sans);color:var(--text);
+  background:var(--paper);resize:vertical;}
+.dec-comment:focus{outline:2px solid var(--cloud);border-color:var(--cloud);}
+.dec-save-hint{font-size:11px;color:var(--green);margin-top:4px;display:none;}
+
+/* refs */
+.dec-ref-list{display:flex;flex-wrap:wrap;gap:5px;margin-top:4px;}
+.dec-ref{font-size:11.5px;background:var(--mist);color:var(--cloud);
+  padding:1px 8px;border-radius:5px;font-weight:600;}
+.dec-ops{display:flex;flex-wrap:wrap;gap:5px;margin-top:4px;}
+.dec-op{font-size:11px;background:#f3e5f5;color:#7b1fa2;padding:1px 8px;border-radius:12px;}
+</style>
+
+<!-- ═══════════════════════════════════════════
+     SCRIPT
+════════════════════════════════════════════ -->
+<script>
+// ── DECISIONS DATA ────────────────────────────────────────────────────────
+const DECISIONS = [
+  {
+    id: 'D01',
+    title: 'Formato del entregable',
+    initialStatus: 'Acordada',
+    rationale: 'El equipo necesita un artefacto navegable y autónomo que pueda abrirse localmente sin servidor, compartirse como archivo y mantenerse junto al código.',
+    impact: 'El HTML autónomo es el formato de distribución. No requiere infraestructura de publicación. Las ediciones de estado y comentarios viven en localStorage del navegador receptor.',
+    question: 'Producir un HTML autónomo y navegable como diseño de solución que pueda abrirse localmente.',
+    outcome: 'Acordado: HTML autónomo con sidebar de navegación, tabs por operación, y localStorage para anotaciones.',
+    refs: ['SPEC-COL-03 TAC-10520'],
+    ops: []
+  },
+  {
+    id: 'D02',
+    title: 'Contrato JSON inbound — estructura y campos requeridos',
+    initialStatus: 'Acordada',
+    rationale: 'Sin un contrato estable PISA no puede construir el productor y MuleSoft no puede construir el consumidor.',
+    impact: 'Los campos de enrutamiento (requestOperation, idOperacionPISA, prioridadRealtime, CUC) son obligatorios. La ausencia de cualquiera produce HTTP 400 sin tracking. relatedEntities puede contener registros a escribir, referencias a leer, o relaciones a cambiar — cada entrada declara su acción explícitamente.',
+    question: '¿Cuál es la estructura canónica del JSON que PISA envía a MuleSoft?',
+    outcome: 'Acordado: estructura baseline v2 (ver tab Solución Global). macdPisaInfo tiene seis campos: medioMovimiento, idOperacionPISA, tipoOperacionPISA, bibliotecaOrigen, canal (opcional), prioridadRealtime. Ver D15 para detalle del contrato macdPisaInfo. Los campos requestOperation, macdPisaInfo.idOperacionPISA, macdPisaInfo.prioridadRealtime y relatedParty[0] son obligatorios. relatedEntities soporta arrays por tipo de entidad. Una referencia (action: "Existing") no autoriza escritura.',
+    refs: ['SPEC-COL-03 §3', 'TAC-10941'],
+    ops: ['Todas (10 operaciones)']
+  },
+  {
+    id: 'D03',
+    title: 'Mapeo dinámico de campos — rol de characteristic',
+    initialStatus: 'Acordada',
+    rationale: 'Usar los API names de SF directamente en characteristic elimina una capa de mapeo en MuleSoft y hace el contrato explícito.',
+    impact: 'characteristic.name es el API name exacto del campo SF. type declara el tipo de entrada. value es el valor. MuleSoft aplica el allowlist, el cast de tipo y la protección del External ID. Un campo ausente del allowlist bloquea toda la operación (política estricta activa).',
+    question: '¿Cómo se mapean los campos de PISA a Salesforce en el JSON inbound?',
+    outcome: 'Acordado: characteristic lleva name = SF field API name exacto, type = tipo del valor, value = valor. Validación: allowlist por objeto + cast por tipo. Política: estricta (campo desconocido bloquea).',
+    refs: ['SPEC-COL-03 §6', 'TAC-10941', 'TAC-11116'],
+    ops: ['Ops 6–10 (upsert directo)']
+  },
+  {
+    id: 'D04',
+    title: 'Propiedad de la transformación — límite PISA / MuleSoft',
+    initialStatus: 'Pendiente de Revisión',
+    rationale: 'Definir claramente quién transforma qué evita que MuleSoft absorba lógica de negocio de PISA y que PISA espere que MuleSoft derive campos.',
+    impact: 'Si PISA envía nombres de campo PISA y espera que MuleSoft los mapee a SF, el allowlist y el modelo characteristic no funcionan. Este límite debe quedar explícito en el contrato de integración antes de la construcción.',
+    question: '¿Quién es responsable de transformar los datos de origen PISA en los API names de SF y tipos requeridos por characteristic?',
+    outcome: 'Propuesta: PISA transforma sus datos al contrato inbound acordado (SF API names en characteristic). MuleSoft valida el contrato, resuelve referencias y ensambla los upserts/Orders. MuleSoft NO mapea nombres de campo PISA a SF. Pendiente confirmación explícita con el equipo PISA y el TA.',
+    refs: ['SPEC-COL-03 §3', 'TAC-10520 §3'],
+    ops: ['Todas (10 operaciones)']
+  },
+  {
+    id: 'D05',
+    title: 'Identificadores de operación — nombres exactos y acento',
+    initialStatus: 'Acordada',
+    rationale: 'El valor de requestOperation es la clave de enrutamiento en MuleSoft. Un caracter diferente produce un fallout silencioso.',
+    impact: 'Los diez nombres deben ser idénticos byte a byte en PISA, MuleSoft y este documento. Incluyen acentos y guiones bajos compuestos.',
+    question: '¿Cuáles son los diez identificadores exactos de operación?',
+    outcome: 'Acordado (ver matriz en Solución Global): Coliving_UpsellDownsell · Coliving_AddDeleteOTT · Coliving_AddDeleteLíneasAdicionales · Coliving_Baja · Coliving_CesionDerechos · Coliving_CambioDomicilio · Coliving_ActualizacionDatos_Fiscales · Coliving_ActualizacionDatos_Contacto · Coliving_ActualizacionDatos_BillingGroup · Coliving_ActualizacionDatos_AssetSuscripcion.',
+    refs: ['SPEC-COL-03 §5', 'TAC-10520'],
+    ops: ['Todas (10 operaciones)']
+  },
+  {
+    id: 'D06',
+    title: 'Acciones válidas por entidad y regla de Asset requerido',
+    initialStatus: 'Acordada',
+    rationale: 'Las acciones del payload son la semántica de negocio que MuleSoft traduce a escrituras SF. Acciones no definidas producen comportamiento indeterminado.',
+    impact: 'OrderItem: Add, Change, Disconnect, Existing, Suspend, Resume. Disconnect/Change/Existing/Suspend/Resume requieren Asset en relatedEntity. Add es la única exención. Account: Add, Change, Disconnect, Existing. Subscription: Add, Change, Disconnect, Existing. El significado de Disconnect para Account y Subscription debe confirmarse por historia (ver D09).',
+    question: '¿Qué acciones son válidas por tipo de entidad y cuándo es obligatorio un Asset relacionado?',
+    outcome: 'Acordado: regla de Asset requerido para OrderItem documentada. Significado de Disconnect en Account/Subscription pendiente de confirmación por historia (TAC-10960).',
+    refs: ['SPEC-COL-03 §4', 'TAC-11102 §3'],
+    ops: ['Todas (10 operaciones)']
+  },
+  {
+    id: 'D07',
+    title: 'Ruta de ejecución por operación — upsert directo vs OM vs combinado',
+    initialStatus: 'Pendiente de Revisión',
+    rationale: 'El patrón de ejecución determina qué escribe MuleSoft directamente y qué delega a OM. Una asignación incorrecta produce doble escritura o escritura faltante.',
+    impact: 'Ops 1–4 van por OM (MuleSoft crea Order, OM gestiona Assets/Suscripción). Ops 6–10 van por upsert directo. Op 5 (CesionDerechos) tiene discrepancia activa entre TAC-11103 (OM) y TAC-11116/TAC-10520 §5 (upsert directo). MuleSoft NO debe hacer upsert de Assets/Suscripción en operaciones OM — riesgo de doble escritura.',
+    question: '¿Qué patrón de ejecución corresponde a cada operación?',
+    outcome: 'Ops 1–4: Order + Submit (OM). Ops 6–10: upsert directo. Op 5: asumido upsert directo (TAC-11116) — pendiente decisión TA.',
+    refs: ['SPEC-COL-03 §5', 'TAC-11103', 'TAC-11116', 'TAC-10520 §5'],
+    ops: ['Coliving_CesionDerechos (D07 bloqueante para op 5)']
+  },
+  {
+    id: 'D08',
+    title: 'Order.Type = "Coliving" y Record Type dedicado — campo discriminador confirmado',
+    initialStatus: 'Pendiente de Revisión',
+    rationale: 'El campo estándar Order.Type es un Picklist sin restricción de valores en el metadata desplegado (Order/fields/Type.field-meta.xml: <type>Picklist</type>, sin <valueSet> ni <restricted>). Puede recibir el valor "Coliving" añadiendo ese valor a la picklist en Setup — sin cambios de código ni metadata adicional. No se necesita un campo custom nuevo. El Record Type dedicado (TMX_COL_ColivingOrder) es independiente y sigue siendo necesario para controlar el ciclo de vida sin etapas de venta.',
+    impact: 'Order.Type = "Coliving": requiere añadir el valor a la picklist global de Order.Type en org Setup (configuración, no metadata). El valor no existe hoy en ningún RecordType del repositorio. MuleSoft envía Type: "Coliving" en el POST. El plan de orquestación Coliving usa este valor para discriminar. TMX_VNT_Tipo_de_alta__c NO se usa para Orders Coliving — sus valores actuales son "Alta nueva" y "Alta Portabilidad". Tres preguntas siguen abiertas: (B) API name del campo action en OrderItem; (C) API name del campo subAction "COLIVING" en OrderItem; (D) si Draft→Activated+CPQ_SubmitOrder es suficiente o si el plan Coliving requiere un step adicional.',
+    question: '¿Qué campo y valor en la Order distingue una Order Coliving? ¿Cuáles son los API names de action y subAction en OrderItem? ¿CPQ_SubmitOrder activa el plan Coliving o requiere una IP específica?',
+    outcome: 'Order.Type = "Coliving" acordado (campo estándar, nuevo valor de picklist en Setup). Record Type dedicado TMX_COL_ColivingOrder propuesto. API names de OrderItem (action, subAction, AssetId) y mecanismo de submit para Coliving: pendientes de confirmación con TA/OM.',
+    refs: ['TAC-11102 §2', 'TAC-11102 §3', 'Order/fields/Type.field-meta.xml', 'CPQ_SubmitOrder DataPack'],
+    ops: ['Coliving_UpsellDownsell', 'Coliving_AddDeleteOTT', 'Coliving_AddDeleteLíneasAdicionales', 'Coliving_Baja']
+  },
+  {
+    id: 'D09',
+    title: 'Matching de registros SF — External IDs, Pricebook y referencias no resueltas',
+    initialStatus: 'Pendiente de Revisión',
+    rationale: 'Cada entidad requiere una clave de match única. Sin ella los upserts fallan o crean duplicados. El Pricebook y el Contact matching se resuelven en esta decisión.',
+    impact: 'External IDs acordados: Consumer→TMX_OM_CUC__c; ServiceAccount→TMX_COL_RegionIdDomicilio__c (bloqueante: TAC-11108 no desplegado); BillingAccount→TMX_OM_PisaBillingAccount_Id__c; BillingGroup→TMX_OM_Pisa_BillingAccount_Id; Subscription→vlocity_cmt__SubscriptionNumber__c; Asset→TMX_CROSS_LlaveUnica__c. Contact: se resuelve por SOQL usando AccountId + Phone (Contact.Phone campo estándar, sin flag External ID — no es posible upsert nativo; MuleSoft hace query + update). Pricebook: Pricebook estándar (IsStandard = true) — mismo que usa la solución existente. MuleSoft resuelve el Id por ambiente con SELECT Id FROM Pricebook2 WHERE IsStandard = true LIMIT 1. No se necesita un Pricebook nuevo. Referencia no resuelta cuando action=Change: política = bloquear + error (no insert silencioso).',
+    question: '¿Qué clave usa MuleSoft para hacer match de cada entidad? ¿Qué hace cuando la referencia no se puede resolver?',
+    outcome: 'Acordado: External IDs por entidad documentados. Pricebook: estándar (IsStandard=true). Contact: query por AccountId+Phone, no upsert nativo. Referencia no resuelta = error explícito. TMX_COL_RegionIdDomicilio__c: bloqueante hasta TAC-11108.',
+    refs: ['TAC-11108', 'TAC-11102 §5', 'SPEC-COL-01 S2', 'SPEC-COL-01 S3', 'Contact/fields/Phone.field-meta.xml'],
+    ops: ['Coliving_CambioDomicilio', 'Coliving_ActualizacionDatos_Fiscales', 'Coliving_ActualizacionDatos_Contacto']
+  },
+  {
+    id: 'D10',
+    title: 'Manejo de errores, replay y fallos parciales',
+    initialStatus: 'Pendiente de Revisión',
+    rationale: 'Sin una política clara las operaciones fallidas pueden no reintentarse, reintentarse incorrectamente, o crear duplicados.',
+    impact: 'Idempotencia garantizada por TMX_COL_IdOperacionPISA__c (tracking + External ID en Order). Retry: backoff exponencial, 3 intentos propuestos antes de Error Permanente (pendiente confirmación TA). Fallos parciales (upsert OK + Order falla): el upsert ya está committed — reanudación debe crear solo la Order. SLA near-realtime (prioridadRealtime=true): pendiente. Contrato de error a PISA: {codigoError, entidadRelacionada} — acordado en SPEC-COL-03 §3.',
+    question: '¿Cuántos reintentos antes de Error Permanente? ¿Cuál es el SLA near-realtime? ¿Cómo se maneja un fallo parcial en operaciones combinadas?',
+    outcome: 'Contrato de error acordado. Límite de reintentos (propuesta: 3) y SLA near-realtime pendientes de confirmación con TA. Fallo parcial: tracking persiste estado intermedio; reanudación omite el upsert ya exitoso.',
+    refs: ['SPEC-COL-03 §7', 'SPEC-COL-03 §8', 'TAC-10941 AC-04'],
+    ops: ['Todas (10 operaciones)']
+  },
+  {
+    id: 'D11',
+    title: 'Nombre del objeto Billing Group en Salesforce',
+    initialStatus: 'Pendiente de Revisión',
+    rationale: 'El objeto Billing Group es nuevo (COL-01). Su API name definitivo debe confirmarse para construir upserts y la ruta REST.',
+    impact: 'El endpoint PATCH de Billing Group usa el API name del objeto. Si el nombre real difiere del asumido (TMX_COL_GrupoFacturacion__c), todos los upserts de Billing Group fallan con INVALID_TYPE.',
+    question: '¿Cuál es el API name definitivo del objeto custom Billing Group?',
+    outcome: 'Asumido como TMX_COL_GrupoFacturacion__c — pendiente confirmación con TA tras despliegue de COL-01.',
+    refs: ['COL-01', 'SPEC-COL-01 S1'],
+    ops: ['Coliving_ActualizacionDatos_Fiscales', 'Coliving_ActualizacionDatos_BillingGroup']
+  },
+  {
+    id: 'D12',
+    title: 'Matching del Contact — teléfono como clave, SOQL query (no External ID nativo)',
+    initialStatus: 'Pendiente de Revisión',
+    rationale: 'El número de teléfono es la clave de negocio que PISA usa para identificar al titular. Contact.Phone es el campo estándar del org. No está ni puede estar configurado como External ID en Salesforce (el estándar no lo permite). Por tanto MuleSoft no puede usar upsert nativo por External ID.',
+    impact: 'Mecanismo acordado: MuleSoft consulta el Contact con SELECT Id FROM Contact WHERE AccountId = :consumerAccountId AND Phone = :oldPhone LIMIT 1 usando el teléfono viejo recibido de PISA. Si lo encuentra, hace PATCH REST con el teléfono nuevo y los demás campos. Si no lo encuentra = error CONTACT_NOT_FOUND + Phone. Formato del número: pendiente confirmar si PISA normaliza (10 dígitos, sin código país) antes de enviar. Actualización de la llave en PISA: tras el PATCH exitoso, PISA lee el ack y actualiza su propia clave en el siguiente ciclo — es responsabilidad de PISA, no de MuleSoft.',
+    question: '¿Qué formato de teléfono envía PISA (con/sin código país, con/sin guiones)? ¿Envía PISA el teléfono viejo y el nuevo en campos separados del JSON?',
+    outcome: 'Contact.Phone es la clave de match. No es External ID. MuleSoft hace query previo + PATCH. Formato y campos separados viejo/nuevo: pendientes de confirmar con PISA.',
+    refs: ['TAC-10963', 'SPEC-COL-03 §6', 'Contact/fields/Phone.field-meta.xml'],
+    ops: ['Coliving_ActualizacionDatos_Contacto']
+  },
+  {
+    id: 'D13',
+    title: 'Escenarios de Cesión de derechos — alcance y flujo',
+    initialStatus: 'Pendiente de Revisión',
+    rationale: 'TAC-10960 define 3 escenarios pero indica "ACOTAR ESCENARIOS". Dos fuentes dan rutas de ejecución contradictorias.',
+    impact: 'Si va por OM: MuleSoft construye una Order con OrderItems que transfieren titularidad. Si va por upsert: MuleSoft hace upsert de Consumer, Suscripción y Assets directamente. Las dos rutas producen escrituras y registros de orquestación distintos.',
+    question: '¿Los 3 escenarios están acotados? ¿El flujo es upsert directo (TAC-11116) u OM (TAC-11103)? ¿El Escenario C (origen no existe en SF) aplica a Coliving?',
+    outcome: 'Diseño actual asume upsert directo (TAC-11116, TAC-10520 §5). Pendiente decisión TA. Escenarios B y C requieren confirmación antes de construcción.',
+    refs: ['TAC-10960', 'TAC-11116', 'TAC-11103'],
+    ops: ['Coliving_CesionDerechos']
+  },
+  {
+    id: 'D14',
+    title: 'Política de fallo estricta vs leniente para campos desconocidos',
+    initialStatus: 'Pendiente de Revisión',
+    rationale: 'La política estricta protege contra escrituras involuntarias pero detiene operaciones completas por un campo nuevo. La política leniente es más tolerante pero puede pasar datos incorrectos a SF.',
+    impact: 'Política estricta activa: cualquier characteristic.name fuera del allowlist bloquea toda la operación. Política leniente: ese campo se omite con warning y los demás se escriben. La elección afecta cómo se incorporan campos nuevos durante la construcción.',
+    question: '¿Los campos desconocidos en characteristic bloquean toda la operación o se omiten con warning?',
+    outcome: 'Pendiente: confirmar con el equipo MuleSoft y el TA. Política actual en el diseño: estricta.',
+    refs: ['SPEC-COL-03 §3', 'TAC-10941'],
+    ops: ['Ops 6–10 (upsert directo)']
+  },
+  {
+    id: 'D15',
+    title: 'macdPisaInfo — seis campos, canal opcional y pendientes',
+    initialStatus: 'Pendiente de Revisión',
+    rationale: 'Los seis campos de macdPisaInfo son el contrato de enrutamiento y trazabilidad entre PISA y MuleSoft. El campo canal es opcional. Dos puntos requieren confirmación antes de construcción.',
+    impact: 'medioMovimiento: valores acordados PISA_Orden, PISA_NMP, PISA_SuspensionReanudación. tipoOperacionPISA: si PISA_NMP no lleva tipo de operación natural, debe acordarse un valor default. prioridadRealtime Boolean false=batch, true=inmediato — confirmar si afecta la cola o solo el enrutamiento. Mapeos a TMX_COL_OperacionSync__c definidos para fase posterior.',
+    question: '¿Puede PISA enviar un default acordado para tipoOperacionPISA en PISA_NMP? ¿Cuál es el significado exacto de prioridadRealtime y afecta el procesamiento de la cola?',
+    outcome: 'Estructura de seis campos acordada como contrato v2. canal opcional. Dos puntos abiertos: default PISA_NMP y semántica de prioridadRealtime.',
+    refs: ['SPEC-COL-03 §3', 'TAC-10941', 'TAC-10520'],
+    ops: ['Todas (10 operaciones)']
+  },
+  {
+    id: 'D16',
+    title: 'OrderItems generados por MuleSoft — Asset existente vs nuevo Add',
+    initialStatus: 'Pendiente de Revisión',
+    rationale: 'El payload inbound solo lleva datos de Asset. MuleSoft construye los OrderItems. Las reglas de construcción difieren según si el Asset tiene sfId o no.',
+    impact: 'Asset con sfId: MuleSoft consulta el Asset en SF, usa sus datos actuales más los cambios del inbound para construir el OrderItem. ID no resuelto = error de referencia. Asset sin sfId y action=Add: OrderItem construido desde los datos inbound; MuleSoft aún necesita resolver Product2Id y PricebookEntryId. Asset sin sfId y action≠Add: validación falla — no se crea la Order.',
+    question: '¿Qué campos lee MuleSoft del Asset existente para construir el OrderItem? ¿Cuál es la precedencia entre datos del Asset en SF y cambios inbound? ¿Qué campos son obligatorios en un Asset nuevo Add?',
+    outcome: 'Reglas documentadas en tab Creación de Orden. Campos obligatorios para Add: ProductCode (para resolver Product2Id). Precedencia: datos inbound sobrescriben datos del Asset existente para los campos enviados; campos no enviados permanecen sin cambio. Pendiente: confirmar campo action y subAction en OrderItem con OM/TA.',
+    refs: ['TAC-11102', 'TAC-10956', 'TAC-10957', 'TAC-10958', 'TAC-10959'],
+    ops: ['Coliving_UpsellDownsell', 'Coliving_AddDeleteOTT', 'Coliving_AddDeleteLíneasAdicionales', 'Coliving_Baja']
+  },
+  {
+    id: 'D17',
+    title: 'Un solo customer en relatedParty — Cesión de derechos',
+    initialStatus: 'Pendiente de Revisión',
+    rationale: 'relatedParty debe contener exactamente un customer en todas las operaciones para mantener la estructura uniforme del contrato.',
+    impact: 'Para Cesión de derechos: relatedParty[0] es el titular ORIGEN (role: "customer"). El nuevo titular DESTINO se incluye en relatedEntities.consumerAccounts con action: "Add" (si es nuevo) o "Existing" (si ya existe en SF). El CUC del destino está en characteristic. MuleSoft lee relatedEntities.consumerAccounts para identificar al titular destino.',
+    question: '¿Cuál de los dos customers va en relatedParty para Cesión de derechos? ¿Dónde se identifica el otro?',
+    outcome: 'relatedParty[0] = titular ORIGEN (role: "customer"). Titular DESTINO en relatedEntities.consumerAccounts. Pendiente: confirmar si PISA puede siempre identificar al destino con CUC o si puede venir sin CUC en algún escenario.',
+    refs: ['TAC-10960', 'SPEC-COL-03 §5'],
+    ops: ['Coliving_CesionDerechos']
+  },
+  {
+    id: 'D18',
+    title: 'Sprint 2 — decisiones y puntos abiertos de OM',
+    initialStatus: 'Pendiente de Revisión',
+    rationale: 'Las historias de Sprint 2 del squad Migración vinculadas a SPEC-COL-03 (TAC-10956 a TAC-10966, TAC-11102, TAC-11103, TAC-11116) contienen ACs y requerimientos que afectan el diseño de MuleSoft.',
+    impact: 'Puntos abiertos del Sprint 2: (1) Campo discriminador Order Type "Coliving" — sin él el plan de orquestación no se activa. (2) Campo action y subAction en OrderItem — API names exactos en Communications Cloud. (3) Estado inicial de Order — Draft→Activated o acción adicional. (4) Pricebook para Orders Coliving. (5) Mecanismo de submit — PATCH Status="Activated" o Invocable Action. (6) Límite de reintentos (propuesta: 3). (7) SLA near-realtime.',
+    question: 'Ver lista de puntos abiertos en el impacto. Cada uno bloquea o condiciona la construcción de operaciones OM (1–4).',
+    outcome: 'Pendiente: todos los puntos listados requieren confirmación con TA y equipo OM antes del inicio de construcción de operaciones 1–4.',
+    refs: ['TAC-11102', 'TAC-10956', 'TAC-10957', 'TAC-10958', 'TAC-10959', 'TAC-11103', 'TAC-11116'],
+    ops: ['Coliving_UpsellDownsell', 'Coliving_AddDeleteOTT', 'Coliving_AddDeleteLíneasAdicionales', 'Coliving_Baja']
+  },
+  {
+    id: 'D19',
+    title: 'Sin rollback — qué queda committed y cómo reanudar',
+    initialStatus: 'Acordada',
+    rationale: 'Revertir escrituras ya committed en Salesforce es complejo, arriesgado y contrario al principio de inmutabilidad del log de operaciones. No es viable técnicamente dentro del SLA.',
+    impact: 'Para operaciones upsert-only: si el upsert de la entidad A tiene éxito pero el de la entidad B falla, A queda committed. MuleSoft registra el estado parcial en TMX_COL_OperacionSync__c (Estado = "Error Parcial" o campo específico por entidad). La reanudación reintenta solo B, no A. Para operaciones upsert + OM: si el upsert tiene éxito y la creación de la Order falla, el upsert queda committed. La reanudación crea solo la Order usando el External ID idempotente, sin re-ejecutar el upsert. MuleSoft NUNCA escribe compensaciones (rollback writes) en Salesforce.',
+    question: 'Para una operación combinada donde el upsert tiene éxito pero la Order falla, ¿qué queda committed y cómo reanuda MuleSoft sin duplicar el upsert ya exitoso?',
+    outcome: 'Acordado: sin rollback. El estado parcial se persiste en tracking. La reanudación omite los pasos ya exitosos usando los External IDs como guardas de idempotencia.',
+    refs: ['SPEC-COL-03 §7', 'SPEC-COL-03 §4'],
+    ops: ['Todas las operaciones con múltiples entidades']
+  },
+  {
+    id: 'D20',
+    title: 'Idempotencia por entidad — matching keys y comportamiento en replay',
+    initialStatus: 'Acordada',
+    rationale: 'El External ID de operación (D-clave de idempotencia) garantiza que la misma operación no se procesa dos veces. Las matching keys por entidad garantizan que el mismo registro no se duplica.',
+    impact: 'Clave de idempotencia de operación: TMX_COL_IdOperacionPISA__c (formato <CUC>_<Biblioteca>_<Operación>_<Fecha>). Matching keys por entidad: Consumer = TMX_OM_CUC__c; ServiceAccount = TMX_COL_RegionIdDomicilio__c; BillingAccount = TMX_OM_PisaBillingAccount_Id__c; BillingGroup = TMX_OM_Pisa_BillingAccount_Id; Subscription = vlocity_cmt__SubscriptionNumber__c; Asset = TMX_CROSS_LlaveUnica__c; Contact = pendiente (D12). En un replay: (1) MuleSoft verifica TMX_COL_OperacionSync__c por idOperacionPISA — si Estado=Exitoso responde 200 sin re-procesar; (2) si Estado=Error/Pendiente continúa; (3) el upsert por External ID es idempotente — SF sobrescribe los mismos valores sin duplicar el registro; (4) triggers y automations disparan incluso en replay — revisar guardas.',
+    question: '¿Cuál es la matching key de cada entidad y qué ocurre si la misma operación se recibe dos veces?',
+    outcome: 'Acordado: las matching keys están documentadas. El replay es idempotente a nivel de datos. El riesgo de lado-efectos en triggers/automations requiere guardas de condición en SF.',
+    refs: ['SPEC-COL-01 S2', 'SPEC-COL-01 S3', 'TAC-11108', 'TAC-10941 AC-01'],
+    ops: ['Todas (10 operaciones)']
+  },
+  {
+    id: 'D21',
+    title: 'Procesamiento posterior al submit de la Order — nueva flow, no reintento',
+    initialStatus: 'Pendiente de Revisión',
+    rationale: 'Una vez que MuleSoft envía el submit (PATCH Status=Activated o IP CPQ_SubmitOrder), Salesforce OM toma el control. MuleSoft no puede ni debe interferir con la orquestación en curso.',
+    impact: 'Límite de responsabilidad: MuleSoft crea Order + OrderItems y envía el submit. OM ejecuta la orquestación (crear/modificar/desconectar Assets, Suscripción, TMF666 PATCH). MuleSoft no sondea el plan — solo verifica su generación (SOQL 5, paso E). Timeout de verificación: si SOQL 5 no encuentra el plan en <N segundos, MuleSoft registra una alerta en tracking pero no reintenta el submit (evitar doble submit). Verificación antes de resubmit: si MuleSoft necesita saber si un submit anterior tuvo éxito antes de enviar otro, ejecuta SOQL 5 primero. Si el plan ya existe (Status = Queued/In Progress), no reenvía. Si el plan no existe y el Order está en Draft, reenvía. Si el Order ya está en Activated y sin plan, escala para revisión manual. Triggers de procesamiento posterior (Homologación TMF666, actualización de Assets): son responsabilidad de OM, no de MuleSoft.',
+    question: '¿Cuál es el timeout N para SOQL 5? ¿Qué hará MuleSoft si el Order está en Activated pero sin plan de orquestación? ¿Cuándo y qué dispara el procesamiento posterior a la orquestación?',
+    outcome: 'Límite: MuleSoft envía submit via IP CPQ_SubmitOrder (método vlocity_cmt.IntegrationProcedureService.runIntegrationService o endpoint REST OmniStudio). Prerrequisitos de la Order antes del submit: vlocity_cmt__FulfilmentStatus="Draft", vlocity_cmt__IsChangesAccepted=true, vlocity_cmt__OrderStatus="Ready To Submit" (evidencia: TMX_VNT_Submit_Order IP, Limpiar campos requeridos para Submit, elemento DataRaptor Post Action con bundle TMX_VNT_Update_Order). El mecanismo de invocación directo desde MuleSoft (sin pasar por TMX_CEX_SubmitOrderHelper que es Apex) está pendiente de confirmación. Timeout N y comportamiento ante Order Activated-sin-plan: pendientes.',
+    refs: ['TAC-11102 §6', 'TAC-11103', 'CPQ_SubmitOrder DataPack', 'TMX_VNT_Submit_Order DataPack'],
+    ops: ['Coliving_UpsellDownsell', 'Coliving_AddDeleteOTT', 'Coliving_AddDeleteLíneasAdicionales', 'Coliving_Baja']
+  },
+  {
+    id: 'D22',
+    title: 'Clave de idempotencia de la Order — formato acordado, sin colisiones posibles',
+    initialStatus: 'Acordada',
+    rationale: 'El formato <CUC>_<Biblioteca>_<Operación>_<Fecha> (ej: 1234567_MEX_CambioDomicilio_21022026) debe ser único por operación de negocio. Si no lo es, el upsert de la Order toma el registro existente en lugar de crear uno nuevo.',
+    impact: 'Componentes: CUC = relatedParty[0].id (ej "SIM0120263" → "1234567" sin prefijo, confirmar); Biblioteca = macdPisaInfo.bibliotecaOrigen (ej "MEX"); Operación = requestOperation sin prefijo "Coliving_" (ej "CambioDomicilio"); Fecha = ddMMyyyy de macdPisaInfo.requestDate en zona horaria CDMX (UTC-6; confirmar si PISA usa UTC o local). Campo Salesforce External ID: TMX_COL_IdOperacionPISA__c (confirmar que tiene flag External ID en Setup). Colisión: si el mismo CUC, biblioteca, operación y fecha pueden ocurrir más de una vez en un día, el segundo evento sobreescribirá los datos del primero en la Order existente, no creará una nueva. Pendiente: confirmar si PISA garantiza unicidad diaria por CUC+operación o si puede haber más de una instancia.',
+    question: '¿Remueve PISA siempre el prefijo "Coliving_"? ¿Qué timezone usa para la fecha?',
+    outcome: 'Acordado: el negocio confirma que no pueden ocurrir dos operaciones distintas con la misma combinación CUC+Biblioteca+Operación+Fecha. Formato: <CUC>_<Biblioteca>_<Operación_sin_prefijo_Coliving_>_<ddMMyyyy>. Ejemplo: 1234567_MEX_CambioDomicilio_21022026. Campo SF: TMX_COL_IdOperacionPISA__c. Timezone y normalización del prefijo "Coliving_": pendientes de confirmar con PISA (no afectan la unicidad garantizada por el negocio). Replay de la misma operación: idempotente — el upsert de la Order retorna DUPLICATE_VALUE, MuleSoft consulta el Id existente y continúa.',
+    refs: ['SPEC-COL-03 §8', 'TAC-11102 §2', 'TAC-10520 id ejemplo'],
+    ops: ['Todas las operaciones que generan Order OM']
+  },
+  {
+    id: 'D23',
+    title: 'Carpetas batch — rutas, permisos y responsable de provisión',
+    initialStatus: 'Pendiente de Revisión',
+    rationale: 'El procesamiento batch EOD requiere carpetas de entrada, proceso y archivo en un servidor de archivos o almacenamiento accesible desde MuleSoft. Sin ellas no puede ejecutarse el batch.',
+    impact: 'Se requiere definir: (1) ruta de carpeta de entrada (drop-off de PISA), (2) carpeta de proceso (archivos en procesamiento activo), (3) carpeta de archivo/completados, (4) carpeta de errores. Para cada carpeta: protocolo de acceso (SFTP, S3, etc.), credenciales, permisos de lectura/escritura por actor (PISA, MuleSoft), y convención de nombres de archivo. El cliente (Telmex) debe proveer la infraestructura de carpetas. MuleSoft solo necesita las credenciales de acceso y la ruta.',
+    question: '¿Qué rutas, protocolo y permisos usará cada carpeta? ¿Quién provision la infraestructura? ¿Cuál es la convención de nombre de archivo que PISA depositará?',
+    outcome: 'Pendiente: Telmex debe proveer rutas, protocolo y credenciales de acceso antes de construcción del batch en MuleSoft (TAC-10941).',
+    refs: ['TAC-10941', 'SPEC-COL-03 §9'],
+    ops: ['Todas (procesamiento batch EOD)']
+  },
+  {
+    id: 'D24',
+    title: 'Acciones válidas por entidad — tabla consolidada',
+    initialStatus: 'Pendiente de Revisión',
+    rationale: 'Las acciones válidas por entidad determinan qué escrituras ejecuta MuleSoft. Una acción no prevista puede producir un upsert silencioso no autorizado o un error en tiempo de ejecución.',
+    impact: 'Tabla consolidada: Account (Consumer/Billing/Service) → Add: upsert-crea; Change: upsert-actualiza; Existing: referencia solo, no escribe; Disconnect: pendiente de definición de negocio (¿desactiva la cuenta?, ¿la desvincula?). BillingGroup → Change: upsert; Existing: referencia. Subscription → Change: upsert; Existing: referencia; Disconnect: pendiente (¿cancela la suscripción? ¿cambia el Status?). Asset (inbound) → Add: referencia para OrderItem Add (action≠Add requiere sfId); Change: referencia para OrderItem Change/Modify; Disconnect: referencia para OrderItem Disconnect/Cancel; Existing: referencia solo. OrderItem (outbound, construido por MuleSoft) → Add: nuevo servicio, no requiere Asset en relatedEntity; Change/Disconnect/Existing/Suspend/Resume: requieren Asset referenciado. Regla: inbound Asset action es la intención de PISA; outbound OrderItem action es el comando a OM — no son siempre idénticos.',
+    question: '¿Cuál es el significado de Disconnect para Account y Subscription? ¿Qué escribe MuleSoft en SF cuando recibe Disconnect en una Account o Subscription? ¿Cuáles son las acciones válidas para BillingGroup y Subscription en Sprint 2?',
+    outcome: 'Tabla provisional documentada. Disconnect en Account y Subscription: pendiente de confirmación con TA/negocio.',
+    refs: ['SPEC-COL-03 §4', 'SPEC-COL-03 §5', 'TAC-11102 §3', 'TAC-10956 a TAC-10960'],
+    ops: ['Todas (10 operaciones)']
+  },
+  {
+    id: 'D25',
+    title: 'Record Type de la Order Coliving — propuesta de Record Type dedicado',
+    initialStatus: 'Pendiente de Revisión',
+    rationale: 'Las Orders de Coliving tienen un ciclo de vida diferente al de Alta Nueva: no pasan por las etapas de venta (Validación del Cliente, Pagos, Resumen). Sin un Record Type dedicado, las validaciones, automaciones y etapas de Alta Nueva interferirán con las Orders Coliving.',
+    impact: 'Record Types existentes en el org: vlocity_cmt__StandardOrder (el que usa Alta Nueva), vlocity_cmt__EnterpriseOrder, vlocity_cmt__MasterOrder, vlocity_cmt__SubOrder, vlocity_cmt__WorkingCart, vlocity_cmt__GroupCart, vlocity_cmt__TemplateOrder, vlocity_cmt__InsertionOrder, vlocity_cmt__MobilePhoneOrder. Ninguno es "Coliving". Propuesta: crear un nuevo Record Type de Order con DeveloperName = "TMX_COL_ColivingOrder". MuleSoft resuelve el RecordTypeId por DeveloperName en cada ambiente: SELECT Id FROM RecordType WHERE SObjectType = "Order" AND DeveloperName = "TMX_COL_ColivingOrder". Validaciones y automaciones del StandardOrder que deben auditarse: (1) Duplicidad (TMX_CROSS_EstadoDuplicidad__c); (2) Crédito (TMX_VNT_BanderaCredito__c); (3) TMX_CEX_ApproveOrderScheduler — verificar si aplica; (4) TMX_CEX_OrderTriggerHandler — verificar si interfiere. Ciclo de vida mínimo para Coliving: Draft → Activated → (OM) En Aprovisionamiento / Cerrado-Ganado / Cerrado-Perdido. No pasar por etapas de venta.',
+    question: '¿Se crea un nuevo Record Type TMX_COL_ColivingOrder o se reutiliza vlocity_cmt__StandardOrder con un valor de Type = "Coliving"? ¿Qué validaciones y automaciones del RecordType actual interfieren con el ciclo de vida Coliving? ¿Cuál es el estado inicial requerido para disparar el plan de orquestación Coliving?',
+    outcome: 'Propuesta: nuevo Record Type TMX_COL_ColivingOrder. MuleSoft resuelve Id por DeveloperName. Pendiente: (1) aprobación TA; (2) auditoría de validaciones/automaciones actuales; (3) confirmar ciclo de vida mínimo con OM.',
+    refs: ['TAC-11102 §2', 'vlocity_cmt__StandardOrder.recordType-meta.xml', 'TMX_CEX_SubmitOrderHelper.cls'],
+    ops: ['Coliving_UpsellDownsell', 'Coliving_AddDeleteOTT', 'Coliving_AddDeleteLíneasAdicionales', 'Coliving_Baja']
+  }
+];
+
+const LS_KEY = 'specCol03_decisions_v1';
+
+function loadDecisionStore() {
+  try { return JSON.parse(localStorage.getItem(LS_KEY)) || {}; } catch(e) { return {}; }
+}
+function saveDecisionStore(store) {
+  try { localStorage.setItem(LS_KEY, JSON.stringify(store)); } catch(e) {}
+}
+
+function statusPillClass(s) {
+  if (s === 'Acordada') return 'pill-acordada';
+  if (s === 'Pendiente de Revisión') return 'pill-pendiente';
+  return 'pill-analisis';
+}
+
+function buildAccordion() {
+  const store = loadDecisionStore();
+  const container = document.getElementById('decisions-accordion');
+  if (!container) return;
+  container.innerHTML = '';
+
+  DECISIONS.forEach(d => {
+    const saved = store[d.id] || {};
+    const status = saved.status || d.initialStatus;
+    const comment = saved.comment || '';
+
+    const item = document.createElement('div');
+    item.className = 'acc-item';
+    item.id = 'acc-' + d.id;
+
+    const pillCls = statusPillClass(status);
+
+    item.innerHTML = `
+      <div class="acc-header" onclick="toggleAcc('${d.id}')">
+        <span class="acc-id">${d.id}</span>
+        <span class="acc-title">${d.title}</span>
+        <span class="acc-status-pill ${pillCls}" id="pill-${d.id}">${status}</span>
+        <span class="acc-chevron">▶</span>
+      </div>
+      <div class="acc-body" id="body-${d.id}">
+        <div class="dec-meta">
+          <div class="dec-meta-block">
+            <div class="dec-field-label">Pregunta / Decisión</div>
+            <p>${d.question}</p>
+            ${d.outcome ? `<p style="margin-top:6px;"><strong>Resultado:</strong> ${d.outcome}</p>` : ''}
+          </div>
+          <div class="dec-meta-block">
+            <div class="dec-field-label">Racional e impacto</div>
+            <p><strong>Por qué:</strong> ${d.rationale}</p>
+            <p style="margin-top:6px;"><strong>Impacto:</strong> ${d.impact}</p>
+          </div>
+        </div>
+        <div class="dec-meta">
+          <div class="dec-meta-block">
+            <div class="dec-field-label">Operaciones afectadas</div>
+            <div class="dec-ops">${(d.ops.length ? d.ops : ['—']).map(o=>`<span class="dec-op">${o}</span>`).join('')}</div>
+          </div>
+          <div class="dec-meta-block">
+            <div class="dec-field-label">Fuentes</div>
+            <div class="dec-ref-list">${(d.refs.length ? d.refs : ['—']).map(r=>`<span class="dec-ref">${r}</span>`).join('')}</div>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:4px;">
+          <div>
+            <div class="dec-field-label">Estado</div>
+            <select class="dec-status-select" id="sel-${d.id}" onchange="saveDecision('${d.id}')">
+              <option value="En Análisis"${status==='En Análisis'?' selected':''}>En Análisis</option>
+              <option value="Acordada"${status==='Acordada'?' selected':''}>Acordada</option>
+              <option value="Pendiente de Revisión"${status==='Pendiente de Revisión'?' selected':''}>Pendiente de Revisión</option>
+            </select>
+          </div>
+          <div>
+            <div class="dec-field-label">Comentarios <span style="font-weight:400;text-transform:none;letter-spacing:0;">(guardados localmente)</span></div>
+            <textarea class="dec-comment" id="cmt-${d.id}" placeholder="Agregar notas, acuerdos o próximos pasos…" oninput="saveDecision('${d.id}')">${escHtml(comment)}</textarea>
+            <div class="dec-save-hint" id="hint-${d.id}">✓ Guardado</div>
+          </div>
+        </div>
+      </div>`;
+    container.appendChild(item);
+  });
+}
+
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function toggleAcc(id) {
+  const header = document.querySelector('#acc-' + id + ' .acc-header');
+  const body   = document.getElementById('body-' + id);
+  const isOpen = body.classList.contains('open');
+  body.classList.toggle('open', !isOpen);
+  header.classList.toggle('open', !isOpen);
+}
+
+function saveDecision(id) {
+  const store = loadDecisionStore();
+  const sel = document.getElementById('sel-' + id);
+  const cmt = document.getElementById('cmt-' + id);
+  const hint = document.getElementById('hint-' + id);
+  if (!sel) return;
+  const status = sel.value;
+  store[id] = { status, comment: cmt ? cmt.value : '' };
+  saveDecisionStore(store);
+
+  // update pill
+  const pill = document.getElementById('pill-' + id);
+  if (pill) {
+    pill.textContent = status;
+    pill.className = 'acc-status-pill ' + statusPillClass(status);
+  }
+  // show hint briefly
+  if (hint) {
+    hint.style.display = 'block';
+    clearTimeout(hint._t);
+    hint._t = setTimeout(() => { hint.style.display = 'none'; }, 1500);
+  }
+  // keep pending tab in sync
+  const pendingPanel = document.getElementById('pending');
+  if (pendingPanel && pendingPanel.classList.contains('active')) {
+    buildPendingList();
+  } else {
+    // update pending pill if row exists (non-destructive update)
+    const pp = document.getElementById('pending-pill-' + id);
+    if (pp) {
+      pp.textContent = status;
+      pp.className = 'acc-status-pill ' + statusPillClass(status);
+    }
+  }
+}
+
+// ── PENDING LIST ─────────────────────────────────────────────────────────
+function buildPendingList() {
+  const store = loadDecisionStore();
+  const container = document.getElementById('pending-list');
+  if (!container) return;
+  container.innerHTML = '';
+
+  const pending = DECISIONS.filter(d => {
+    const saved = store[d.id] || {};
+    const status = saved.status || d.initialStatus;
+    return status === 'En Análisis' || status === 'Pendiente de Revisión';
+  });
+
+  if (pending.length === 0) {
+    container.innerHTML = '<div class="alert alert-ok">✅ No hay decisiones pendientes. Todas las decisiones están acordadas.</div>';
+    return;
+  }
+
+  pending.forEach(d => {
+    const saved = store[d.id] || {};
+    const status = saved.status || d.initialStatus;
+    const comment = saved.comment || '';
+    const pillCls = statusPillClass(status);
+
+    const item = document.createElement('div');
+    item.className = 'acc-item';
+    item.id = 'pending-acc-' + d.id;
+
+    item.innerHTML = `
+      <div class="acc-header" onclick="togglePendingAcc('${d.id}')">
+        <span class="acc-id">${d.id}</span>
+        <span class="acc-title">${d.title}</span>
+        <span class="acc-status-pill ${pillCls}" id="pending-pill-${d.id}">${status}</span>
+        <span class="acc-chevron">▶</span>
+      </div>
+      <div class="acc-body" id="pending-body-${d.id}">
+        <div class="dec-meta">
+          <div class="dec-meta-block">
+            <div class="dec-field-label">Pregunta</div>
+            <p>${d.question}</p>
+            ${d.outcome ? `<p style="margin-top:6px;"><strong>Propuesta:</strong> ${d.outcome}</p>` : ''}
+          </div>
+          <div class="dec-meta-block">
+            <div class="dec-field-label">Impacto</div>
+            <p>${d.impact}</p>
+          </div>
+        </div>
+        <div class="dec-meta">
+          <div class="dec-meta-block">
+            <div class="dec-field-label">Operaciones</div>
+            <div class="dec-ops">${(d.ops.length ? d.ops : ['—']).map(o => `<span class="dec-op">${o}</span>`).join('')}</div>
+          </div>
+          <div class="dec-meta-block">
+            <div class="dec-field-label">Fuentes</div>
+            <div class="dec-ref-list">${(d.refs.length ? d.refs : ['—']).map(r => `<span class="dec-ref">${r}</span>`).join('')}</div>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:4px;">
+          <div>
+            <div class="dec-field-label">Estado</div>
+            <select class="dec-status-select" id="psel-${d.id}" onchange="savePendingDecision('${d.id}')">
+              <option value="En Análisis"${status === 'En Análisis' ? ' selected' : ''}>En Análisis</option>
+              <option value="Acordada"${status === 'Acordada' ? ' selected' : ''}>Acordada</option>
+              <option value="Pendiente de Revisión"${status === 'Pendiente de Revisión' ? ' selected' : ''}>Pendiente de Revisión</option>
+            </select>
+          </div>
+          <div>
+            <div class="dec-field-label">Comentarios <span style="font-weight:400;text-transform:none;letter-spacing:0;">(guardados localmente)</span></div>
+            <textarea class="dec-comment" id="pcmt-${d.id}" placeholder="Agregar notas…" oninput="savePendingDecision('${d.id}')">${escHtml(comment)}</textarea>
+            <div class="dec-save-hint" id="phint-${d.id}">✓ Guardado</div>
+          </div>
+        </div>
+        <div style="margin-top:10px;text-align:right;">
+          <a href="#" onclick="showTabById('decisions');scrollToDecision('${d.id}');return false;"
+             style="font-size:12px;">Ver ficha completa →</a>
+        </div>
+      </div>`;
+    container.appendChild(item);
+  });
+}
+
+function togglePendingAcc(id) {
+  const header = document.querySelector('#pending-acc-' + id + ' .acc-header');
+  const body   = document.getElementById('pending-body-' + id);
+  const isOpen = body.classList.contains('open');
+  body.classList.toggle('open', !isOpen);
+  header.classList.toggle('open', !isOpen);
+}
+
+function savePendingDecision(id) {
+  const store = loadDecisionStore();
+  const sel  = document.getElementById('psel-' + id);
+  const cmt  = document.getElementById('pcmt-' + id);
+  const hint = document.getElementById('phint-' + id);
+  if (!sel) return;
+  const status = sel.value;
+  store[id] = { status, comment: cmt ? cmt.value : '' };
+  saveDecisionStore(store);
+
+  // sync pill in pending tab
+  const pp = document.getElementById('pending-pill-' + id);
+  if (pp) { pp.textContent = status; pp.className = 'acc-status-pill ' + statusPillClass(status); }
+  // sync pill + select in decisions tab
+  const dp = document.getElementById('pill-' + id);
+  if (dp) { dp.textContent = status; dp.className = 'acc-status-pill ' + statusPillClass(status); }
+  const ds = document.getElementById('sel-' + id);
+  if (ds) ds.value = status;
+
+  if (hint) {
+    hint.style.display = 'block';
+    clearTimeout(hint._t);
+    hint._t = setTimeout(() => { hint.style.display = 'none'; }, 1500);
+  }
+  // if Acordada, item will disappear on next rebuild — rebuild after a moment
+  if (status === 'Acordada') {
+    setTimeout(() => buildPendingList(), 1600);
+  }
+}
+
+function scrollToDecision(id) {
+  buildAccordion();
+  setTimeout(() => {
+    const el = document.getElementById('acc-' + id);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      const header = el.querySelector('.acc-header');
+      const body = document.getElementById('body-' + id);
+      if (body && !body.classList.contains('open')) {
+        body.classList.add('open');
+        if (header) header.classList.add('open');
+      }
+    }
+  }, 100);
+}
+
+function showTabById(id) {
+  const btn = document.getElementById('btn-' + id);
+  if (btn) showTab(id, btn);
+}
+
+// ── TAB NAVIGATION ────────────────────────────────────────────────────────
+function showTab(id, btn) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  btn.classList.add('active');
+  const ca = document.getElementById('contentArea');
+  if (ca) ca.scrollTop = 0;
+  if (id === 'decisions') buildAccordion();
+  if (id === 'pending') buildPendingList();
+}
+
+// ── SAVE PAGE ────────────────────────────────────────────────────────────
+// Downloads the current HTML with all decision statuses and comments baked in
+// as a data-decisions attribute on the script tag, so they survive a reload
+// even when localStorage is cleared (e.g. different browser).
+function savePage() {
+  const store = loadDecisionStore();
+  // Inject current store into the HTML as a data attribute on a known element
+  let html = document.documentElement.outerHTML;
+  // Replace or inject the initializer script that pre-seeds localStorage
+  const marker = '<!-- SAVED_DECISIONS_SEED -->';
+  const seed = `<!-- SAVED_DECISIONS_SEED --><script>
+(function(){try{var s=${JSON.stringify(JSON.stringify(store))};localStorage.setItem('${LS_KEY}',s);}catch(e){}}());
+<\/script>`;
+  if (html.includes(marker)) {
+    html = html.replace(/<!-- SAVED_DECISIONS_SEED -->[\s\S]*?<\/script>/, seed);
+  } else {
+    html = html.replace('</head>', seed + '\n</head>');
+  }
+  const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'SPEC-COL-03_MuleSoft_Solution_Design.html';
+  a.click();
+  URL.revokeObjectURL(a.href);
+  const hint = document.getElementById('save-hint');
+  if (hint) {
+    hint.style.display = 'block';
+    setTimeout(() => { hint.style.display = 'none'; }, 2500);
+  }
+}
+
+// ── INIT ─────────────────────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+  // If decisions tab is shown on load, build it
+  if (document.getElementById('decisions').classList.contains('active')) buildAccordion();
+});
+
+// ── DIAGRAM RENDERER ────────────────────────────────────────────────────────
+function buildDiagrams() {
+  renderGlobalDiagram();
+  renderOrderDiagram();
+}
+
+function renderGlobalDiagram() {
+  const el = document.getElementById('diagram-global');
+  if (!el || el.children.length > 0) return;
+  el.innerHTML = `
+<svg viewBox="0 0 1060 580" xmlns="http://www.w3.org/2000/svg" style="width:100%;font-family:Inter,system-ui,sans-serif;font-size:11.5px;">
+  <defs>
+    <marker id="ag" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#0176d3"/></marker>
+    <marker id="ar" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#ba0517"/></marker>
+    <marker id="agg" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#2e844a"/></marker>
+    <marker id="ao" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#c45f00"/></marker>
+  </defs>
+
+  <!-- ═══ ROW 1: PISA → Validation → Tracking → Router ═══ -->
+  <!-- PISA -->
+  <rect x="8" y="90" width="72" height="38" rx="5" fill="#032d60"/>
+  <text x="44" y="114" fill="#fff" text-anchor="middle" font-weight="700">PISA</text>
+  <line x1="80" y1="109" x2="104" y2="109" stroke="#0176d3" stroke-width="1.5" marker-end="url(#ag)"/>
+
+  <!-- 1: Validación estructural + CUC + Idempotencia -->
+  <rect x="104" y="78" width="118" height="62" rx="5" fill="#eef4ff" stroke="#0176d3" stroke-width="1.5"/>
+  <text x="163" y="96" fill="#032d60" text-anchor="middle" font-weight="700">1 Validación</text>
+  <text x="163" y="110" fill="#4a6285" text-anchor="middle">Estructura · CUC</text>
+  <text x="163" y="124" fill="#4a6285" text-anchor="middle">Idempotencia</text>
+  <!-- Error from validation -->
+  <line x1="163" y1="78" x2="163" y2="52" stroke="#ba0517" stroke-width="1.2" stroke-dasharray="3,2" marker-end="url(#ar)"/>
+  <rect x="104" y="28" width="118" height="22" rx="4" fill="#fce4ec" stroke="#ba0517"/>
+  <text x="163" y="43" fill="#ba0517" text-anchor="middle" font-size="10.5">400 · fallout → PISA</text>
+  <line x1="222" y1="109" x2="246" y2="109" stroke="#0176d3" stroke-width="1.5" marker-end="url(#ag)"/>
+
+  <!-- 2: Tracking insert -->
+  <rect x="246" y="84" width="100" height="50" rx="5" fill="#fff3e0" stroke="#fe9339" stroke-width="1.5"/>
+  <text x="296" y="104" fill="#032d60" text-anchor="middle" font-weight="700">2 Tracking</text>
+  <text x="296" y="118" fill="#4a6285" text-anchor="middle">Estado: Pendiente</text>
+  <line x1="346" y1="109" x2="368" y2="109" stroke="#0176d3" stroke-width="1.5" marker-end="url(#ag)"/>
+
+  <!-- 3: Prioridad Router (Realtime/Batch) -->
+  <rect x="368" y="84" width="100" height="50" rx="5" fill="#f6f9fe" stroke="#0176d3" stroke-width="1.5"/>
+  <text x="418" y="104" fill="#032d60" text-anchor="middle" font-weight="700">3 Prioridad</text>
+  <text x="418" y="118" fill="#4a6285" text-anchor="middle">Realtime / Batch</text>
+  <line x1="468" y1="109" x2="492" y2="109" stroke="#0176d3" stroke-width="1.5" marker-end="url(#ag)"/>
+
+  <!-- 4: Op Router diamond -->
+  <polygon points="522,88 554,109 522,130 490,109" fill="#f6f9fe" stroke="#0176d3" stroke-width="1.5"/>
+  <text x="522" y="113" fill="#032d60" text-anchor="middle" font-weight="700" font-size="10.5">op?</text>
+
+  <!-- ═══ UPSERT PATH (top, Ops 5–10) ═══ -->
+  <line x1="522" y1="88" x2="522" y2="58" stroke="#2e844a" stroke-width="1.5" marker-end="url(#agg)"/>
+  <text x="530" y="76" fill="#2e844a" font-size="10">Upsert</text>
+  <rect x="460" y="28" width="124" height="28" rx="5" fill="#e8f5e9" stroke="#2e844a" stroke-width="1.5"/>
+  <text x="522" y="47" fill="#2e844a" text-anchor="middle" font-weight="700">Transformar characteristic</text>
+  <!-- Upsert → SF write -->
+  <line x1="584" y1="42" x2="614" y2="42" stroke="#2e844a" stroke-width="1.5" marker-end="url(#agg)"/>
+  <rect x="614" y="28" width="104" height="28" rx="5" fill="#e8f5e9" stroke="#2e844a" stroke-width="1.5"/>
+  <text x="666" y="47" fill="#2e844a" text-anchor="middle" font-weight="700">PATCH / Upsert SF</text>
+  <!-- SF InvalidField fallout -->
+  <line x1="666" y1="28" x2="666" y2="8" stroke="#ba0517" stroke-width="1.2" stroke-dasharray="3,2" marker-end="url(#ar)"/>
+  <rect x="614" y="-2" width="104" height="18" rx="3" fill="#fce4ec" stroke="#ba0517"/>
+  <text x="666" y="10" fill="#ba0517" text-anchor="middle" font-size="10">INVALID_FIELD → PISA</text>
+
+  <!-- ═══ OM PATH (middle, Ops 1–4) ═══ -->
+  <line x1="554" y1="109" x2="590" y2="109" stroke="#0176d3" stroke-width="1.5" marker-end="url(#ag)"/>
+  <text x="570" y="104" fill="#0176d3" font-size="10">OM</text>
+
+  <!-- 5: EPC Lookup -->
+  <rect x="590" y="84" width="108" height="50" rx="5" fill="#eef4ff" stroke="#0176d3" stroke-width="1.5"/>
+  <text x="644" y="104" fill="#032d60" text-anchor="middle" font-weight="700">5 EPC Lookup</text>
+  <text x="644" y="118" fill="#4a6285" text-anchor="middle">Product2 por Code</text>
+  <!-- EPC fallout -->
+  <line x1="644" y1="84" x2="644" y2="58" stroke="#ba0517" stroke-width="1.2" stroke-dasharray="3,2" marker-end="url(#ar)"/>
+  <rect x="590" y="36" width="108" height="20" rx="3" fill="#fce4ec" stroke="#ba0517"/>
+  <text x="644" y="50" fill="#ba0517" text-anchor="middle" font-size="10">PRODUCT_NOT_IN_EPC</text>
+  <line x1="698" y1="109" x2="720" y2="109" stroke="#0176d3" stroke-width="1.5" marker-end="url(#ag)"/>
+
+  <!-- 6: Asset + PricebookEntry Lookup -->
+  <rect x="720" y="78" width="118" height="62" rx="5" fill="#eef4ff" stroke="#0176d3" stroke-width="1.5"/>
+  <text x="779" y="96" fill="#032d60" text-anchor="middle" font-weight="700">6 Asset + PBE</text>
+  <text x="779" y="110" fill="#4a6285" text-anchor="middle">Lookup por sfId</text>
+  <text x="779" y="124" fill="#4a6285" text-anchor="middle">o ProductCode (Add)</text>
+  <!-- Asset fallout -->
+  <line x1="779" y1="78" x2="779" y2="52" stroke="#ba0517" stroke-width="1.2" stroke-dasharray="3,2" marker-end="url(#ar)"/>
+  <rect x="722" y="28" width="114" height="22" rx="3" fill="#fce4ec" stroke="#ba0517"/>
+  <text x="779" y="43" fill="#ba0517" text-anchor="middle" font-size="10">ASSET_REF / PBE not found</text>
+  <line x1="838" y1="109" x2="860" y2="109" stroke="#0176d3" stroke-width="1.5" marker-end="url(#ag)"/>
+
+  <!-- 7: Create Order + Items -->
+  <rect x="860" y="84" width="118" height="50" rx="5" fill="#eef4ff" stroke="#0176d3" stroke-width="1.5"/>
+  <text x="919" y="104" fill="#032d60" text-anchor="middle" font-weight="700">7 Order + Items</text>
+  <text x="919" y="118" fill="#4a6285" text-anchor="middle">POST Order + POST Items</text>
+  <!-- Order fallout -->
+  <line x1="919" y1="84" x2="919" y2="58" stroke="#ba0517" stroke-width="1.2" stroke-dasharray="3,2" marker-end="url(#ar)"/>
+  <rect x="860" y="36" width="118" height="20" rx="3" fill="#fce4ec" stroke="#ba0517"/>
+  <text x="919" y="50" fill="#ba0517" text-anchor="middle" font-size="10">Order creation error (upsert committed)</text>
+  <line x1="978" y1="109" x2="1000" y2="109" stroke="#0176d3" stroke-width="1.5" marker-end="url(#ag)"/>
+
+  <!-- 8: Submit + Verify -->
+  <rect x="1000" y="78" width="52" height="62" rx="5" fill="#fff3e0" stroke="#fe9339" stroke-width="1.5"/>
+  <text x="1026" y="98" fill="#8c4a00" text-anchor="middle" font-weight="700">8</text>
+  <text x="1026" y="112" fill="#8c4a00" text-anchor="middle">Submit</text>
+  <text x="1026" y="126" fill="#8c4a00" text-anchor="middle">+Verify</text>
+  <!-- Submit timeout -->
+  <line x1="1026" y1="78" x2="1026" y2="52" stroke="#ba0517" stroke-width="1.2" stroke-dasharray="3,2" marker-end="url(#ar)"/>
+  <rect x="972" y="30" width="108" height="20" rx="3" fill="#fce4ec" stroke="#ba0517"/>
+  <text x="1026" y="44" fill="#ba0517" text-anchor="middle" font-size="10">Timeout: check state first</text>
+
+  <!-- ═══ COMBINED PATH (bottom, Op 5) ═══ -->
+  <line x1="522" y1="130" x2="522" y2="162" stroke="#c45f00" stroke-width="1.5" marker-end="url(#ao)"/>
+  <text x="530" y="150" fill="#c45f00" font-size="10">Combinado</text>
+  <rect x="460" y="162" width="124" height="28" rx="5" fill="#fff3e0" stroke="#fe9339" stroke-width="1.5"/>
+  <text x="522" y="181" fill="#8c4a00" text-anchor="middle" font-weight="700">Upsert + Order (Op 5)</text>
+  <text x="522" y="192" fill="#8c4a00" text-anchor="middle" font-size="10">Pendiente TA</text>
+
+  <!-- ═══ ROW 3: Common RESPONSE ═══ -->
+  <!-- All paths lead down to response row -->
+  <line x1="718" y1="134" x2="718" y2="240" stroke="#2e844a" stroke-width="1.5" marker-end="url(#agg)"/>
+  <line x1="1026" y1="140" x2="1026" y2="240" stroke="#2e844a" stroke-width="1.5" marker-end="url(#agg)"/>
+  <line x1="522" y1="192" x2="522" y2="240" stroke="#c45f00" stroke-width="1.5" marker-end="url(#ao)"/>
+  <!-- Merge to response -->
+  <line x1="522" y1="256" x2="830" y2="256" stroke="#0176d3" stroke-width="1.5"/>
+  <line x1="830" y1="256" x2="830" y2="244" stroke="#0176d3" stroke-width="1.5"/>
+
+  <!-- 9: Update Tracking + Respuesta PISA -->
+  <rect x="572" y="240" width="140" height="50" rx="5" fill="#e8f5e9" stroke="#2e844a" stroke-width="1.5"/>
+  <text x="642" y="260" fill="#032d60" text-anchor="middle" font-weight="700">9 Tracking OK/Error</text>
+  <text x="642" y="274" fill="#4a6285" text-anchor="middle">200 / 422 → PISA</text>
+
+  <!-- ═══ LEGEND ═══ -->
+  <rect x="8" y="510" width="10" height="10" fill="#e8f5e9" stroke="#2e844a"/>
+  <text x="22" y="520" fill="#4a6285" font-size="10.5">Upsert directo (Ops 5–10)</text>
+  <rect x="180" y="510" width="10" height="10" fill="#eef4ff" stroke="#0176d3"/>
+  <text x="194" y="520" fill="#4a6285" font-size="10.5">OM: EPC+Asset+Order+Submit (Ops 1–4)</text>
+  <rect x="430" y="510" width="10" height="10" fill="#fff3e0" stroke="#fe9339"/>
+  <text x="444" y="520" fill="#4a6285" font-size="10.5">Combinado (Op 5)</text>
+  <rect x="560" y="510" width="10" height="10" fill="#fce4ec" stroke="#ba0517"/>
+  <text x="574" y="520" fill="#4a6285" font-size="10.5">Fallout → PISA</text>
+  <text x="8" y="542" fill="#888" font-size="10">Flechas sólidas = flujo feliz · Flechas punteadas = fallout · Número = paso del Flujo MuleSoft Compartido</text>
+</svg>`;
+}
+
+function renderOrderDiagram() {
+  const el = document.getElementById('diagram-order');
+  if (!el || el.children.length > 0) return;
+  el.innerHTML = `
+<svg viewBox="0 0 960 500" xmlns="http://www.w3.org/2000/svg" style="width:100%;font-family:Inter,system-ui,sans-serif;font-size:12px;">
+  <defs>
+    <marker id="arrd" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#0176d3"/></marker>
+    <marker id="arrdr" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#ba0517"/></marker>
+    <marker id="arrdg" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#2e844a"/></marker>
+  </defs>
+  <!-- A: Per Asset loop -->
+  <rect x="10" y="40" width="110" height="44" rx="6" fill="#032d60"/>
+  <text x="65" y="58" fill="#fff" text-anchor="middle" font-weight="700" font-size="11">Por cada Asset</text>
+  <text x="65" y="74" fill="#aac" text-anchor="middle" font-size="10">relatedEntities.assets</text>
+  <line x1="120" y1="62" x2="155" y2="62" stroke="#0176d3" stroke-width="1.5" marker-end="url(#arrd)"/>
+  <!-- Decision: sfId? -->
+  <polygon points="195,42 240,62 195,82 150,62" fill="#f6f9fe" stroke="#0176d3" stroke-width="1.5"/>
+  <text x="195" y="65" fill="#032d60" text-anchor="middle" font-weight="700" font-size="11">sfId?</text>
+  <!-- YES -> SOQL 3 -->
+  <text x="260" y="56" fill="#2e844a" font-size="10.5">YES</text>
+  <line x1="240" y1="62" x2="285" y2="62" stroke="#2e844a" stroke-width="1.5" marker-end="url(#arrdg)"/>
+  <rect x="285" y="40" width="130" height="44" rx="6" fill="#e8f5e9" stroke="#2e844a" stroke-width="1.5"/>
+  <text x="350" y="58" fill="#2e844a" text-anchor="middle" font-weight="700">SOQL 3</text>
+  <text x="350" y="74" fill="#4a6285" text-anchor="middle" font-size="11">Asset lookup by sfId</text>
+  <!-- NO -> action=Add? -->
+  <text x="195" y="96" fill="#ba0517" font-size="10.5">NO</text>
+  <line x1="195" y1="82" x2="195" y2="118" stroke="#ba0517" stroke-width="1.5" marker-end="url(#arrdr)"/>
+  <polygon points="195,118 240,138 195,158 150,138" fill="#f6f9fe" stroke="#ba0517" stroke-width="1.5"/>
+  <text x="195" y="141" fill="#032d60" text-anchor="middle" font-weight="700" font-size="11">Add?</text>
+  <!-- Add=YES -> SOQL 1+2 -->
+  <text x="258" y="132" fill="#2e844a" font-size="10.5">YES</text>
+  <line x1="240" y1="138" x2="285" y2="138" stroke="#2e844a" stroke-width="1.5" marker-end="url(#arrdg)"/>
+  <rect x="285" y="116" width="130" height="44" rx="6" fill="#e8f5e9" stroke="#2e844a" stroke-width="1.5"/>
+  <text x="350" y="134" fill="#2e844a" text-anchor="middle" font-weight="700">SOQL 1 + 2</text>
+  <text x="350" y="150" fill="#4a6285" text-anchor="middle" font-size="11">Product2 + PBEntry</text>
+  <!-- Add=NO -> Error -->
+  <text x="142" y="175" fill="#ba0517" font-size="10.5">NO</text>
+  <line x1="195" y1="158" x2="195" y2="195" stroke="#ba0517" stroke-width="1.5" marker-end="url(#arrdr)"/>
+  <rect x="130" y="195" width="130" height="36" rx="6" fill="#fce4ec" stroke="#ba0517" stroke-width="1.5"/>
+  <text x="195" y="211" fill="#ba0517" text-anchor="middle" font-weight="700">ASSET_REF_ERROR</text>
+  <text x="195" y="225" fill="#ba0517" text-anchor="middle" font-size="11">No se crea la Order</text>
+  <!-- Both paths -> Build OrderItem -->
+  <line x1="415" y1="62" x2="480" y2="62" stroke="#0176d3" stroke-width="1.5" marker-end="url(#arrd)"/>
+  <line x1="415" y1="138" x2="460" y2="138" stroke="#0176d3" stroke-width="1.5"/>
+  <line x1="460" y1="138" x2="460" y2="62" stroke="#0176d3" stroke-width="1.5"/>
+  <line x1="460" y1="62" x2="480" y2="62" stroke="#0176d3" stroke-width="1.5"/>
+  <!-- Build OrderItem -->
+  <rect x="480" y="40" width="130" height="44" rx="6" fill="#eef4ff" stroke="#0176d3" stroke-width="1.5"/>
+  <text x="545" y="58" fill="#032d60" text-anchor="middle" font-weight="700">Build OrderItem</text>
+  <text x="545" y="74" fill="#4a6285" text-anchor="middle" font-size="11">action · subAction · AssetId</text>
+  <!-- Create Order (once) -->
+  <line x1="480" y1="300" x2="545" y2="300" stroke="#0176d3" stroke-width="1" stroke-dasharray="5,3"/>
+  <rect x="10" y="280" width="130" height="44" rx="6" fill="#eef4ff" stroke="#0176d3" stroke-width="1.5"/>
+  <text x="75" y="298" fill="#032d60" text-anchor="middle" font-weight="700">B: POST Order</text>
+  <text x="75" y="314" fill="#4a6285" text-anchor="middle" font-size="11">Type=Coliving · Draft</text>
+  <!-- POST OrderItem -->
+  <line x1="610" y1="62" x2="660" y2="62" stroke="#0176d3" stroke-width="1.5" marker-end="url(#arrd)"/>
+  <rect x="660" y="40" width="130" height="44" rx="6" fill="#eef4ff" stroke="#0176d3" stroke-width="1.5"/>
+  <text x="725" y="58" fill="#032d60" text-anchor="middle" font-weight="700">C: POST OrderItem</text>
+  <text x="725" y="74" fill="#4a6285" text-anchor="middle" font-size="11">REST /sobjects/OrderItem</text>
+  <!-- PATCH Activated -->
+  <line x1="790" y1="62" x2="840" y2="62" stroke="#0176d3" stroke-width="1.5" marker-end="url(#arrd)"/>
+  <rect x="840" y="40" width="110" height="44" rx="6" fill="#fff3e0" stroke="#fe9339" stroke-width="1.5"/>
+  <text x="895" y="58" fill="#8c4a00" text-anchor="middle" font-weight="700">D: Submit</text>
+  <text x="895" y="74" fill="#8c4a00" text-anchor="middle" font-size="11">PATCH Status=Activated</text>
+  <!-- SOQL 5 verify -->
+  <line x1="895" y1="84" x2="895" y2="130" stroke="#0176d3" stroke-width="1.5" marker-end="url(#arrd)"/>
+  <rect x="830" y="130" width="120" height="44" rx="6" fill="#e8f5e9" stroke="#2e844a" stroke-width="1.5"/>
+  <text x="890" y="148" fill="#032d60" text-anchor="middle" font-weight="700">E: SOQL 5</text>
+  <text x="890" y="164" fill="#4a6285" text-anchor="middle" font-size="11">OrchestrationPlan?</text>
+  <!-- Plan found -->
+  <line x1="830" y1="152" x2="790" y2="152" stroke="#2e844a" stroke-width="1.5" marker-end="url(#arrdg)"/>
+  <rect x="660" y="130" width="128" height="44" rx="6" fill="#e8f5e9" stroke="#2e844a" stroke-width="1.5"/>
+  <text x="724" y="148" fill="#2e844a" text-anchor="middle" font-weight="700">✅ Plan Generado</text>
+  <text x="724" y="164" fill="#4a6285" text-anchor="middle" font-size="11">OM orquesta asíncronamente</text>
+  <!-- Plan not found -->
+  <line x1="890" y1="174" x2="890" y2="210" stroke="#ba0517" stroke-width="1.2" stroke-dasharray="4,2" marker-end="url(#arrdr)"/>
+  <rect x="830" y="210" width="120" height="36" rx="6" fill="#fce4ec" stroke="#ba0517"/>
+  <text x="890" y="228" fill="#ba0517" text-anchor="middle" font-weight="700">⚠️ Alerta</text>
+  <text x="890" y="242" fill="#ba0517" text-anchor="middle" font-size="11">Timeout — log warning</text>
+  <!-- Legend -->
+  <text x="10" y="460" fill="#4a6285" font-size="11">Flujo feliz ───────</text>
+  <line x1="100" y1="456" x2="130" y2="456" stroke="#0176d3" stroke-width="1.5" marker-end="url(#arrd)"/>
+  <text x="140" y="460" fill="#4a6285" font-size="11">Error ─ ─ ─</text>
+  <line x1="195" y1="456" x2="225" y2="456" stroke="#ba0517" stroke-width="1.2" stroke-dasharray="4,2" marker-end="url(#arrdr)"/>
+</svg>`;
+}
+
+// ── SEQUENCE DIAGRAMS FOR EACH OPERATION ────────────────────────────────────
+// Compact SVG sequence diagram helper
+// Actors: 0=MuleSoft, 1=Salesforce, 2=OM (orquestación), 3=PISA
+function seqSvg(steps) {
+  const W = 980, ROW = 38, TOP = 48;
+  const colors = { green:'#2e844a', blue:'#0176d3', orange:'#c45f00', gray:'#4a6285', red:'#ba0517', purple:'#7b1fa2' };
+  const fills  = { green:'#e8f5e9', blue:'#eef4ff', orange:'#fff3e0', gray:'#f0f4fb', red:'#fce4ec', purple:'#f3e5f5' };
+  const H = TOP + steps.length * ROW + 30;
+  const actors = ['MuleSoft', 'Salesforce', 'OM', 'PISA'];
+  const aX = [80, 370, 650, 900];
+  const aColors = ['#032d60','#1b4f8a','#2e844a','#5a2d82'];
+
+  const uid = 'seq' + Math.floor(Math.random()*999999);
+  let svg = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" style="width:100%;font-family:Inter,system-ui,sans-serif;font-size:11.5px;">
+  <defs><marker id="${uid}_ag" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#555"/></marker></defs>`;
+  // actor boxes
+  actors.forEach((a, i) => {
+    svg += `<rect x="${aX[i]-50}" y="6" width="100" height="26" rx="4" fill="${aColors[i]}"/>`;
+    svg += `<text x="${aX[i]}" y="23" fill="#fff" text-anchor="middle" font-weight="700" font-size="11">${a}</text>`;
+  });
+  // lifelines
+  actors.forEach((a, i) => {
+    svg += `<line x1="${aX[i]}" y1="32" x2="${aX[i]}" y2="${H-10}" stroke="#d8e3f4" stroke-width="1.5" stroke-dasharray="4,3"/>`;
+  });
+
+  steps.forEach((s, idx) => {
+    const y = TOP + idx * ROW;
+    const col = colors[s.color] || colors.gray;
+    const fill = fills[s.color] || fills.gray;
+    const from = aX[s.from !== undefined ? s.from : 0];
+    const to   = aX[s.to   !== undefined ? s.to   : 1];
+    const mid  = (from + to) / 2;
+    const dir  = from < to ? 1 : -1;
+    const boxW = Math.min(140, Math.abs(to - from) - 24);
+    // arrow line
+    svg += `<line x1="${from + dir*4}" y1="${y+14}" x2="${to - dir*18}" y2="${y+14}" stroke="${col}" stroke-width="1.5" marker-end="url(#${uid}_ag)" style="marker-end:none;"/>`;
+    svg += `<polygon points="${to - dir*18},${y+10} ${to - dir*4},${y+14} ${to - dir*18},${y+18}" fill="${col}"/>`;
+    // label box centred between from and to
+    const bx = mid - boxW/2;
+    svg += `<rect x="${bx}" y="${y+2}" width="${boxW}" height="22" rx="4" fill="${fill}" stroke="${col}" stroke-width="1"/>`;
+    svg += `<text x="${mid}" y="${y+16}" text-anchor="middle" font-weight="600" fill="${col}" font-size="10.5">${s.label}</text>`;
+  });
+
+  svg += '</svg>';
+  return svg;
+}
+
+const OP_DIAGRAMS = {
+  // OM operations (ops 1–4): MuleSoft→Salesforce for Order/Items, MuleSoft→OM for Submit
+  'seq-op1': [
+    { label:'EPC lookup (Product2)', color:'blue', from:0, to:1 },
+    { label:'Asset SOQL (Disconnect, sfId≠null)', color:'blue', from:0, to:1 },
+    { label:'POST Order (Coliving)', color:'blue', from:0, to:1 },
+    { label:'POST OrderItem Disconnect', color:'blue', from:0, to:1 },
+    { label:'POST OrderItem Add (sin sfId)', color:'blue', from:0, to:1 },
+    { label:'Submit ejecutado y validado', color:'orange', from:0, to:2 },
+  ],
+  'seq-op2': [
+    { label:'EPC lookup (Product2)', color:'blue', from:0, to:1 },
+    { label:'Asset SOQL (si Disconnect)', color:'blue', from:0, to:1 },
+    { label:'POST Order (Coliving)', color:'blue', from:0, to:1 },
+    { label:'POST OrderItem (Add o Disconnect)', color:'blue', from:0, to:1 },
+    { label:'Submit ejecutado y validado', color:'orange', from:0, to:2 },
+  ],
+  'seq-op3': [
+    { label:'EPC lookup (Product2)', color:'blue', from:0, to:1 },
+    { label:'Asset SOQL (si Disconnect)', color:'blue', from:0, to:1 },
+    { label:'POST Order (Coliving)', color:'blue', from:0, to:1 },
+    { label:'POST OrderItem (Add o Disconnect)', color:'blue', from:0, to:1 },
+    { label:'Submit ejecutado y validado', color:'orange', from:0, to:2 },
+  ],
+  'seq-op4': [
+    { label:'EPC lookup por cada asset', color:'blue', from:0, to:1 },
+    { label:'Asset SOQL (Disconnect, sfId≠null)', color:'blue', from:0, to:1 },
+    { label:'POST Order (Coliving, realtime)', color:'blue', from:0, to:1 },
+    { label:'POST OrderItem Disconnect ×N', color:'blue', from:0, to:1 },
+    { label:'Submit ejecutado y validado', color:'orange', from:0, to:2 },
+  ],
+  // Upsert-only operations with Homologación → PISA (actor 3)
+  'seq-op5': [
+    { label:'Upsert Consumer destino', color:'green', from:0, to:1 },
+    { label:'Upsert Suscripción', color:'green', from:0, to:1 },
+    { label:'Upsert Asset(s)', color:'green', from:0, to:1 },
+    { label:'Homologación TMF666 PATCH', color:'purple', from:0, to:3 },
+  ],
+  'seq-op6': [
+    { label:'Upsert Service Account destino', color:'green', from:0, to:1 },
+    { label:'Homologación TMF666 PATCH', color:'purple', from:0, to:3 },
+  ],
+  'seq-op7': [
+    { label:'Upsert Billing Account', color:'green', from:0, to:1 },
+    { label:'Upsert Billing Group', color:'green', from:0, to:1 },
+    { label:'Homologación TMF666 PATCH', color:'purple', from:0, to:3 },
+  ],
+  'seq-op8': [
+    { label:'Upsert Consumer Account', color:'green', from:0, to:1 },
+    { label:'SOQL Contact (AccountId+Phone)', color:'blue', from:0, to:1 },
+    { label:'PATCH Contact (Phone nuevo)', color:'green', from:0, to:1 },
+    { label:'Homologación TMF666 PATCH', color:'purple', from:0, to:3 },
+  ],
+  // No Homologación for ops 9–10
+  'seq-op9': [
+    { label:'Upsert Billing Group', color:'green', from:0, to:1 },
+  ],
+  'seq-op10': [
+    { label:'Upsert Suscripción', color:'green', from:0, to:1 },
+  ],
+};
+
+function renderOpDiagram(opId) {
+  const el = document.getElementById(opId);
+  if (!el || el.children.length > 0) return;
+  const steps = OP_DIAGRAMS[opId];
+  if (!steps) return;
+  el.innerHTML = seqSvg(steps);
+}
+
+// Call on tab switch to order or global
+const _origShowTab = showTab;
+showTab = function(id, btn) {
+  _origShowTab(id, btn);
+  if (id === 'order') renderOrderDiagram();
+  if (id === 'global') renderGlobalDiagram();
+  const seqId = 'seq-' + id;
+  if (OP_DIAGRAMS[seqId]) renderOpDiagram(seqId);
+};
+
+// Build on initial load if on global or order tab
+document.addEventListener('DOMContentLoaded', () => {
+  if (document.getElementById('decisions').classList.contains('active')) buildAccordion();
+  renderGlobalDiagram();
+  // Render all op diagrams immediately so they appear without tab switch
+  Object.keys(OP_DIAGRAMS).forEach(id => renderOpDiagram(id));
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Alcance Coliving y Migracion - SOW-TMX-2024-0001-CO002</title>
+<style>
+  :root {
+    --blue:#1e40af; --blue-dark:#1e3a8a; --blue-pale:#eff6ff; --blue-light:#3b82f6;
+    --green:#166534; --green-bg:#f0fdf4; --green-b:#86efac; --green-mid:#22c55e;
+    --red:#7f1d1d; --red-bg:#fee2e2; --red-b:#ef4444;
+    --yellow:#713f12; --yellow-bg:#fef9c3; --yellow-b:#eab308;
+    --orange:#92400e; --orange-bg:#fff7ed; --orange-b:#fed7aa;
+    --purple:#4c1d95; --purple-bg:#ede9fe; --purple-b:#c4b5fd;
+    --gray:#1e293b; --border:#e2e8f0; --bg:#f1f5f9;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Segoe UI',system-ui,sans-serif;font-size:13px;color:var(--gray);background:var(--bg)}
+
+  header{background:linear-gradient(135deg,var(--blue-dark),var(--blue));color:#fff;padding:28px 40px}
+  header h1{font-size:21px;font-weight:700}
+  header .sub{font-size:12px;opacity:.8;margin-top:4px}
+  .tags{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .tag{background:rgba(255,255,255,.18);border-radius:4px;padding:2px 10px;font-size:11px}
+  .sow-ref{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.3);border-radius:6px;padding:8px 14px;margin-top:12px;font-size:12px;display:inline-block}
+
+  nav{display:flex;gap:6px;flex-wrap:wrap;padding:12px 40px;background:#fff;border-bottom:1px solid var(--border);position:sticky;top:0;z-index:100}
+  nav a{text-decoration:none;color:var(--blue-light);font-weight:500;font-size:11px;padding:4px 10px;border:1px solid #bfdbfe;border-radius:20px;white-space:nowrap}
+  nav a:hover{background:var(--blue-pale)}
+
+  main{padding:32px 40px;display:flex;flex-direction:column;gap:32px;max-width:1340px}
+
+  .card{background:#fff;border-radius:10px;box-shadow:0 1px 4px rgba(0,0,0,.1);overflow:hidden}
+  .card-hdr{padding:14px 20px;color:#fff}
+  .card-hdr.blue{background:var(--blue)}
+  .card-hdr.dark{background:var(--gray)}
+  .card-hdr.green{background:#15803d}
+  .card-hdr.red{background:#dc2626}
+  .card-hdr h2{font-size:15px;font-weight:700}
+  .card-hdr p{font-size:12px;opacity:.8;margin-top:3px}
+  .card-body{padding:20px}
+
+  /* SCOPE EXTRACT BOX */
+  .sow-extract{background:#f8fafc;border:1px solid var(--border);border-left:4px solid var(--blue-light);border-radius:0 6px 6px 0;padding:14px 16px;font-size:12px;line-height:1.7;margin-bottom:16px}
+  .sow-extract .sow-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:#94a3b8;margin-bottom:6px}
+  .sow-extract strong{color:var(--blue)}
+
+  /* TWO COL */
+  .two-col{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+  @media(max-width:800px){.two-col{grid-template-columns:1fr}}
+
+  /* SCOPE BADGE */
+  .badge{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:10px;font-size:11px;font-weight:700;white-space:nowrap}
+  .badge-sf{background:var(--green-bg);color:var(--green);border:1px solid var(--green-b)}
+  .badge-tmx{background:var(--red-bg);color:var(--red);border:1px solid var(--red-b)}
+  .badge-shared{background:var(--yellow-bg);color:var(--yellow);border:1px solid var(--yellow-b)}
+  .badge-pending{background:var(--orange-bg);color:var(--orange);border:1px solid var(--orange-b)}
+  .badge-oos{background:#f1f5f9;color:#64748b;border:1px solid var(--border)}
+
+  /* ITEM LIST */
+  .item-list{list-style:none;display:flex;flex-direction:column;gap:6px;margin-top:8px}
+  .item-list li{display:flex;align-items:flex-start;gap:10px;font-size:12px;line-height:1.5}
+  .item-list li .dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;margin-top:4px}
+  .dot-green{background:var(--green-mid)}
+  .dot-red{background:#ef4444}
+  .dot-yellow{background:#eab308}
+  .dot-blue{background:var(--blue-light)}
+
+  /* SCOPE TABLE */
+  table{width:100%;border-collapse:collapse}
+  thead th{padding:9px 12px;text-align:left;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:#64748b;border-bottom:2px solid var(--border);background:#f8fafc;white-space:nowrap}
+  tbody tr{border-bottom:1px solid var(--border)}
+  tbody tr:nth-child(even){background:#f8fafc}
+  tbody td{padding:9px 12px;font-size:12px;vertical-align:top;line-height:1.5}
+  td.item-name{font-weight:600;color:var(--gray);min-width:180px}
+  td.detail{color:#374151}
+  td.owner{white-space:nowrap}
+
+  /* PHASE ROADMAP */
+  .roadmap{display:flex;flex-direction:column}
+  .rm-row{display:grid;grid-template-columns:170px 1fr 160px;border-bottom:1px solid var(--border);align-items:stretch}
+  .rm-row:last-child{border-bottom:none}
+  .rm-label{padding:12px 16px;background:var(--blue-pale);border-right:3px solid var(--blue-light);display:flex;flex-direction:column;justify-content:center}
+  .rm-label .phase-num{font-size:10px;font-weight:700;text-transform:uppercase;color:#94a3b8;letter-spacing:.5px}
+  .rm-label .phase-name{font-size:13px;font-weight:700;color:var(--blue);margin-top:2px}
+  .rm-content{padding:12px 16px;display:flex;flex-direction:column;gap:4px}
+  .rm-content p{font-size:12px;color:#374151;line-height:1.5}
+  .rm-scope{padding:12px 16px;display:flex;align-items:center;justify-content:center;border-left:1px solid var(--border)}
+
+  /* HIGHLIGHT */
+  .highlight{background:var(--blue-pale);border-left:4px solid var(--blue-light);padding:14px 16px;border-radius:0 6px 6px 0;font-size:13px;line-height:1.7;margin-bottom:16px}
+
+  /* SECTION LABEL */
+  .section-label{font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.4px;margin-bottom:8px}
+
+  /* LEGEND */
+  .legend{display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding:10px 16px;background:#fff;border-radius:8px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+  .legend-t{font-size:11px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.4px;margin-right:4px}
+
+  /* OOS note */
+  .oos-box{background:#f1f5f9;border:1px solid var(--border);border-radius:6px;padding:10px 14px;font-size:12px;color:#475569;margin-top:8px}
+  .oos-box strong{color:var(--red)}
+
+  /* WARNING */
+  .warn-box{background:var(--orange-bg);border:1px solid var(--orange-b);border-radius:6px;padding:10px 14px;font-size:12px;color:var(--orange);margin-top:8px}
+
+  /* GRID 3 */
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:12px}
+  @media(max-width:900px){.grid3{grid-template-columns:1fr 1fr}}
+  .scope-card{border-radius:8px;padding:14px;border:1px solid}
+  .scope-card.in{background:var(--green-bg);border-color:var(--green-b)}
+  .scope-card.out{background:var(--red-bg);border-color:var(--red-b)}
+  .scope-card.shared{background:var(--yellow-bg);border-color:var(--yellow-b)}
+  .scope-card .sc-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px}
+  .scope-card.in .sc-label{color:var(--green)}
+  .scope-card.out .sc-label{color:var(--red)}
+  .scope-card.shared .sc-label{color:var(--yellow)}
+  .scope-card ul{list-style:none;display:flex;flex-direction:column;gap:4px}
+  .scope-card ul li{font-size:11px;line-height:1.5;padding-left:10px;position:relative}
+  .scope-card.in ul li::before{content:'✓';position:absolute;left:0;font-weight:700;color:var(--green-mid)}
+  .scope-card.out ul li::before{content:'✗';position:absolute;left:0;font-weight:700;color:#ef4444}
+  .scope-card.shared ul li::before{content:'~';position:absolute;left:0;font-weight:700;color:#eab308}
+
+  footer{text-align:center;padding:20px;color:#94a3b8;font-size:11px}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Alcance Contractual: Coliving y Migracion</h1>
+  <p class="sub">Analisis de lo que esta dentro y fuera del alcance de Salesforce en el SOW firmado</p>
+  <div class="tags">
+    <span class="tag">SOW-TMX-2024-0001-CO002</span>
+    <span class="tag">Firmado 27/08/2026</span>
+    <span class="tag">Telmex B2C</span>
+    <span class="tag">22,222 + 2,500 pts cortesia</span>
+  </div>
+  <div class="sow-ref">Referencia contractual: Anexo 4 - Seccion &quot;Coliving / Estrategia de Coliving&quot; y &quot;Estrategia de migracion de Datos&quot;, paginas 14-15 del CO002</div>
+</header>
+
+<nav>
+  <a href="#extracto">Extracto SOW</a>
+  <a href="#resumen">Resumen ejecutivo</a>
+  <a href="#coliving-scope">Alcance Coliving</a>
+  <a href="#migracion-scope">Alcance Migracion</a>
+  <a href="#plan-coliving">Plan vs Alcance: Coliving</a>
+  <a href="#plan-migracion">Plan vs Alcance: Migracion</a>
+  <a href="#responsabilidades">Matriz responsabilidades</a>
+</nav>
+
+<main>
+
+<!-- LEYENDA -->
+<div class="legend">
+  <span class="legend-t">Referencias:</span>
+  <span class="badge badge-sf">SF Salesforce</span>
+  <span class="badge badge-tmx">TMX Telmex</span>
+  <span class="badge badge-shared">Compartido</span>
+  <span class="badge badge-oos">Fuera de alcance</span>
+  <span class="badge badge-pending">Pendiente definicion</span>
+</div>
+
+<!-- EXTRACTO SOW -->
+<div class="card" id="extracto">
+  <div class="card-hdr blue">
+    <h2>Extracto del SOW: Alcance de Coliving y Migracion</h2>
+    <p>Texto literal del Anexo 4 - CO002 firmado el 27/08/2026</p>
+  </div>
+  <div class="card-body">
+
+    <div class="sow-extract">
+      <div class="sow-label">Coliving / Estrategia de Coliving &mdash; Por Implementar (Salesforce) &mdash; Anexo 4</div>
+      <p><strong>Componente:</strong> Estrategia de Coliving &nbsp;&nbsp; <strong>Release:</strong> GLB</p>
+      <p style="margin-top:8px"><strong>ALCANCE:</strong></p>
+      <p>Requerimientos necesarios para soportar lo entregado en R1 y mantener Operacion conviviendo con PISA.</p>
+      <ul style="list-style:disc;padding-left:20px;margin-top:6px;display:flex;flex-direction:column;gap:3px">
+        <li>Modelo de datos, incorporar Suscripcion.</li>
+      </ul>
+      <p style="margin-top:8px"><strong>Proceso de migracion y pasos para:</strong></p>
+      <ul style="list-style:disc;padding-left:20px;margin-top:6px;display:flex;flex-direction:column;gap:3px">
+        <li>Actualizacion Modelo de cuentas (Migracion Interna).</li>
+        <li>Alta + Actualizacion Objeto Assets para mantener MACD (PISA).</li>
+        <li>Alta + Actualizacion Objeto Cuenta para mantener MACD (PISA).</li>
+        <li>Alta + Actualizacion Objeto Contacto para mantener MACD (PISA).</li>
+        <li>Reglas Gestion Post Venta y cambios por Convivencia.</li>
+        <li>Asset Viewer y V360.</li>
+      </ul>
+      <p style="margin-top:8px"><strong>APIs Mule Soft:</strong> APIs necesarias para Funcionalidad.</p>
+    </div>
+
+    <div class="sow-extract" style="border-left-color:#ef4444;margin-top:12px">
+      <div class="sow-label" style="color:#ef4444">FUERA DEL ALCANCE (literal del SOW)</div>
+      <ul style="list-style:disc;padding-left:20px;display:flex;flex-direction:column;gap:3px">
+        <li>Ejecucion y/o realizacion de tareas de migracion en ambientes Productivos y Pre-Productivos.</li>
+        <li>Limpieza de Datos.</li>
+        <li>Transformacion de datos.</li>
+        <li>Nuevas integraciones y/o llamadas u operaciones nuevas sobre las existentes.</li>
+      </ul>
+    </div>
+
+    <div class="warn-box" style="margin-top:12px">
+      <strong>Atencion:</strong> El SOW agrupa Coliving y Migracion bajo un unico bloque de alcance. No existe una seccion separada &quot;Plan de Migracion&quot; con fases numeradas. Las 7 fases del Plan General son el marco operativo del equipo &mdash; no un compromiso contractual de entrega de Salesforce.
+    </div>
+  </div>
+</div>
+
+<!-- RESUMEN EJECUTIVO -->
+<div class="card" id="resumen">
+  <div class="card-hdr dark">
+    <h2>Resumen Ejecutivo: Que esta en alcance y que no</h2>
+    <p>Lectura directa del CO002 aplicada al plan operativo</p>
+  </div>
+  <div class="card-body">
+    <div class="highlight">
+      Salesforce se compromete a <strong>disenar y construir el modelo de datos y las reglas de convivencia</strong> (Coliving) y a <strong>proveer las APIs necesarias para la sincronizacion PISA-SF</strong>. La ejecucion real de la migracion &mdash; carga de datos, limpieza, transformacion, ejecucion en prod &mdash; es <strong>responsabilidad de Telmex</strong>.
+    </div>
+    <div class="grid3">
+      <div class="scope-card in">
+        <div class="sc-label">Salesforce entrega</div>
+        <ul>
+          <li>Modelo de datos con Suscripcion incorporada</li>
+          <li>Alta + Actualizacion de Assets desde PISA (MACD)</li>
+          <li>Alta + Actualizacion de Cuentas desde PISA</li>
+          <li>Alta + Actualizacion de Contactos desde PISA</li>
+          <li>Reglas de Gestion Post Venta y convivencia</li>
+          <li>Asset Viewer actualizado</li>
+          <li>V360 con datos de Coliving</li>
+          <li>APIs MuleSoft necesarias para la funcionalidad</li>
+          <li>Migracion interna del modelo de cuentas</li>
+        </ul>
+      </div>
+      <div class="scope-card out">
+        <div class="sc-label">Fuera de alcance SF</div>
+        <ul>
+          <li>Ejecucion de carga en ambientes productivos</li>
+          <li>Ejecucion de carga en pre-productivos</li>
+          <li>Limpieza de datos de PISA</li>
+          <li>Transformacion y normalizacion de datos</li>
+          <li>Nuevas integraciones adicionales a las pactadas</li>
+          <li>Herramienta ETL o pipeline de carga</li>
+          <li>Runbook de corte operativo</li>
+          <li>Conciliacion post-carga en produccion</li>
+        </ul>
+      </div>
+      <div class="scope-card shared">
+        <div class="sc-label">Colaborativo (requiere definicion)</div>
+        <ul>
+          <li>Definicion del modelo de convivencia (autoridad del dato)</li>
+          <li>Reglas de enrutamiento por estado de migracion</li>
+          <li>Criterios de bloqueo de registros en PISA</li>
+          <li>Definicion de volumenes para throughput APIs</li>
+          <li>Acuerdos de escenarios borde (RFC generico, sin CURP, etc.)</li>
+          <li>Set de datos de prueba (Telmex provee)</li>
+          <li>Ambientes de prueba (Telmex define)</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ALCANCE COLIVING DETALLE -->
+<div class="card" id="coliving-scope">
+  <div class="card-hdr green">
+    <h2>Alcance Coliving &mdash; Detalle por entregable</h2>
+    <p>Lo que Salesforce construye para habilitar la convivencia PISA-SF</p>
+  </div>
+  <div class="card-body">
+    <table>
+      <thead><tr>
+        <th>Entregable SOW</th><th>Descripcion</th><th>Estado</th><th>Responsable</th>
+      </tr></thead>
+      <tbody>
+        <tr>
+          <td class="item-name">Modelo de datos + Suscripcion</td>
+          <td class="detail">Incorporar <code>vlocity_cmt__Subscription__c</code> al modelo de datos. El objeto ya existe en el org. Vincular con Asset, Consumer, Billing, Service Account y Contact.</td>
+          <td><span class="badge badge-sf">SF</span></td>
+          <td>Salesforce</td>
+        </tr>
+        <tr>
+          <td class="item-name">Migracion Interna del modelo de cuentas</td>
+          <td class="detail">Actualizacion de la jerarquia Consumer &gt; Billing + Service Account para alinear el modelo existente en SF con la estructura PISA. Incluye mapeo de External IDs (CUC, PisaBillingAccount_Id, PisaServiceAccount_Id).</td>
+          <td><span class="badge badge-sf">SF</span></td>
+          <td>Salesforce</td>
+        </tr>
+        <tr>
+          <td class="item-name">Alta + Actualizacion Asset (MACD PISA)</td>
+          <td class="detail">Implementar los mecanismos para que las operaciones de Post Venta de PISA (altas, modificaciones de servicio) se reflejen correctamente en los Assets de Salesforce via MuleSoft.</td>
+          <td><span class="badge badge-sf">SF</span></td>
+          <td>Salesforce</td>
+        </tr>
+        <tr>
+          <td class="item-name">Alta + Actualizacion Cuenta (MACD PISA)</td>
+          <td class="detail">Implementar los mecanismos para que los cambios de datos de cuenta en PISA (Consumer, Billing, Service) se actualicen correctamente en Salesforce durante el periodo de convivencia.</td>
+          <td><span class="badge badge-sf">SF</span></td>
+          <td>Salesforce</td>
+        </tr>
+        <tr>
+          <td class="item-name">Alta + Actualizacion Contacto (MACD PISA)</td>
+          <td class="detail">Implementar los mecanismos para que los cambios de datos de contacto en PISA se reflejen en el objeto Contact de Salesforce durante el periodo de convivencia.</td>
+          <td><span class="badge badge-sf">SF</span></td>
+          <td>Salesforce</td>
+        </tr>
+        <tr>
+          <td class="item-name">Reglas Gestion Post Venta y Convivencia</td>
+          <td class="detail">Definir e implementar las reglas de negocio que gobiernan que sistema tiene autoridad sobre cada dato segun el estado de migracion del cliente. Incluye logica de bloqueo y enrutamiento.</td>
+          <td><span class="badge badge-shared">Compartido</span></td>
+          <td>SF disena / Telmex define reglas</td>
+        </tr>
+        <tr>
+          <td class="item-name">Asset Viewer</td>
+          <td class="detail">Actualizacion del componente Asset Viewer para reflejar los servicios en convivencia entre PISA y SF, mostrando el estado correcto del servicio activo.</td>
+          <td><span class="badge badge-sf">SF</span></td>
+          <td>Salesforce</td>
+        </tr>
+        <tr>
+          <td class="item-name">V360 &mdash; Vista 360</td>
+          <td class="detail">Actualizacion de la V360 para consolidar y mostrar correctamente la informacion de clientes y servicios durante el coliving. Hasta 2 componentes adicionales + hasta 2 integraciones GET simples (ya cubierto en CO002 seccion V360).</td>
+          <td><span class="badge badge-sf">SF</span></td>
+          <td>Salesforce</td>
+        </tr>
+        <tr>
+          <td class="item-name">APIs MuleSoft</td>
+          <td class="detail">APIs necesarias para la funcionalidad de convivencia y sincronizacion PISA-SF. Limitadas a las integraciones existentes y pactadas en el SOW. Sin nuevas integraciones adicionales.</td>
+          <td><span class="badge badge-sf">SF + MuleSoft</span></td>
+          <td>Salesforce / Telmex (Mule)</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ALCANCE MIGRACION DETALLE -->
+<div class="card" id="migracion-scope">
+  <div class="card-hdr red">
+    <h2>Alcance Migracion &mdash; Lo que esta y no esta en el SOW</h2>
+    <p>El SOW NO contrata la ejecucion de la migracion &mdash; contrata el modelo y las herramientas para que Telmex la ejecute</p>
+  </div>
+  <div class="card-body">
+    <div class="warn-box" style="margin-bottom:16px">
+      <strong>Aclaracion critica del SOW:</strong> &quot;Ejecucion y/o realizacion de tareas de migracion en ambientes Productivos y Pre-Productivos&quot; esta <strong>explicitamente FUERA del alcance de Salesforce</strong>. Tambien lo son la limpieza de datos y la transformacion de datos. Telmex ejecuta; Salesforce entrega el modelo y las APIs.
+    </div>
+    <table>
+      <thead><tr>
+        <th>Actividad de Migracion</th><th>Descripcion</th><th>Alcance SOW</th><th>Responsable</th>
+      </tr></thead>
+      <tbody>
+        <tr>
+          <td class="item-name">Modelo de datos migrado</td>
+          <td class="detail">Definicion del modelo target en SF con External IDs, jerarquia de cuentas y objeto Suscripcion. Base para que Telmex cargue datos.</td>
+          <td><span class="badge badge-sf">EN ALCANCE SF</span></td>
+          <td>Salesforce</td>
+        </tr>
+        <tr>
+          <td class="item-name">Matriz de mapeo de campos</td>
+          <td class="detail">Documentacion del mapeo PISA &rarr; SF por entidad (ya generada en este proyecto). SF colabora en la definicion; la ejecucion es de Telmex.</td>
+          <td><span class="badge badge-shared">Compartido</span></td>
+          <td>SF + Telmex</td>
+        </tr>
+        <tr>
+          <td class="item-name">Limpieza de datos PISA</td>
+          <td class="detail">Depuracion, deduplicacion y normalizacion de datos en el sistema origen antes de la carga.</td>
+          <td><span class="badge badge-tmx">FUERA ALCANCE SF</span></td>
+          <td>Telmex</td>
+        </tr>
+        <tr>
+          <td class="item-name">Transformacion de datos</td>
+          <td class="detail">ETL: extraccion de PISA, transformacion al formato SF, aplicacion de reglas de mapeo.</td>
+          <td><span class="badge badge-tmx">FUERA ALCANCE SF</span></td>
+          <td>Telmex</td>
+        </tr>
+        <tr>
+          <td class="item-name">Carga en ambientes pre-productivos</td>
+          <td class="detail">Ejecucion de la carga en sandbox, staging o cualquier ambiente de prueba.</td>
+          <td><span class="badge badge-tmx">FUERA ALCANCE SF</span></td>
+          <td>Telmex</td>
+        </tr>
+        <tr>
+          <td class="item-name">Carga en produccion</td>
+          <td class="detail">Ejecucion del corte en produccion: precarga, delta, conciliacion, habilitacion operativa.</td>
+          <td><span class="badge badge-tmx">FUERA ALCANCE SF</span></td>
+          <td>Telmex</td>
+        </tr>
+        <tr>
+          <td class="item-name">Set de datos de prueba</td>
+          <td class="detail">Preparacion del conjunto de datos representativo para validar el modelo durante el piloto.</td>
+          <td><span class="badge badge-tmx">FUERA ALCANCE SF</span></td>
+          <td>Telmex</td>
+        </tr>
+        <tr>
+          <td class="item-name">Validacion del modelo en piloto</td>
+          <td class="detail">SF valida que el modelo funciona correctamente sobre los datos cargados por Telmex.</td>
+          <td><span class="badge badge-sf">EN ALCANCE SF</span></td>
+          <td>Salesforce</td>
+        </tr>
+        <tr>
+          <td class="item-name">Nuevas integraciones para migracion</td>
+          <td class="detail">Integraciones adicionales no previstas en el SOW original para soportar el proceso de carga.</td>
+          <td><span class="badge badge-oos">FUERA ALCANCE SF</span></td>
+          <td>Fuera de alcance ambos</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- PLAN COLIVING vs ALCANCE -->
+<div class="card" id="plan-coliving">
+  <div class="card-hdr blue">
+    <h2>Plan Coliving vs Alcance SOW &mdash; Que aplica y que no</h2>
+    <p>Revision de los bloques del Plan General contra lo contratado en el CO002</p>
+  </div>
+  <div class="card-body">
+    <table>
+      <thead><tr>
+        <th>Bloque del Plan</th><th>Descripcion del plan</th><th>En alcance SOW</th><th>Nota</th>
+      </tr></thead>
+      <tbody>
+        <tr>
+          <td class="item-name">1. Modelo de Convivencia</td>
+          <td class="detail">Escenarios cubiertos, entidades impactadas, autoridad del dato, reglas antes/despues de migrar.</td>
+          <td><span class="badge badge-sf">EN ALCANCE</span></td>
+          <td>SF disena el modelo; Telmex define las reglas de negocio.</td>
+        </tr>
+        <tr>
+          <td class="item-name">2. Mapeo de Datos</td>
+          <td class="detail">Obligatoriedad y llaves, volumenes de clientes/servicios/movimientos.</td>
+          <td><span class="badge badge-shared">Compartido</span></td>
+          <td>SF define el modelo target; Telmex provee volumenes y datos fuente.</td>
+        </tr>
+        <tr>
+          <td class="item-name">3. Diseno de Solucion &mdash; APIs</td>
+          <td class="detail">Definicion de APIs de sincronizacion PISA &rarr; SF via MuleSoft.</td>
+          <td><span class="badge badge-sf">EN ALCANCE</span></td>
+          <td>Explicitamente incluido en el SOW: &quot;APIs necesarias para Funcionalidad&quot;.</td>
+        </tr>
+        <tr>
+          <td class="item-name">3. Diseno de Solucion &mdash; Bloqueo</td>
+          <td class="detail">Estrategia para bloquear movimientos de clientes migrados en PISA.</td>
+          <td><span class="badge badge-shared">Compartido</span></td>
+          <td>SF define las reglas del lado Salesforce; el bloqueo en PISA es responsabilidad de Telmex.</td>
+        </tr>
+        <tr>
+          <td class="item-name">3. Diseno de Solucion &mdash; Enrutamiento</td>
+          <td class="detail">A que sistema va cada operacion de Post Venta segun estado de migracion.</td>
+          <td><span class="badge badge-shared">Compartido</span></td>
+          <td>Incluido en &quot;Reglas Gestion Post Venta y cambios por Convivencia&quot; del SOW.</td>
+        </tr>
+        <tr>
+          <td class="item-name">4. Fases de Implantacion &mdash; Roadmap</td>
+          <td class="detail">Roadmap asociado a cada operacion. Ambientes y sets de datos. Pruebas y controles operativos.</td>
+          <td><span class="badge badge-pending">Pendiente definicion</span></td>
+          <td>El SOW no establece un roadmap de implantacion de Coliving separado. A definir en PI Planning.</td>
+        </tr>
+        <tr>
+          <td class="item-name">Estrategia de migracion (librerias/tiempos)</td>
+          <td class="detail">Herramienta de carga, librerias, tiempos, lotes, throughput.</td>
+          <td><span class="badge badge-tmx">FUERA ALCANCE SF</span></td>
+          <td>Telmex es responsable de la herramienta y la ejecucion.</td>
+        </tr>
+        <tr>
+          <td class="item-name">Ambientes y sets de datos</td>
+          <td class="detail">Definicion de ambientes para pruebas. Sets de datos representativos.</td>
+          <td><span class="badge badge-tmx">FUERA ALCANCE SF</span></td>
+          <td>Explicitamente fuera: &quot;ejecucion en ambientes Pre-Productivos&quot; es de Telmex.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- PLAN MIGRACION vs ALCANCE -->
+<div class="card" id="plan-migracion">
+  <div class="card-hdr dark">
+    <h2>Plan Migracion (7 Fases) vs Alcance SOW &mdash; Fase por fase</h2>
+    <p>Que hace Salesforce y que hace Telmex en cada fase del plan operativo</p>
+  </div>
+  <div class="card-body">
+    <div class="roadmap">
+
+      <div class="rm-row">
+        <div class="rm-label">
+          <span class="phase-num">Fase 1</span>
+          <span class="phase-name">Descubrimiento</span>
+        </div>
+        <div class="rm-content">
+          <p>Inventariar entidades, relaciones, volumenes, estados, integraciones y ordenes abiertas en PISA. Analizar calidad de datos.</p>
+        </div>
+        <div class="rm-scope">
+          <div style="text-align:center">
+            <span class="badge badge-tmx">Telmex</span>
+            <p style="font-size:11px;color:#64748b;margin-top:6px">SF no ejecuta tareas en PISA</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="rm-row">
+        <div class="rm-label">
+          <span class="phase-num">Fase 2</span>
+          <span class="phase-name">Diseno de Migracion</span>
+        </div>
+        <div class="rm-content">
+          <p>Definir mapeos, reglas de transformacion, identificadores, secuencia de carga, deltas, conciliacion y reversion.</p>
+        </div>
+        <div class="rm-scope">
+          <div style="text-align:center">
+            <span class="badge badge-shared">Compartido</span>
+            <p style="font-size:11px;color:#64748b;margin-top:6px">SF define modelo target; Telmex define reglas de transformacion</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="rm-row">
+        <div class="rm-label">
+          <span class="phase-num">Fase 3</span>
+          <span class="phase-name">Preparacion y Construccion</span>
+        </div>
+        <div class="rm-content">
+          <p>Depurar datos en PISA, configurar External IDs en SF, construir pipeline ETL, definir ambientes y sets de prueba.</p>
+        </div>
+        <div class="rm-scope">
+          <div style="text-align:center">
+            <div style="display:flex;flex-direction:column;gap:4px;align-items:center">
+              <span class="badge badge-sf">SF: configura model</span>
+              <span class="badge badge-tmx">TMX: ETL + limpieza</span>
+            </div>
+            <p style="font-size:11px;color:#64748b;margin-top:6px">Limpieza y transformacion son de Telmex</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="rm-row">
+        <div class="rm-label">
+          <span class="phase-num">Fase 4</span>
+          <span class="phase-name">Piloto Funcional</span>
+        </div>
+        <div class="rm-content">
+          <p>Migrar muestra representativa, probar operacion de servicios migrados, validar reglas de Coliving sobre la muestra.</p>
+        </div>
+        <div class="rm-scope">
+          <div style="text-align:center">
+            <div style="display:flex;flex-direction:column;gap:4px;align-items:center">
+              <span class="badge badge-sf">SF: valida modelo</span>
+              <span class="badge badge-tmx">TMX: carga datos</span>
+            </div>
+            <p style="font-size:11px;color:#64748b;margin-top:6px">Ambientes y sets de datos: Telmex</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="rm-row">
+        <div class="rm-label">
+          <span class="phase-num">Fase 5</span>
+          <span class="phase-name">Ensayos de Migracion</span>
+        </div>
+        <div class="rm-content">
+          <p>Carga a volumen representativo, medir tiempos y throughput, probar deltas, reintentos y reversion. Validar runbook de corte.</p>
+        </div>
+        <div class="rm-scope">
+          <div style="text-align:center">
+            <span class="badge badge-tmx">Telmex</span>
+            <p style="font-size:11px;color:#64748b;margin-top:6px">Ejecucion en pre-productivos es de Telmex</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="rm-row">
+        <div class="rm-label">
+          <span class="phase-num">Fase 6</span>
+          <span class="phase-name">Corte a Produccion</span>
+        </div>
+        <div class="rm-content">
+          <p>Precarga, congelamiento, delta final, conciliacion y habilitacion operativa en Salesforce.</p>
+        </div>
+        <div class="rm-scope">
+          <div style="text-align:center">
+            <div style="display:flex;flex-direction:column;gap:4px;align-items:center">
+              <span class="badge badge-tmx">TMX: ejecuta carga</span>
+              <span class="badge badge-sf">SF: habilita funcionalidad</span>
+            </div>
+            <p style="font-size:11px;color:#64748b;margin-top:6px">Ejecucion en produccion: Telmex</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="rm-row">
+        <div class="rm-label">
+          <span class="phase-num">Fase 7</span>
+          <span class="phase-name">Hypercare</span>
+        </div>
+        <div class="rm-content">
+          <p>Vigilar errores en carga e integraciones, resolver incidencias, monitorear Coliving post-corte.</p>
+        </div>
+        <div class="rm-scope">
+          <div style="text-align:center">
+            <div style="display:flex;flex-direction:column;gap:4px;align-items:center">
+              <span class="badge badge-shared">Compartido</span>
+            </div>
+            <p style="font-size:11px;color:#64748b;margin-top:6px">SF atiende errores de modelo; Telmex atiende errores de datos</p>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- MATRIZ DE RESPONSABILIDADES -->
+<div class="card" id="responsabilidades">
+  <div class="card-hdr blue">
+    <h2>Matriz de Responsabilidades &mdash; Resumen</h2>
+    <p>Quien hace que, segun el CO002</p>
+  </div>
+  <div class="card-body">
+    <table>
+      <thead><tr>
+        <th>Actividad</th>
+        <th style="text-align:center">Salesforce</th>
+        <th style="text-align:center">Telmex</th>
+        <th>Referencia SOW</th>
+      </tr></thead>
+      <tbody>
+        <tr>
+          <td class="item-name">Modelo de datos con Suscripcion</td>
+          <td style="text-align:center"><span class="badge badge-sf">Entrega</span></td>
+          <td style="text-align:center"></td>
+          <td style="font-size:11px;color:#64748b">Anexo 4: &quot;Modelo de datos, incorporar Suscripcion&quot;</td>
+        </tr>
+        <tr>
+          <td class="item-name">Migracion interna modelo de cuentas</td>
+          <td style="text-align:center"><span class="badge badge-sf">Entrega</span></td>
+          <td style="text-align:center"></td>
+          <td style="font-size:11px;color:#64748b">Anexo 4: &quot;Actualizacion Modelo de cuentas (Migracion Interna)&quot;</td>
+        </tr>
+        <tr>
+          <td class="item-name">APIs de sincronizacion PISA-SF</td>
+          <td style="text-align:center"><span class="badge badge-sf">Entrega</span></td>
+          <td style="text-align:center"></td>
+          <td style="font-size:11px;color:#64748b">Anexo 4: &quot;API's Mule Soft: APIs necesarias para Funcionalidad&quot;</td>
+        </tr>
+        <tr>
+          <td class="item-name">Alta/Act. Assets, Cuentas, Contactos (MACD)</td>
+          <td style="text-align:center"><span class="badge badge-sf">Entrega</span></td>
+          <td style="text-align:center"></td>
+          <td style="font-size:11px;color:#64748b">Anexo 4: lineas especificas de Alta + Actualizacion</td>
+        </tr>
+        <tr>
+          <td class="item-name">Reglas Post Venta y Convivencia</td>
+          <td style="text-align:center"><span class="badge badge-sf">Disena</span></td>
+          <td style="text-align:center"><span class="badge badge-tmx">Define reglas</span></td>
+          <td style="font-size:11px;color:#64748b">Anexo 4: &quot;Reglas Gestion Post Venta y cambios por Convivencia&quot;</td>
+        </tr>
+        <tr>
+          <td class="item-name">Asset Viewer + V360</td>
+          <td style="text-align:center"><span class="badge badge-sf">Entrega</span></td>
+          <td style="text-align:center"></td>
+          <td style="font-size:11px;color:#64748b">Anexo 4: &quot;Asset Viewer y V360&quot;</td>
+        </tr>
+        <tr>
+          <td class="item-name">Limpieza de datos PISA</td>
+          <td style="text-align:center"></td>
+          <td style="text-align:center"><span class="badge badge-tmx">Responsable</span></td>
+          <td style="font-size:11px;color:#ef4444">Fuera de alcance: &quot;Limpieza de Datos&quot;</td>
+        </tr>
+        <tr>
+          <td class="item-name">Transformacion de datos (ETL)</td>
+          <td style="text-align:center"></td>
+          <td style="text-align:center"><span class="badge badge-tmx">Responsable</span></td>
+          <td style="font-size:11px;color:#ef4444">Fuera de alcance: &quot;Transformacion de datos&quot;</td>
+        </tr>
+        <tr>
+          <td class="item-name">Ejecucion de carga en pre-prod y prod</td>
+          <td style="text-align:center"></td>
+          <td style="text-align:center"><span class="badge badge-tmx">Responsable</span></td>
+          <td style="font-size:11px;color:#ef4444">Fuera de alcance: &quot;Ejecucion y/o realizacion de tareas de migracion en ambientes Productivos y Pre-Productivos&quot;</td>
+        </tr>
+        <tr>
+          <td class="item-name">Nuevas integraciones para migracion</td>
+          <td style="text-align:center"></td>
+          <td style="text-align:center"><span class="badge badge-tmx">Responsable</span></td>
+          <td style="font-size:11px;color:#ef4444">Fuera de alcance: &quot;Nuevas integraciones y/o llamadas u operaciones nuevas sobre las existentes&quot;</td>
+        </tr>
+        <tr>
+          <td class="item-name">Set de datos de prueba</td>
+          <td style="text-align:center"></td>
+          <td style="text-align:center"><span class="badge badge-tmx">Responsable</span></td>
+          <td style="font-size:11px;color:#64748b">Coherente con fuera de alcance de ejecucion en ambientes</td>
+        </tr>
+        <tr>
+          <td class="item-name">Runbook de corte / Conciliacion post-carga</td>
+          <td style="text-align:center"></td>
+          <td style="text-align:center"><span class="badge badge-tmx">Responsable</span></td>
+          <td style="font-size:11px;color:#64748b">Consecuencia directa del fuera de alcance de ejecucion en produccion</td>
+        </tr>
+        <tr>
+          <td class="item-name">Definicion de volumenes y throughput</td>
+          <td style="text-align:center"><span class="badge badge-pending">Por aclarar</span></td>
+          <td style="text-align:center"><span class="badge badge-pending">Por aclarar</span></td>
+          <td style="font-size:11px;color:#92400e">Pendiente ambas partes segun nota en Fase 5 del plan</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+</main>
+<footer>Telmex TAC &middot; SOW-TMX-2024-0001-CO002 &middot; Analisis de Alcance Coliving y Migracion &middot; Oct 2026</footer>
+</body>
+</html>

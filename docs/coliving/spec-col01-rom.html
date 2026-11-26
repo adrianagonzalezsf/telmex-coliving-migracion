@@ -1,0 +1,2435 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>ROM · SPEC-COL-01 · Modelo de Datos Coliving — Executive Deck</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;800;900&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --ink: #032d60;
+        --cloud: #0176d3;
+        --sky: #1b96ff;
+        --mist: #eef4ff;
+        --signal: #fe9339;
+        --critical: #ea001e;
+        --paper: #ffffff;
+        --fog: #f6f9fe;
+        --line: #d8e3f4;
+        --line2: #e7eef9;
+        --text: #0b2545;
+        --muted: #4a6285;
+        --faint: #7e93b4;
+        --d1: #0176d3;
+        --d2: #fe9339;
+        --d3: #ea001e;
+        --dext: #7b4fd6;
+        --sans: "Inter", system-ui, -apple-system, sans-serif;
+        --disp: "Figtree", system-ui, sans-serif;
+        --mono: "IBM Plex Mono", ui-monospace, monospace;
+        --wrap: 1180px;
+      }
+      * {
+        box-sizing: border-box;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      html {
+        scroll-behavior: smooth;
+      }
+      body {
+        margin: 0;
+        background: var(--paper);
+        color: var(--text);
+        font-family: var(--sans);
+        font-size: 16px;
+        line-height: 1.6;
+        -webkit-font-smoothing: antialiased;
+      }
+      h1,
+      h2,
+      h3,
+      h4 {
+        font-family: var(--disp);
+        line-height: 1.1;
+        margin: 0;
+        color: var(--ink);
+        letter-spacing: -0.02em;
+      }
+      a {
+        color: var(--cloud);
+        text-decoration: none;
+      }
+      .mono {
+        font-family: var(--mono);
+        font-variant-numeric: tabular-nums;
+      }
+      .wrap {
+        max-width: var(--wrap);
+        margin: 0 auto;
+        padding: 0 28px;
+      }
+
+      /* ---- NAV ---- */
+      nav {
+        position: sticky;
+        top: 0;
+        z-index: 50;
+        background: rgba(255, 255, 255, 0.86);
+        backdrop-filter: blur(14px);
+        border-bottom: 1px solid var(--line2);
+      }
+      nav .wrap {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        height: 56px;
+        overflow-x: auto;
+      }
+      nav .brand {
+        font-family: var(--disp);
+        font-weight: 900;
+        color: var(--ink);
+        font-size: 15px;
+        margin-right: 14px;
+        white-space: nowrap;
+        letter-spacing: -0.02em;
+      }
+      nav .brand b {
+        color: var(--cloud);
+      }
+      nav a {
+        color: var(--muted);
+        font-size: 13.5px;
+        font-weight: 500;
+        padding: 7px 11px;
+        border-radius: 8px;
+        white-space: nowrap;
+      }
+      nav a:hover {
+        background: var(--mist);
+        color: var(--ink);
+      }
+
+      /* ---- HERO ---- */
+      .hero {
+        background:
+          radial-gradient(
+            1200px 520px at 78% -8%,
+            rgba(27, 150, 255, 0.22),
+            transparent 60%
+          ),
+          radial-gradient(
+            900px 480px at 8% 0%,
+            rgba(1, 118, 211, 0.14),
+            transparent 55%
+          ),
+          linear-gradient(180deg, #f3f8ff 0%, #ffffff 78%);
+        border-bottom: 1px solid var(--line2);
+        padding: 74px 0 56px;
+      }
+      .eyebrow {
+        font-family: var(--mono);
+        font-size: 12.5px;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--cloud);
+        font-weight: 600;
+        margin-bottom: 20px;
+      }
+      .hero h1 {
+        font-size: clamp(36px, 6.2vw, 68px);
+        font-weight: 900;
+        max-width: 16ch;
+      }
+      .hero h1 .accent {
+        color: var(--signal);
+      }
+      .hero .lede {
+        font-size: clamp(17px, 2.2vw, 21px);
+        color: var(--muted);
+        max-width: 64ch;
+        margin-top: 22px;
+        line-height: 1.5;
+      }
+      .hero .lede b {
+        color: var(--text);
+        font-weight: 600;
+      }
+      .tri-cap {
+        font-family: var(--mono);
+        font-size: 12px;
+        letter-spacing: 0.04em;
+        color: var(--faint);
+        margin-top: 38px;
+        text-transform: uppercase;
+        font-weight: 600;
+      }
+      .tri {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 14px;
+        margin-top: 12px;
+        max-width: 940px;
+      }
+      .tri .cell {
+        background: var(--paper);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 18px 18px 16px;
+      }
+      .tri .cell .v {
+        font-family: var(--mono);
+        font-weight: 600;
+        font-size: 28px;
+        color: var(--ink);
+        letter-spacing: -0.02em;
+      }
+      .tri .cell.crit .v {
+        color: var(--critical);
+      }
+      .tri .cell.sig .v {
+        color: var(--signal);
+      }
+      .tri .cell .k {
+        font-size: 13px;
+        color: var(--muted);
+        margin-top: 4px;
+        line-height: 1.35;
+      }
+
+      /* ---- SECTION scaffolding ---- */
+      section {
+        padding: 64px 0;
+        border-bottom: 1px solid var(--line2);
+      }
+      .sec-head {
+        display: flex;
+        align-items: baseline;
+        gap: 14px;
+        margin-bottom: 8px;
+      }
+      .sec-num {
+        font-family: var(--mono);
+        font-size: 13px;
+        color: var(--sky);
+        font-weight: 600;
+      }
+      .sec-head h2 {
+        font-size: clamp(26px, 3.6vw, 38px);
+        font-weight: 800;
+      }
+      .sec-sub {
+        color: var(--muted);
+        max-width: 78ch;
+        margin: 10px 0 30px;
+        font-size: 16.5px;
+      }
+
+      /* ---- KPI band ---- */
+      .kpi {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 14px;
+        margin-bottom: 30px;
+      }
+      .kpi .k {
+        background: var(--fog);
+        border: 1px solid var(--line2);
+        border-radius: 14px;
+        padding: 18px;
+      }
+      .kpi .k .v {
+        font-family: var(--mono);
+        font-weight: 600;
+        font-size: 26px;
+        color: var(--ink);
+      }
+      .kpi .k .l {
+        font-size: 12.5px;
+        color: var(--muted);
+        margin-top: 5px;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+      }
+      .kpi .k small {
+        display: block;
+        color: var(--faint);
+        font-size: 12px;
+        margin-top: 6px;
+        font-family: var(--sans);
+        text-transform: none;
+        letter-spacing: 0;
+      }
+
+      /* ---- generic table ---- */
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 14.5px;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 10px 12px;
+        border-bottom: 1px solid var(--line2);
+        vertical-align: top;
+      }
+      th {
+        font-family: var(--disp);
+        font-weight: 600;
+        color: var(--ink);
+        font-size: 13px;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        background: var(--fog);
+      }
+      td.n,
+      th.n {
+        text-align: right;
+        font-family: var(--mono);
+        font-variant-numeric: tabular-nums;
+      }
+      tbody tr:hover {
+        background: var(--mist);
+      }
+      tr.total td {
+        font-weight: 700;
+        background: var(--mist);
+        border-top: 2px solid var(--cloud);
+      }
+      .tbl-card {
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        overflow: hidden;
+        margin-bottom: 22px;
+      }
+      .tbl-card table th:first-child,
+      .tbl-card table td:first-child {
+        padding-left: 18px;
+      }
+      .tbl-card table th:last-child,
+      .tbl-card table td:last-child {
+        padding-right: 18px;
+      }
+
+      /* ---- pills / tags ---- */
+      .pill {
+        display: inline-block;
+        font-family: var(--mono);
+        font-size: 11px;
+        font-weight: 600;
+        padding: 2px 8px;
+        border-radius: 20px;
+        letter-spacing: 0.02em;
+        white-space: nowrap;
+      }
+      .pill.d1 {
+        background: rgba(1, 118, 211, 0.12);
+        color: var(--d1);
+      }
+      .pill.d2 {
+        background: rgba(254, 147, 57, 0.16);
+        color: #b4620e;
+      }
+      .pill.d3 {
+        background: rgba(234, 0, 30, 0.1);
+        color: var(--d3);
+      }
+      .pill.dext {
+        background: rgba(123, 79, 214, 0.14);
+        color: var(--dext);
+      }
+      .tag {
+        display: inline-block;
+        font-size: 11.5px;
+        color: var(--muted);
+        background: var(--fog);
+        border: 1px solid var(--line2);
+        border-radius: 6px;
+        padding: 1px 7px;
+        font-family: var(--mono);
+      }
+
+      /* ---- premises / assumptions ---- */
+      .prem-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+        gap: 14px;
+      }
+      .prem {
+        background: var(--paper);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 18px 18px 16px;
+        position: relative;
+      }
+      .prem.key {
+        border-color: var(--signal);
+        box-shadow: 0 0 0 1px rgba(254, 147, 57, 0.25) inset;
+      }
+      .prem .pn {
+        font-family: var(--mono);
+        font-size: 12px;
+        color: var(--faint);
+        font-weight: 600;
+      }
+      .prem h4 {
+        font-size: 16px;
+        margin: 4px 0 8px;
+        letter-spacing: -0.01em;
+      }
+      .prem p {
+        margin: 0;
+        font-size: 14px;
+        color: var(--muted);
+        line-height: 1.5;
+      }
+      .prem .key-badge {
+        position: absolute;
+        top: 14px;
+        right: 14px;
+        font-family: var(--mono);
+        font-size: 10.5px;
+        font-weight: 600;
+        color: #b4620e;
+        background: rgba(254, 147, 57, 0.15);
+        padding: 2px 8px;
+        border-radius: 20px;
+      }
+      .callout {
+        margin-top: 26px;
+        border-left: 4px solid var(--signal);
+        background: linear-gradient(
+          90deg,
+          rgba(254, 147, 57, 0.08),
+          transparent
+        );
+        padding: 18px 20px;
+        border-radius: 0 12px 12px 0;
+      }
+      .callout b {
+        color: var(--ink);
+      }
+      .callout .lbl {
+        font-family: var(--mono);
+        font-size: 11.5px;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: #b4620e;
+        font-weight: 600;
+        display: block;
+        margin-bottom: 6px;
+      }
+
+      /* ---- scope line ---- */
+      .scope-line {
+        background: var(--ink);
+        color: #dcebff;
+        border-radius: 14px;
+        padding: 22px 24px;
+        margin-bottom: 26px;
+        font-size: 15.5px;
+        line-height: 1.55;
+      }
+      .scope-line b {
+        color: #fff;
+        font-weight: 600;
+      }
+      .scope-line .lbl {
+        font-family: var(--mono);
+        font-size: 11.5px;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--sky);
+        font-weight: 600;
+        display: block;
+        margin-bottom: 8px;
+      }
+
+      /* ---- methodology steps ---- */
+      .steps {
+        display: grid;
+        gap: 0;
+        counter-reset: step;
+        margin-top: 8px;
+      }
+      .step {
+        display: grid;
+        grid-template-columns: 56px 1fr;
+        gap: 20px;
+        padding: 22px 0;
+        border-bottom: 1px solid var(--line2);
+      }
+      .step:last-child {
+        border-bottom: none;
+      }
+      .step .sn {
+        counter-increment: step;
+        font-family: var(--mono);
+        font-weight: 600;
+        font-size: 22px;
+        color: var(--sky);
+        border: 2px solid var(--line);
+        border-radius: 12px;
+        width: 56px;
+        height: 56px;
+        display: grid;
+        place-items: center;
+      }
+      .step .sn::before {
+        content: counter(step, decimal-leading-zero);
+      }
+      .step h4 {
+        font-size: 18px;
+        margin-bottom: 6px;
+      }
+      .step p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 15px;
+      }
+      .step .formula {
+        font-family: var(--mono);
+        font-size: 13.5px;
+        background: var(--ink);
+        color: #cfe4ff;
+        padding: 10px 14px;
+        border-radius: 10px;
+        margin-top: 10px;
+        display: inline-block;
+      }
+
+      /* ---- two-lens cards (numbers) ---- */
+      .lens {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 18px;
+      }
+      .lens .lc {
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        overflow: hidden;
+        background: var(--paper);
+      }
+      .lens .lc .lch {
+        padding: 16px 20px;
+        border-bottom: 1px solid var(--line2);
+      }
+      .lens .lc.one .lch {
+        background: linear-gradient(180deg, var(--mist), #fff);
+      }
+      .lens .lc.two .lch {
+        background: linear-gradient(180deg, #fff6e9, #fff);
+      }
+      .lens .lc .lch .lk {
+        font-family: var(--mono);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+      .lens .lc.one .lch .lk {
+        color: var(--cloud);
+      }
+      .lens .lc.two .lch .lk {
+        color: #b4620e;
+      }
+      .lens .lc .lch h4 {
+        font-size: 18px;
+        margin: 6px 0 4px;
+      }
+      .lens .lc .lch p {
+        margin: 0;
+        font-size: 13.5px;
+        color: var(--muted);
+      }
+      .lens .lc table {
+        font-size: 14px;
+      }
+
+      /* ---- scenario toggle + swimlanes (signature) ---- */
+      .scenario-bar {
+        display: inline-flex;
+        background: var(--fog);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 5px;
+        gap: 4px;
+        margin-bottom: 8px;
+      }
+      .scenario-bar button {
+        font-family: var(--disp);
+        font-weight: 600;
+        font-size: 14px;
+        border: none;
+        background: transparent;
+        color: var(--muted);
+        padding: 9px 18px;
+        border-radius: 8px;
+        cursor: pointer;
+        transition: all 0.18s;
+      }
+      .scenario-bar button .s {
+        display: block;
+        font-family: var(--mono);
+        font-size: 12px;
+        font-weight: 500;
+        color: var(--faint);
+        margin-top: 2px;
+      }
+      .scenario-bar button.on {
+        background: var(--cloud);
+        color: #fff;
+        box-shadow: 0 2px 8px rgba(1, 118, 211, 0.3);
+      }
+      .scenario-bar button.on .s {
+        color: rgba(255, 255, 255, 0.85);
+      }
+      .scenario-meta {
+        color: var(--muted);
+        margin: 14px 0 26px;
+        font-size: 15.5px;
+      }
+      .scenario-meta b {
+        color: var(--ink);
+        font-family: var(--mono);
+      }
+      .lanes {
+        display: grid;
+        gap: 12px;
+      }
+      .lane {
+        display: grid;
+        grid-template-columns: 230px 1fr 78px;
+        gap: 16px;
+        align-items: center;
+      }
+      .lane .lname {
+        font-size: 14px;
+        font-weight: 500;
+      }
+      .lane .lname .dom {
+        font-family: var(--mono);
+        font-size: 11.5px;
+        color: var(--faint);
+        display: block;
+      }
+      .lane .track {
+        background: var(--fog);
+        border-radius: 9px;
+        height: 34px;
+        position: relative;
+        overflow: hidden;
+        border: 1px solid var(--line2);
+      }
+      .lane .bar {
+        position: absolute;
+        top: 0;
+        left: 0;
+        height: 100%;
+        border-radius: 8px;
+        background: linear-gradient(90deg, var(--sky), var(--cloud));
+        transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        padding-right: 10px;
+      }
+      .lane .bar span {
+        font-family: var(--mono);
+        font-size: 12px;
+        color: #fff;
+        font-weight: 600;
+      }
+      .lane.crit .bar {
+        background: linear-gradient(90deg, #ffb55c, var(--signal));
+      }
+      .lane.near .bar {
+        background: linear-gradient(90deg, #5ab0f5, #0b6fc2);
+      }
+      .lane .spr {
+        font-family: var(--mono);
+        font-size: 15px;
+        font-weight: 600;
+        text-align: right;
+        color: var(--ink);
+      }
+      .lane.crit .spr {
+        color: #b4620e;
+      }
+      .lane.overlay .track {
+        background: repeating-linear-gradient(
+          45deg,
+          rgba(123, 79, 214, 0.08),
+          rgba(123, 79, 214, 0.08) 8px,
+          transparent 8px,
+          transparent 16px
+        );
+        border-style: dashed;
+      }
+      .lane.overlay .bar {
+        background: rgba(123, 79, 214, 0.28);
+      }
+      .lane.overlay .bar span {
+        color: #3b2170;
+      }
+      .crit-flag {
+        display: inline-block;
+        font-family: var(--mono);
+        font-size: 10.5px;
+        font-weight: 600;
+        color: #b4620e;
+        background: rgba(254, 147, 57, 0.15);
+        padding: 1px 7px;
+        border-radius: 20px;
+        margin-left: 6px;
+      }
+      .near-flag {
+        display: inline-block;
+        font-family: var(--mono);
+        font-size: 10.5px;
+        font-weight: 600;
+        color: #0b6fc2;
+        background: rgba(1, 118, 211, 0.12);
+        padding: 1px 7px;
+        border-radius: 20px;
+        margin-left: 6px;
+      }
+      /* swimlane on dark section */
+      #schedule .lane .lname {
+        color: #fff;
+      }
+      #schedule .lane .lname .dom {
+        color: #9fc1ec;
+        background: transparent;
+        border: none;
+        border-radius: 0;
+        padding: 0;
+        margin: 0;
+      }
+      #schedule .scenario-meta {
+        color: #a8c4e8;
+      }
+      #schedule .scenario-meta b {
+        color: #fff;
+      }
+      #schedule .lane .spr {
+        color: #dcebff;
+      }
+      #schedule .lane.crit .spr {
+        color: #ffb55c;
+      }
+      .cp-note {
+        position: relative;
+        margin: 4px 0 30px;
+        max-width: 80ch;
+        padding: 18px 22px 18px 24px;
+        background: rgba(254, 147, 57, 0.09);
+        border: 1px solid rgba(254, 147, 57, 0.32);
+        border-left: 4px solid var(--signal);
+        border-radius: 12px;
+      }
+      .cp-note-tag {
+        display: inline-block;
+        font-family: var(--mono);
+        font-size: 10.5px;
+        font-weight: 700;
+        letter-spacing: 0.09em;
+        text-transform: uppercase;
+        color: #ffb55c;
+        margin-bottom: 7px;
+      }
+      .cp-note p {
+        margin: 0;
+        color: #dcebff;
+        font-size: 14.5px;
+        line-height: 1.62;
+      }
+      .cp-note p b {
+        color: #fff;
+      }
+
+      /* ---- domain accordion ---- */
+      .dfilter {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+        margin-bottom: 22px;
+      }
+      .dfilter .ctl {
+        font-size: 13px;
+        color: var(--cloud);
+        cursor: pointer;
+        font-weight: 500;
+        padding: 8px 10px;
+        border-radius: 8px;
+      }
+      .dfilter .ctl:hover {
+        background: var(--mist);
+      }
+      .dfilter .legend2 {
+        font-family: var(--mono);
+        font-size: 12.5px;
+        color: var(--faint);
+        margin-left: auto;
+      }
+      .dom {
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        margin-bottom: 14px;
+        overflow: hidden;
+        background: var(--paper);
+      }
+      .dhead {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 12px;
+        align-items: center;
+        padding: 18px 20px;
+        cursor: pointer;
+        background: linear-gradient(180deg, var(--fog), #fff);
+      }
+      .dhead:hover {
+        background: var(--mist);
+      }
+      .dhead .dt {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      .dhead .code {
+        font-family: var(--mono);
+        font-weight: 600;
+        font-size: 15px;
+        color: #fff;
+        background: var(--cloud);
+        padding: 4px 10px;
+        border-radius: 8px;
+      }
+      .dom[data-dom="A"] .dhead .code {
+        background: var(--d1);
+      }
+      .dom[data-dom="B"] .dhead .code {
+        background: var(--d2);
+      }
+      .dom[data-dom="C"] .dhead .code {
+        background: var(--d3);
+      }
+      .dom[data-dom="EXT"] .dhead .code {
+        background: var(--dext);
+      }
+      .dhead h3 {
+        font-size: 18px;
+      }
+      .dhead .meta {
+        display: flex;
+        gap: 16px;
+        align-items: center;
+        flex-wrap: wrap;
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .dhead .meta .sp {
+        font-family: var(--mono);
+        font-weight: 600;
+        color: var(--ink);
+        font-size: 14px;
+      }
+      .dhead .meta .sp.c {
+        color: var(--signal);
+      }
+      .dhead .chev {
+        font-size: 13px;
+        color: var(--faint);
+        font-family: var(--mono);
+        transition: transform 0.2s;
+      }
+      .dom.open .chev {
+        transform: rotate(90deg);
+      }
+      .dbody {
+        display: none;
+      }
+      .dom.open .dbody {
+        display: block;
+      }
+      .dbody table {
+        font-size: 14px;
+      }
+      .dbody .sid {
+        font-family: var(--mono);
+        font-weight: 600;
+        color: var(--ink);
+        white-space: nowrap;
+      }
+      .dbody .blurb {
+        padding: 16px 20px 4px;
+        color: var(--muted);
+        font-size: 14px;
+        max-width: 82ch;
+      }
+      .dbody .note-b {
+        padding: 2px 20px 16px;
+        color: var(--faint);
+        font-size: 12.5px;
+      }
+
+      /* two-col / three-col prose */
+      .cols {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 26px;
+      }
+      .cols.three {
+        grid-template-columns: repeat(3, 1fr);
+      }
+      .card {
+        background: var(--fog);
+        border: 1px solid var(--line2);
+        border-radius: 14px;
+        padding: 22px;
+      }
+      .card h4 {
+        font-size: 17px;
+        margin-bottom: 8px;
+      }
+      .card p {
+        margin: 0 0 10px;
+        font-size: 14.5px;
+        color: var(--muted);
+      }
+      .card p:last-child {
+        margin-bottom: 0;
+      }
+
+      /* team */
+      .team-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+        gap: 14px;
+        margin-bottom: 24px;
+      }
+      .tm {
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 18px 20px;
+        background: var(--paper);
+        position: relative;
+      }
+      .tm.transversal {
+        border-top: 4px solid var(--cloud);
+      }
+      .tm.track {
+        border-top: 4px solid var(--signal);
+      }
+      .tm.overlay {
+        border-top: 4px solid var(--dext);
+      }
+      .tm.qa {
+        border-top: 4px solid #3ba55d;
+      }
+      .tm .hc {
+        position: absolute;
+        top: 16px;
+        right: 18px;
+        font-family: var(--mono);
+        font-weight: 600;
+        font-size: 24px;
+        color: var(--ink);
+      }
+      .tm .role {
+        font-family: var(--mono);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: var(--faint);
+      }
+      .tm h4 {
+        font-size: 16.5px;
+        margin: 6px 0 6px;
+        max-width: 20ch;
+      }
+      .tm p {
+        margin: 0;
+        font-size: 13.5px;
+        color: var(--muted);
+        line-height: 1.5;
+      }
+
+      /* risks */
+      .risk {
+        border: 1px solid var(--line);
+        border-radius: 13px;
+        padding: 18px 20px;
+        margin-bottom: 12px;
+        background: var(--paper);
+      }
+      .risk.hi {
+        border-left: 4px solid var(--critical);
+      }
+      .risk.lo {
+        border-left: 4px solid var(--line);
+      }
+      .risk .rh {
+        display: flex;
+        align-items: baseline;
+        gap: 12px;
+        margin-bottom: 6px;
+      }
+      .risk .rn {
+        font-family: var(--mono);
+        font-weight: 600;
+        color: var(--critical);
+        font-size: 14px;
+      }
+      .risk.lo .rn {
+        color: var(--faint);
+      }
+      .risk h4 {
+        font-size: 16px;
+      }
+      .risk p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 14.5px;
+      }
+      .risk .drives {
+        display: inline-block;
+        font-family: var(--mono);
+        font-size: 11px;
+        font-weight: 600;
+        color: #b4620e;
+        background: rgba(254, 147, 57, 0.15);
+        padding: 1px 8px;
+        border-radius: 20px;
+        margin-top: 8px;
+      }
+
+      /* pillars (appendix) */
+      .pillars {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 14px;
+      }
+      .pillar {
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 20px;
+        background: var(--paper);
+      }
+      .pillar.in {
+        border-top: 4px solid var(--cloud);
+      }
+      .pillar.dep {
+        border-top: 4px solid var(--signal);
+      }
+      .pillar.out {
+        border-top: 4px solid var(--faint);
+      }
+      .pillar .st {
+        font-family: var(--mono);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+      }
+      .pillar.in .st {
+        color: var(--cloud);
+      }
+      .pillar.dep .st {
+        color: #b4620e;
+      }
+      .pillar.out .st {
+        color: var(--faint);
+      }
+      .pillar h4 {
+        font-size: 16px;
+        margin: 8px 0;
+      }
+      .pillar p {
+        margin: 0;
+        font-size: 14px;
+        color: var(--muted);
+      }
+
+      /* exclusions */
+      details.raw {
+        margin-top: 14px;
+        border: 1px solid var(--line2);
+        border-radius: 12px;
+        padding: 0 18px;
+        background: var(--fog);
+      }
+      details.raw summary {
+        cursor: pointer;
+        padding: 14px 0;
+        font-weight: 600;
+        color: var(--ink);
+        font-family: var(--disp);
+        font-size: 15px;
+      }
+      details.raw[open] {
+        padding-bottom: 16px;
+      }
+
+      footer {
+        padding: 48px 0 70px;
+        color: var(--faint);
+        font-size: 13.5px;
+      }
+      footer .wrap {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      footer code {
+        font-family: var(--mono);
+        color: var(--muted);
+      }
+
+      .note-inline {
+        font-size: 13px;
+        color: var(--faint);
+        margin-top: 10px;
+      }
+
+      @media (max-width: 860px) {
+        .tri,
+        .kpi,
+        .cols,
+        .cols.three,
+        .pillars,
+        .lens {
+          grid-template-columns: 1fr;
+        }
+        .kpi {
+          grid-template-columns: 1fr 1fr;
+        }
+        .lane {
+          grid-template-columns: 130px 1fr 52px;
+          gap: 10px;
+        }
+        .lane .lname {
+          font-size: 12.5px;
+        }
+        .scenario-bar {
+          width: 100%;
+        }
+        .scenario-bar button {
+          flex: 1;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          transition: none !important;
+          scroll-behavior: auto;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <nav>
+      <div class="wrap">
+        <span class="brand">{{PROJECT}} · <b>ROM</b></span>
+        <a href="#solution">Solution</a>
+        <a href="#numbers">Numbers</a>
+        <a href="#schedule">Schedule</a>
+        <a href="#assumptions">Assumptions</a>
+        <a href="#method">Method</a>
+        <a href="#domains">Domains</a>
+        <a href="#integration">Integration</a>
+        <a href="#team">Team</a>
+        <a href="#risks">Risks</a>
+        <a href="#appendix">Appendix</a>
+      </div>
+    </nav>
+
+    <!-- ============ HERO ============ -->
+    <header class="hero" id="tese">
+      <div class="wrap">
+        <div class="eyebrow">Rough Order of Magnitude · {{PROJECT}}</div>
+        <h1>
+          The estimate, sized
+          <span class="accent">by what actually needs building</span>.
+        </h1>
+        <p class="lede">
+          This ROM is a range of effort for an investment decision —
+          <b>not a committed sprint plan</b>. Every number below traces back to
+          the story map and is reproducible from the same inputs.
+        </p>
+        <div class="tri-cap">The estimate in numbers</div>
+        <div class="tri" id="hero-tri"></div>
+      </div>
+    </header>
+
+    <!-- ============ 1. SOLUTION PREMISES ============ -->
+    <section id="solution">
+      <div class="wrap">
+        <div class="sec-head">
+          <span class="sec-num">01</span>
+          <h2>Solution premises</h2>
+        </div>
+        <p class="sec-sub">
+          Before any number:
+          <b>what is being built, how, and what sits outside our build</b>.
+          These premises anchor every downstream number in this deck.
+        </p>
+
+        <div class="scope-line">
+          <span class="lbl">Scope in one line</span>
+          {{SCOPE_LINE}}
+        </div>
+
+        <div class="prem-grid" id="prem-grid"></div>
+      </div>
+    </section>
+
+    <!-- ============ 2. TOP-LINE NUMBERS ============ -->
+    <section id="numbers" style="background: var(--fog)">
+      <div class="wrap">
+        <div class="sec-head">
+          <span class="sec-num">02</span>
+          <h2>The top-line numbers — two readings</h2>
+        </div>
+        <p class="sec-sub">
+          The ROM is a range of effort for an investment decision — not a
+          committed sprint plan. The same point backlog is read from
+          <b>two angles, deliberately different in productivity assumption</b>:
+          one for comparable effort, one to forecast the real calendar.
+        </p>
+
+        <div class="kpi" id="numbers-kpi"></div>
+
+        <div class="lens" id="numbers-lens"></div>
+
+        <h3 style="font-size: 19px; margin: 34px 0 6px">
+          Billed-hours scenarios
+        </h3>
+        <p class="sec-sub" style="margin-bottom: 18px">
+          Productive hours are net of overhead already; converting to
+          billed/contracted hours is always a division by the billed factor —
+          contracted hours are never lower than productive hours.
+        </p>
+        <div class="tbl-card">
+          <table>
+            <thead>
+              <tr>
+                <th>Billed factor</th>
+                <th>Reading</th>
+                <th class="n">Contracted hours</th>
+              </tr>
+            </thead>
+            <tbody id="billed-scenarios"></tbody>
+          </table>
+        </div>
+
+        <div class="cols three" style="margin-top: 26px">
+          <div class="card">
+            <h4>Contingency is not flat</h4>
+            <p>
+              Each domain carries its own contingency band, reflecting how much
+              of it is proven pattern versus net-new build.
+            </p>
+          </div>
+          <div class="card">
+            <h4>Overlays do not add to effort</h4>
+            <p>
+              Anything that conditions the cutover date without being our build
+              — external homologation, third-party re-pointing — runs as a
+              calendar overlay, not as summed hours.
+            </p>
+          </div>
+          <div
+            class="card"
+            style="
+              border-color: var(--signal);
+              background: rgba(254, 147, 57, 0.06);
+            "
+          >
+            <h4>Project management not included</h4>
+            <p>
+              These hours cover engineering and architecture — build, QA and
+              cross-cutting technical work. They do <b>not</b> include project
+              management, sized separately.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 3. SCHEDULE (signature) ============ -->
+    <section id="schedule" style="background: var(--ink); border-bottom: none">
+      <div class="wrap">
+        <div class="sec-head">
+          <span class="sec-num" style="color: var(--sky)">03</span>
+          <h2 style="color: #fff">The critical path, across three scenarios</h2>
+        </div>
+        <p class="sec-sub" style="color: #a8c4e8; max-width: 78ch">
+          Each bar is a delivery track, proportional to the sprints it needs.
+          The calendar is a function of the critical-path domain — move the
+          scenario and watch the ceiling shift.
+        </p>
+
+        <div class="cp-note">
+          <span class="cp-note-tag">Premise — the calendar is an output</span>
+          <p>
+            This is a <b>construction</b> critical path: it measures how many
+            sprints the build consumes at each scenario's velocity. The longest
+            track governs the duration —
+            <b>more headcount does not shorten</b> a track that is limited by
+            modeling or human judgment, not by parallelizable code.
+          </p>
+        </div>
+
+        <div class="scenario-bar" id="scenario-bar"></div>
+        <div class="scenario-meta" id="scenario-meta"></div>
+        <div class="lanes" id="lanes"></div>
+      </div>
+    </section>
+
+    <!-- ============ 4. ESTIMATION ASSUMPTIONS ============ -->
+    <section id="assumptions">
+      <div class="wrap">
+        <div class="sec-head">
+          <span class="sec-num">04</span>
+          <h2>Estimation assumptions</h2>
+        </div>
+        <p class="sec-sub">
+          On top of the solution premises, the estimate rests on this second set
+          — the <b>contract for reading the numbers</b>: sizing, contingency,
+          cadence.
+        </p>
+        <div class="prem-grid" id="assump-grid"></div>
+      </div>
+    </section>
+
+    <!-- ============ 5. METHOD ============ -->
+    <section id="method" style="background: var(--fog)">
+      <div class="wrap">
+        <div class="sec-head">
+          <span class="sec-num">05</span>
+          <h2>How this ROM was generated</h2>
+        </div>
+        <p class="sec-sub">
+          No number is arbitrary. This is the path anyone can reconstruct from
+          the same story map and assumptions.
+        </p>
+        <div class="steps" id="method-steps"></div>
+      </div>
+    </section>
+
+    <!-- ============ 6. DOMAINS ============ -->
+    <section id="domains">
+      <div class="wrap">
+        <div class="sec-head">
+          <span class="sec-num">06</span>
+          <h2>The domains — full backlog</h2>
+        </div>
+        <p class="sec-sub">
+          Consolidation by domain, and the navigable backlog below. Each row
+          opens on click. Points are measured against the story map; the point
+          assignment is the estimate itself — anchored and auditable.
+        </p>
+
+        <div class="dfilter">
+          <span class="ctl" id="expand-all">Expand all</span>
+          <span class="ctl" id="collapse-all">Collapse all</span>
+          <span class="legend2"
+            >tag-1 · reused pattern &nbsp;·&nbsp; tag-2 · light adjustment
+            &nbsp;·&nbsp; tag-3 · net-new</span
+          >
+        </div>
+        <div id="domains"></div>
+      </div>
+    </section>
+
+    <!-- ============ 7. INTEGRATION ============ -->
+    <section id="integration" style="background: var(--fog)">
+      <div class="wrap">
+        <div class="sec-head">
+          <span class="sec-num">07</span>
+          <h2>Integration in detail</h2>
+        </div>
+        <p class="sec-sub">
+          The integration surface, split by track. Both run in parallel with the
+          domain build; neither is the critical-path bottleneck.
+        </p>
+
+        <div class="tbl-card">
+          <table>
+            <thead>
+              <tr>
+                <th>Track</th>
+                <th class="n">Items</th>
+                <th class="n">SP base</th>
+                <th class="n">SP adjusted</th>
+                <th>Contingency</th>
+              </tr>
+            </thead>
+            <tbody id="integ-tracks"></tbody>
+          </table>
+        </div>
+
+        <div class="cols" id="integ-notes"></div>
+      </div>
+    </section>
+
+    <!-- ============ 8. TEAM COMPOSITION ============ -->
+    <section id="team" style="background: var(--fog)">
+      <div class="wrap">
+        <div class="sec-head">
+          <span class="sec-num">08</span>
+          <h2>Team composition</h2>
+        </div>
+        <p class="sec-sub">
+          A lean cross-cutting architecture, domain tracks sized to their
+          backlog, and cross-cutting QA — not a one-size-fits-all squad model.
+        </p>
+        <div class="team-grid" id="team-grid"></div>
+      </div>
+    </section>
+
+    <!-- ============ 9. RISKS ============ -->
+    <section id="risks">
+      <div class="wrap">
+        <div class="sec-head">
+          <span class="sec-num">09</span>
+          <h2>Risks and what drives the number</h2>
+        </div>
+        <p class="sec-sub">
+          What governs the range and the calendar. The highest-impact risks are
+          where to look first if the estimate slips.
+        </p>
+        <div id="risks"></div>
+      </div>
+    </section>
+
+    <!-- ============ 10. APPENDIX ============ -->
+    <section id="appendix" style="background: var(--fog); border-bottom: none">
+      <div class="wrap">
+        <div class="sec-head">
+          <span class="sec-num">10</span>
+          <h2>Appendix</h2>
+        </div>
+        <p class="sec-sub">
+          What anchors the reading — the scope boundary, measured vs. calibrated
+          inputs, and the explicit exclusions.
+        </p>
+
+        <h3 style="font-size: 20px; margin: 8px 0 14px">Scope boundary</h3>
+        <div class="pillars" id="pillars-appendix"></div>
+
+        <h3 style="font-size: 20px; margin: 36px 0 14px">
+          Measured vs. calibration
+        </h3>
+        <div class="cols" id="measured-calibration"></div>
+
+        <details class="raw" id="excl-wrap" style="margin-top: 22px">
+          <summary>Exclusions (out of scope, with rationale)</summary>
+          <div id="excl"></div>
+        </details>
+      </div>
+    </section>
+
+    <footer>
+      <div class="wrap">
+        <div>
+          {{PROJECT}} — Rough Order of Magnitude. These numbers are a range of
+          effort for an investment decision, not a committed sprint plan nor an
+          execution plan.
+        </div>
+        <div>
+          Same estimation engine used across this program's ROMs, for
+          side-by-side comparability.
+        </div>
+      </div>
+    </footer>
+
+    <script id="data" type="application/json">
+{
+  "premises": [
+    {
+      "n": 1,
+      "t": "Scope anclado en SPEC-COL-01",
+      "d": "Todas las historias trazan a SPEC-COL-01 (TAC-9401) — modelo de datos Coliving: Suscripción, Grupo de Facturación, External IDs, homologación con PISA y migración interna Fase 1.",
+      "key": true
+    },
+    {
+      "n": 2,
+      "t": "Estructura de datos brownfield",
+      "d": "El org tiene código en producción. Los campos CUC y PisaServiceAccount_Id ya existen; el Billing Group es el único objeto nuevo. El impacto en código existente es bajo y medido."
+    },
+    {
+      "n": 3,
+      "t": "Dependencia de contrato PISA",
+      "d": "MS-02 (back-propagación TMF641) y el 100% de campos de COL-03 (tabla de equivalencias) dependen de la entrega del inventario de campos PISA — comprometida para 27/10/2026."
+    },
+    {
+      "n": 4,
+      "t": "MACD fuera de este SPEC",
+      "d": "El escenario MACD (cambios en servicios activos desde PISA) se cubre en SPEC-COL-02 y SPEC-COL-03, planificados para 27/10/2026. Hasta que existan, el path MACD es manual.",
+      "key": true
+    }
+  ],
+  "numbers": {
+    "kpi": [
+      {
+        "v": "49–81",
+        "l": "SP Base",
+        "small": "suma del story map antes de ajustes"
+      },
+      {
+        "v": "74–123",
+        "l": "SP Ajustado (central: ~98)",
+        "small": "+test 12.5% · contingencia 35%/50% por squad"
+      },
+      {
+        "v": "1.080 h",
+        "l": "FTE-horas productivas (central)",
+        "small": "antes de la conversión ÷ factor de facturación"
+      },
+      {
+        "v": "2 sprints",
+        "l": "Duración (central)",
+        "small": "ruta crítica: Coliving y Migración · sprints de 3 semanas"
+      }
+    ],
+    "lens": [
+      {
+        "key": "effort",
+        "label": "Esfuerzo comparable",
+        "desc": "Puntos convertidos a horas a productividad fija para comparación entre ROMs.",
+        "rows": [
+          {
+            "scenario": "Optimista",
+            "points": "74",
+            "hours": "630 h"
+          },
+          {
+            "scenario": "Central",
+            "points": "98",
+            "hours": "1.080 h"
+          },
+          {
+            "scenario": "Pesimista",
+            "points": "123",
+            "hours": "1.260 h"
+          }
+        ]
+      },
+      {
+        "key": "calendar",
+        "label": "Calendario de entrega",
+        "desc": "Mismo backlog en modelo de ruta crítica — resultado, no supuesto.",
+        "rows": [
+          {
+            "scenario": "Optimista",
+            "sprints": "1 sprint",
+            "duration": "3 semanas · ~0.8 meses"
+          },
+          {
+            "scenario": "Central",
+            "sprints": "2 sprints",
+            "duration": "6 semanas · 1.5 meses"
+          },
+          {
+            "scenario": "Pesimista",
+            "sprints": "2 sprints",
+            "duration": "6 semanas · 1.5 meses"
+          }
+        ]
+      }
+    ],
+    "billedScenarios": [
+      {
+        "factor": 0.75,
+        "label": "Contratado al 75% (base — 6h en jornada de 8h)",
+        "hours": "840 / 1.440 / 1.680 h (opt/cent/pess)"
+      },
+      {
+        "factor": 0.8,
+        "label": "Contratado al 80%",
+        "hours": "788 / 1.350 / 1.575 h"
+      },
+      {
+        "factor": 0.85,
+        "label": "Contratado al 85%",
+        "hours": "741 / 1.271 / 1.482 h"
+      }
+    ]
+  },
+  "scenarios": [
+    {
+      "name": "Optimista",
+      "sprints": 1,
+      "dur": "~3 semanas · ~0.8 meses",
+      "basis": "SP mín con contingencia ÷ velocidad alta · ruta crítica: Coliving (35÷50)"
+    },
+    {
+      "name": "Central",
+      "sprints": 2,
+      "dur": "~6 semanas · 1.5 meses",
+      "basis": "SP medio con contingencia ÷ velocidad media · ruta crítica: Coliving (47÷42.5)"
+    },
+    {
+      "name": "Pesimista",
+      "sprints": 2,
+      "dur": "~6 semanas · 1.5 meses",
+      "basis": "SP máx con contingencia ÷ velocidad baja · ruta crítica: Coliving (59÷35)"
+    }
+  ],
+  "lanes": [
+    {
+      "track": "Coliving y Migración",
+      "dom": "modelo de datos · migración Fase 1",
+      "spr": [
+        1,
+        2,
+        2
+      ],
+      "crit": true
+    },
+    {
+      "track": "OM",
+      "dom": "assetización · homologación",
+      "spr": [
+        1,
+        1,
+        2
+      ]
+    },
+    {
+      "track": "MuleSoft",
+      "dom": "TMF666 sync · TMF641 back-prop · API Catálogo",
+      "spr": [
+        1,
+        2,
+        2
+      ],
+      "near": true
+    },
+    {
+      "track": "Inventario PISA + contrato API",
+      "dom": "bloqueante externo — Telmex equipo PISA",
+      "spr": [
+        -1,
+        -1,
+        -1
+      ],
+      "overlay": true
+    }
+  ],
+  "assumptions": [
+    {
+      "n": 1,
+      "t": "ADP como acelerador",
+      "d": "Construcción con Agentic Delivery Platform. Sin ADP el headcount crecería ~30-40%.",
+      "key": true
+    },
+    {
+      "n": 2,
+      "t": "Sprints de 3 semanas · 90 FTE-h/persona",
+      "d": "6h/día × 15 días. Las FTE-horas son productivas — el factor 6h/8h ya incorpora el descuento de ceremonias."
+    },
+    {
+      "n": 3,
+      "t": "Test adjustment +12.5% en Coliving y OM",
+      "d": "Test automation funcional como parte del DoD de los squads de código. MuleSoft excluido (estrategia propia)."
+    },
+    {
+      "n": 4,
+      "t": "Contingencia diferenciada: 35% / 50%",
+      "d": "35% para Coliving y OM (modelo bien comprendido). 50% para MuleSoft (contrato API PISA pendiente — incertidumbre de integración legacy)."
+    },
+    {
+      "n": 5,
+      "t": "Derivación al 27.5% (midpoint 25-30%)",
+      "d": "Historias Derived (COL-06 de COL-05, TAC-295 de TAC-274, MS-02 de MS-01) al 27.5% del SP del Primary. Floor 1 SP."
+    }
+  ],
+  "method": [
+    {
+      "t": "SP en bandas Fibonacci",
+      "d": "Cada historia Primary recibe un rango min-max en la escala Fibonacci, dimensionado por complejidad de dominio y contexto brownfield."
+    },
+    {
+      "t": "Descuento por reuso en historias Derived",
+      "d": "Las historias que reutilizan un patrón establecido entran al 27.5% del SP del Primary, redondeado, floor 1.",
+      "formula": "SP derived = SP primary × 27.5% → round, floor 1"
+    },
+    {
+      "t": "Ajuste de tests y contingencia",
+      "d": "Test adjustment (+12.5%) sobre squads que producen código; contingencia diferenciada por squad (35% Coliving/OM, 50% MuleSoft).",
+      "formula": "SP ajustado = SP base × (1 + test%) × (1 + contingencia%)"
+    },
+    {
+      "t": "Ruta crítica, no suma de squads",
+      "d": "Los tres squads corren en paralelo. La duración es el squad con más sprints, no la suma. Ruta crítica: Coliving (cadena COL-01 → COL-03 → COL-04 → COL-05).",
+      "formula": "sprints = SP ajustado ÷ velocidad del squad"
+    }
+  ],
+  "domains": [
+    {
+      "code": "COL",
+      "name": "Coliving y Migración — Modelo de datos + Migración Fase 1",
+      "cont": "35%",
+      "base": 23,
+      "central": 47,
+      "blurb": "6 historias habilitadoras: creación del objeto custom Billing Group, activación de External IDs en objetos existentes, tabla de equivalencias PISA→SF, migración batch de clientes Fase 1, validación post-migración y vista de progreso. Es la ruta crítica del proyecto — la cadena COL-01 → COL-03 → COL-04 → COL-05 determina la duración.",
+      "note": "COL-03 parcialmente bloqueado hasta recibir inventario completo de campos PISA (esperado 27/10/2026).",
+      "items": [
+        [
+          "COL-01",
+          "Crear objeto custom Billing Group con External ID y picklist N Público/N Privado",
+          "tag-1",
+          4
+        ],
+        [
+          "COL-02",
+          "Confirmar External IDs en Consumer, Service Account y Billing Account",
+          "tag-1",
+          2
+        ],
+        [
+          "COL-03",
+          "Tabla de equivalencias PISA → SF (6 entidades) — PENDIENTE 100% campos PISA",
+          "tag-1",
+          6
+        ],
+        [
+          "COL-04",
+          "Migración interna Fase 1: crear Suscripción + Billing Group para assets activos",
+          "tag-1",
+          10
+        ],
+        [
+          "COL-05",
+          "Validación post-migración Fase 1: integridad por lote + cola de corrección",
+          "tag-1",
+          6
+        ],
+        [
+          "COL-06",
+          "Vista de progreso de migración por lote con detalle de errores",
+          "tag-2",
+          1
+        ]
+      ]
+    },
+    {
+      "code": "OM",
+      "name": "OM — Assetización y Homologación",
+      "cont": "35%",
+      "base": 11,
+      "central": 21,
+      "blurb": "4 historias: 2 existentes en Jira (TAC-274 y TAC-295 para fechas de instalación/activación) y 2 nuevas — creación automática de Suscripción + Billing Group en assetización de orden nueva (OM-01) y homologación bidireccional de IDs con PISA post-TMF641 (OM-02). Squad dependiente de que COL-01 esté entregado.",
+      "items": [
+        [
+          "TAC-274",
+          "Recibir y guardar la fecha de instalación de servicios (existente)",
+          "tag-1",
+          2
+        ],
+        [
+          "TAC-295",
+          "Guardar en el asset las fechas de productos aprovisionados (existente)",
+          "tag-2",
+          1
+        ],
+        [
+          "OM-01",
+          "Auto-crear Suscripción + Billing Group en assetización de orden nueva",
+          "tag-1",
+          6
+        ],
+        [
+          "OM-02",
+          "Homologación: actualizar Billing Group + Asset con External ID de PISA post-TMF641",
+          "tag-1",
+          4
+        ]
+      ]
+    },
+    {
+      "code": "MS",
+      "name": "MuleSoft — Integración PISA ↔ SF + API Catálogo",
+      "cont": "50%",
+      "base": 15,
+      "central": 30,
+      "blurb": "3 historias de integración: MS-01 sincronización TMF666 con upsert idempotente para 4 entidades + manejo de excepción producto inexistente; MS-02 back-propagación del ID de PISA al Billing Group y Asset post-TMF641; MS-03 API Catálogo v2.0 con 3 endpoints y 5 queries SOQL (spec completamente documentado en catalogo-api-spec). Contingencia al 50% por contrato API PISA pendiente.",
+      "note": "MS-03 puede iniciarse desde Sprint 0 — no tiene dependencias de otros squads.",
+      "items": [
+        [
+          "MS-01",
+          "Sincronización PISA ↔ SF — upsert 4 entidades + excepción producto inexistente (TMF666)",
+          "tag-1",
+          10
+        ],
+        [
+          "MS-02",
+          "Back-propagación ID PISA → Billing Group + Asset post-TMF641",
+          "tag-2",
+          3
+        ],
+        [
+          "MS-03",
+          "API Catálogo v2.0: 3 endpoints, 5 SOQL, DataWeave (TMF620)",
+          "tag-1",
+          6
+        ]
+      ]
+    }
+  ],
+  "integration": {
+    "tracks": [
+      {
+        "name": "TMF666 — Sincronización PISA ↔ SF (MS-01)",
+        "items": 1,
+        "spBase": "8–13",
+        "spAdjusted": "12–20",
+        "cont": "50%"
+      },
+      {
+        "name": "TMF641 — Back-propagación ID PISA (MS-02)",
+        "items": 1,
+        "spBase": "2–4",
+        "spAdjusted": "3–6",
+        "cont": "50%"
+      },
+      {
+        "name": "TMF620 — API Catálogo v2.0 (MS-03)",
+        "items": 1,
+        "spBase": "5–8",
+        "spAdjusted": "8–12",
+        "cont": "50%"
+      }
+    ],
+    "notes": [
+      {
+        "t": "ADR-001 Passive Core",
+        "d": "Salesforce publica Platform Events; MuleSoft suscribe y orquesta. No hay callouts Apex hacia sistemas externos. Todas las integraciones nuevas pasan por MuleSoft."
+      },
+      {
+        "t": "Bloqueante crítico MS-02",
+        "d": "El contrato API TMF641 (payload, endpoint, error codes) para la back-propagación de PISA → SF está pendiente de entrega por Telmex. MS-02 no puede refinarse técnicamente hasta su recepción."
+      }
+    ]
+  },
+  "team": [
+    {
+      "kind": "track",
+      "role": "Squad Coliving y Migración",
+      "hc": 3,
+      "comp": "1 Technical Architect + 2 Devs Salesforce",
+      "d": "Responsable de COL-E01 (modelo de datos) y COL-E02 (migración Fase 1). Ruta crítica. Velocidad: 35–50 SP/sprint de 3 semanas."
+    },
+    {
+      "kind": "track",
+      "role": "Squad OM",
+      "hc": 2,
+      "comp": "1 Technical Architect + 1 Dev Salesforce",
+      "d": "Responsable de OM-E01 (assetización y homologación). Depende de COL-01 para iniciar OM-01. Velocidad: 25–35 SP/sprint."
+    },
+    {
+      "kind": "track",
+      "role": "Squad MuleSoft",
+      "hc": 2,
+      "comp": "1 Architect MuleSoft + 1 Dev MuleSoft",
+      "d": "Responsable del integration track (TMF666, TMF641, API Catálogo TMF620). MS-03 inicia Sprint 0 sin dependencias. Velocidad: 20–28 SP/sprint. Contingencia 50%."
+    }
+  ],
+  "risks": [
+    {
+      "n": 1,
+      "hi": true,
+      "t": "MACD Coliving sin historia en este SPEC",
+      "d": "El escenario MACD (cambios desde PISA en clientes activos) es explícito en R-01 de SPEC-COL-01 pero no tiene historia aquí. SPEC-COL-02 y SPEC-COL-03 deben crearse el 27/10/2026. Hasta entonces el path MACD es manual.",
+      "drives": "scope gap"
+    },
+    {
+      "n": 2,
+      "hi": true,
+      "t": "Contrato API PISA para TMF641 pendiente",
+      "d": "MS-02 y el 100% de campos de COL-03 dependen del inventario de campos PISA. Entrega comprometida 27/10/2026. Si no llega, MS-02 entra con ACs incompletos y COL-03 se completa en Phase 2.",
+      "drives": "drives the range"
+    },
+    {
+      "n": 3,
+      "hi": true,
+      "t": "Naming casi idéntico en objetos distintos",
+      "d": "TMX_OM_Pisa_BillingAccount_Id (Billing Group nuevo) y TMX_OM_PisaBillingAccount_Id__c (Billing Account existente). Alto riesgo de confusión en ACs y código. Decisión 27/10/2026: usar API names exactos con objeto de pertenencia nombrado explícitamente."
+    },
+    {
+      "n": 4,
+      "t": "COL-04 puede escalar a 13 SP",
+      "d": "La migración batch de Fase 1 puede crecer si vlocity_cmt__Subscription__c tiene campos no-nulos adicionales no inventariados. Recomendado: spike en Sprint 0 antes de comprometer."
+    },
+    {
+      "n": 5,
+      "t": "Carga inicial masiva sin historia",
+      "d": "El Escenario 4 de SPEC-COL-01 (carga inicial de nuevos clientes desde PISA) no tiene historia. S4 delega al track de migración separado. No bloquea Fase 1."
+    }
+  ],
+  "appendix": {
+    "pillars": [
+      {
+        "kind": "in",
+        "title": "In scope — construcción",
+        "d": "Billing Group (objeto custom), External IDs en 4 entidades, tabla de equivalencias PISA→SF, assetización automática de Suscripción + Billing Group, homologación bidireccional de IDs, migración batch Fase 1 + validación, API Catálogo TMF620, sincronización TMF666."
+      },
+      {
+        "kind": "dep",
+        "title": "Overlay — condiciona la entrega",
+        "d": "Inventario de campos PISA (27/10/2026) desbloquea COL-03 y MS-02. Contrato API TMF641 desbloquea MS-02. SPEC-COL-02 y SPEC-COL-03 (27/10/2026) desbloquean el escenario MACD."
+      },
+      {
+        "kind": "out",
+        "title": "Out of scope",
+        "d": "MACD Coliving (SPEC-COL-02/03), carga inicial masiva (track migración), Post-venta/RTC/TTC, catálogo segmento Negocio (BS-CAT-03), gestión de prospectos/conversión (BS-VEN-01), modelo de identidad Consumer/Contact/ACR (BS-VEN-09)."
+      }
+    ],
+    "measured": {
+      "t": "Medido — no tocar sin re-medir",
+      "d": "13 historias · 3 squads · 7 personas. SP base 49-81. COL-04 con rango 8-13 SP basado en análisis de vlocity_cmt__Subscription__c. MS-01 con rango 8-13 SP por 4 entidades + excepción."
+    },
+    "calibration": {
+      "t": "Calibrable con el Arquitecto",
+      "d": "Asignación SP por historia (Fibonacci), porcentaje de derivación (27.5%), velocidad por squad (35-50 / 25-35 / 20-28 SP/sprint), contingencia (35%/50%), factor de facturación (75%/80%/85%)."
+    },
+    "exclusions": [
+      [
+        "MACD Coliving (Escenario 3)",
+        "SPEC-COL-02 (Convivencia) + SPEC-COL-03 (Sincronización MACD) — planificado 27/10/2026"
+      ],
+      [
+        "Carga inicial masiva desde PISA",
+        "S4 cerrado — track de migración separado (volumen: 129M assets)"
+      ],
+      [
+        "Post-venta / RTC / TTC",
+        "Futuros SPECs — scope separado"
+      ],
+      [
+        "Catálogo segmento Negocio",
+        "BS-CAT-03 (TAC-9210) — construcción en próximos 3 sprints"
+      ],
+      [
+        "Modelo identidad Consumer/Contact/ACR",
+        "BS-VEN-09 — scope Ventas"
+      ],
+      [
+        "Trouble Ticket / TMF621",
+        "Salesforce Case cubre sin integración externa — sin historia MuleSoft"
+      ]
+    ]
+  }
+}
+</script>
+    <script>
+      (function () {
+        "use strict";
+        var D = JSON.parse(document.getElementById("data").textContent);
+        var el = function (id) {
+          return document.getElementById(id);
+        };
+        var esc = function (s) {
+          return String(s).replace(/[&<>"']/g, function (c) {
+            return {
+              "&": "&amp;",
+              "<": "&lt;",
+              ">": "&gt;",
+              '"': "&quot;",
+              "'": "&#39;"
+            }[c];
+          });
+        };
+
+        /* ---------- HERO TRI (from numbers.kpi) ---------- */
+        el("hero-tri").innerHTML = D.numbers.kpi
+          .map(function (k) {
+            return (
+              '<div class="cell"><div class="v">' +
+              esc(k.v) +
+              '</div><div class="k">' +
+              esc(k.l) +
+              "</div></div>"
+            );
+          })
+          .join("");
+
+        /* ---------- PREMISES (solution) ---------- */
+        el("prem-grid").innerHTML = D.premises
+          .map(function (p) {
+            return (
+              '<div class="prem' +
+              (p.key ? " key" : "") +
+              '">' +
+              (p.key ? '<span class="key-badge">key</span>' : "") +
+              '<div class="pn">Premise ' +
+              p.n +
+              "</div>" +
+              "<h4>" +
+              esc(p.t) +
+              "</h4><p>" +
+              esc(p.d) +
+              "</p></div>"
+            );
+          })
+          .join("");
+
+        /* ---------- NUMBERS: KPI band + two-lens cards + billed scenarios ---------- */
+        el("numbers-kpi").innerHTML = D.numbers.kpi
+          .map(function (k) {
+            return (
+              '<div class="k"><div class="v">' +
+              esc(k.v) +
+              '</div><div class="l">' +
+              esc(k.l) +
+              "</div>" +
+              "<small>" +
+              esc(k.small) +
+              "</small></div>"
+            );
+          })
+          .join("");
+
+        el("numbers-lens").innerHTML = D.numbers.lens
+          .map(function (lc, i) {
+            var rowsHtml, headHtml;
+            if (lc.key === "effort") {
+              headHtml =
+                '<tr><th>Scenario</th><th class="n">Points</th><th class="n">Hours</th></tr>';
+              rowsHtml = lc.rows
+                .map(function (r) {
+                  return (
+                    "<tr><td><b>" +
+                    esc(r.scenario) +
+                    '</b></td><td class="n">' +
+                    esc(r.points) +
+                    '</td><td class="n">' +
+                    esc(r.hours) +
+                    "</td></tr>"
+                  );
+                })
+                .join("");
+            } else {
+              headHtml =
+                '<tr><th>Scenario</th><th class="n">Sprints</th><th>Duration</th></tr>';
+              rowsHtml = lc.rows
+                .map(function (r) {
+                  return (
+                    "<tr><td><b>" +
+                    esc(r.scenario) +
+                    '</b></td><td class="n">' +
+                    esc(r.sprints) +
+                    "</td><td>" +
+                    esc(r.duration) +
+                    "</td></tr>"
+                  );
+                })
+                .join("");
+            }
+            return (
+              '<div class="lc ' +
+              (i === 0 ? "one" : "two") +
+              '">' +
+              '<div class="lch"><span class="lk">' +
+              esc(lc.label) +
+              "</span><h4>" +
+              esc(lc.desc) +
+              "</h4></div>" +
+              "<table><thead>" +
+              headHtml +
+              "</thead><tbody>" +
+              rowsHtml +
+              "</tbody></table></div>"
+            );
+          })
+          .join("");
+
+        el("billed-scenarios").innerHTML = D.numbers.billedScenarios
+          .map(function (b) {
+            return (
+              '<tr><td class="n">' +
+              Math.round(b.factor * 100) +
+              "%</td><td>" +
+              esc(b.label) +
+              "</td>" +
+              '<td class="n">' +
+              esc(b.hours) +
+              "</td></tr>"
+            );
+          })
+          .join("");
+
+        /* ---------- SCHEDULE: scenario bar + swimlanes (signature) ---------- */
+        el("scenario-bar").innerHTML = D.scenarios
+          .map(function (sc, i) {
+            return (
+              '<button data-sc="' +
+              i +
+              '"' +
+              (i === 1 ? ' class="on"' : "") +
+              ">" +
+              esc(sc.name) +
+              '<span class="s">' +
+              sc.sprints +
+              " spr · " +
+              esc(sc.dur) +
+              "</span></button>"
+            );
+          })
+          .join("");
+
+        var maxSpr = Math.max.apply(
+          null,
+          D.scenarios.map(function (s) {
+            return s.sprints;
+          })
+        );
+        function renderLanes(sc) {
+          var meta = D.scenarios[sc];
+          el("scenario-meta").innerHTML =
+            "Scenario <b>" +
+            esc(meta.name) +
+            "</b> · critical path <b>" +
+            meta.sprints +
+            "</b> sprints · " +
+            esc(meta.dur) +
+            " · " +
+            esc(meta.basis);
+          el("lanes").innerHTML = D.lanes
+            .map(function (l) {
+              if (l.overlay) {
+                return (
+                  '<div class="lane overlay">' +
+                  '<div class="lname">' +
+                  esc(l.track) +
+                  '<span class="dom">' +
+                  esc(l.dom) +
+                  "</span></div>" +
+                  '<div class="track"><div class="bar" style="width:100%"><span>whole calendar · low intensity</span></div></div>' +
+                  '<div class="spr">·</div></div>'
+                );
+              }
+              var s = l.spr[sc];
+              var pct = Math.max(6, Math.round((s / maxSpr) * 100));
+              var cls = l.crit ? " crit" : l.near ? " near" : "";
+              var flag = l.crit
+                ? '<span class="crit-flag">critical path</span>'
+                : l.near
+                  ? '<span class="near-flag">close behind</span>'
+                  : "";
+              return (
+                '<div class="lane' +
+                cls +
+                '">' +
+                '<div class="lname">' +
+                esc(l.track) +
+                '<span class="dom">' +
+                esc(l.dom) +
+                flag +
+                "</span></div>" +
+                '<div class="track"><div class="bar" style="width:' +
+                pct +
+                '%"><span>' +
+                s +
+                " spr</span></div></div>" +
+                '<div class="spr">' +
+                s +
+                "</div></div>"
+              );
+            })
+            .join("");
+        }
+        renderLanes(1);
+        Array.prototype.forEach.call(
+          el("scenario-bar").children,
+          function (btn) {
+            btn.addEventListener("click", function () {
+              Array.prototype.forEach.call(
+                el("scenario-bar").children,
+                function (b) {
+                  b.classList.remove("on");
+                }
+              );
+              btn.classList.add("on");
+              renderLanes(parseInt(btn.getAttribute("data-sc"), 10));
+            });
+          }
+        );
+
+        /* ---------- ASSUMPTIONS (assumptions) ---------- */
+        el("assump-grid").innerHTML = D.assumptions
+          .map(function (a) {
+            return (
+              '<div class="prem' +
+              (a.key ? " key" : "") +
+              '">' +
+              (a.key ? '<span class="key-badge">key</span>' : "") +
+              '<div class="pn">Assumption ' +
+              a.n +
+              "</div>" +
+              "<h4>" +
+              esc(a.t) +
+              "</h4><p>" +
+              esc(a.d) +
+              "</p></div>"
+            );
+          })
+          .join("");
+
+        /* ---------- METHOD (steps) ---------- */
+        el("method-steps").innerHTML = D.method
+          .map(function (s) {
+            return (
+              '<div class="step"><div class="sn"></div><div>' +
+              "<h4>" +
+              esc(s.t) +
+              "</h4><p>" +
+              esc(s.d) +
+              "</p>" +
+              (s.formula
+                ? '<div class="formula">' + esc(s.formula) + "</div>"
+                : "") +
+              "</div></div>"
+            );
+          })
+          .join("");
+
+        /* ---------- DOMAINS (accordion) ---------- */
+        function itemRow(it) {
+          // [id, label, tag, pts]
+          return (
+            "<tr>" +
+            '<td class="sid">' +
+            esc(it[0]) +
+            "</td>" +
+            '<td class="desc">' +
+            esc(it[1]) +
+            "</td>" +
+            '<td><span class="tag">' +
+            esc(it[2]) +
+            "</span></td>" +
+            '<td class="n">' +
+            it[3] +
+            "</td></tr>"
+          );
+        }
+        el("domains").innerHTML = D.domains
+          .map(function (dm) {
+            var head =
+              '<div class="dhead" role="button" tabindex="0">' +
+              '<div class="dt"><span class="code">' +
+              esc(dm.code) +
+              "</span><h3>" +
+              esc(dm.name) +
+              "</h3></div>" +
+              '<div class="meta">' +
+              '<span class="sp">' +
+              dm.base +
+              " pts base</span>" +
+              '<span class="sp c">' +
+              dm.central +
+              " central</span>" +
+              '<span class="tag">contingency ' +
+              esc(dm.cont) +
+              "</span>" +
+              '<span class="chev">&#9656;</span>' +
+              "</div>" +
+              "</div>";
+            var body =
+              '<div class="dbody">' +
+              '<div class="blurb">' +
+              esc(dm.blurb) +
+              "</div>" +
+              '<table><thead><tr><th>ID</th><th>Story</th><th>Reuse tag</th><th class="n">Points</th></tr></thead><tbody>' +
+              dm.items.map(itemRow).join("") +
+              '<tr class="total"><td>Base ' +
+              esc(dm.code) +
+              '</td><td colspan="2">contingency ' +
+              esc(dm.cont) +
+              " &rarr; " +
+              dm.central +
+              " central</td>" +
+              '<td class="n">' +
+              dm.base +
+              "</td></tr>" +
+              "</tbody></table>" +
+              (dm.note
+                ? '<div class="note-b">' + esc(dm.note) + "</div>"
+                : "") +
+              "</div>";
+            return (
+              '<div class="dom" data-dom="' +
+              esc(dm.code) +
+              '">' +
+              head +
+              body +
+              "</div>"
+            );
+          })
+          .join("");
+
+        Array.prototype.forEach.call(
+          document.querySelectorAll("#domains .dom .dhead"),
+          function (h) {
+            var toggle = function () {
+              h.parentNode.classList.toggle("open");
+            };
+            h.addEventListener("click", toggle);
+            h.addEventListener("keydown", function (e) {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                toggle();
+              }
+            });
+          }
+        );
+        el("expand-all").addEventListener("click", function () {
+          Array.prototype.forEach.call(
+            document.querySelectorAll("#domains .dom"),
+            function (d) {
+              d.classList.add("open");
+            }
+          );
+        });
+        el("collapse-all").addEventListener("click", function () {
+          Array.prototype.forEach.call(
+            document.querySelectorAll("#domains .dom"),
+            function (d) {
+              d.classList.remove("open");
+            }
+          );
+        });
+
+        /* ---------- INTEGRATION ---------- */
+        el("integ-tracks").innerHTML = D.integration.tracks
+          .map(function (t) {
+            return (
+              "<tr><td>" +
+              esc(t.name) +
+              '</td><td class="n">' +
+              t.items +
+              "</td>" +
+              '<td class="n">' +
+              esc(t.spBase) +
+              '</td><td class="n">' +
+              esc(t.spAdjusted) +
+              "</td><td>" +
+              esc(t.cont) +
+              "</td></tr>"
+            );
+          })
+          .join("");
+        el("integ-notes").innerHTML = D.integration.notes
+          .map(function (n) {
+            return (
+              '<div class="card"><h4>' +
+              esc(n.t) +
+              "</h4><p>" +
+              esc(n.d) +
+              "</p></div>"
+            );
+          })
+          .join("");
+
+        /* ---------- TEAM ---------- */
+        el("team-grid").innerHTML = D.team
+          .map(function (m) {
+            return (
+              '<div class="tm ' +
+              esc(m.kind) +
+              '">' +
+              '<div class="hc">' +
+              m.hc +
+              "</div>" +
+              '<div class="role">' +
+              esc(m.role) +
+              "</div>" +
+              "<h4>" +
+              esc(m.comp) +
+              "</h4>" +
+              "<p>" +
+              esc(m.d) +
+              "</p></div>"
+            );
+          })
+          .join("");
+
+        /* ---------- RISKS ---------- */
+        el("risks").innerHTML = D.risks
+          .map(function (r) {
+            return (
+              '<div class="risk ' +
+              (r.hi ? "hi" : "lo") +
+              '">' +
+              '<div class="rh"><span class="rn">Risk #' +
+              r.n +
+              "</span><h4>" +
+              esc(r.t) +
+              "</h4></div>" +
+              "<p>" +
+              esc(r.d) +
+              "</p>" +
+              (r.drives
+                ? '<span class="drives">' + esc(r.drives) + "</span>"
+                : "") +
+              "</div>"
+            );
+          })
+          .join("");
+
+        /* ---------- APPENDIX ---------- */
+        el("pillars-appendix").innerHTML = D.appendix.pillars
+          .map(function (p) {
+            return (
+              '<div class="pillar ' +
+              esc(p.kind) +
+              '"><span class="st">' +
+              esc(p.title) +
+              "</span>" +
+              "<p>" +
+              esc(p.d) +
+              "</p></div>"
+            );
+          })
+          .join("");
+        el("measured-calibration").innerHTML =
+          '<div class="card"><h4>' +
+          esc(D.appendix.measured.t) +
+          "</h4><p>" +
+          esc(D.appendix.measured.d) +
+          "</p></div>" +
+          '<div class="card"><h4>' +
+          esc(D.appendix.calibration.t) +
+          "</h4><p>" +
+          esc(D.appendix.calibration.d) +
+          "</p></div>";
+        el("excl").innerHTML =
+          "<table><thead><tr><th>Excluded</th><th>Rationale</th></tr></thead><tbody>" +
+          D.appendix.exclusions
+            .map(function (e) {
+              return (
+                "<tr><td><b>" +
+                esc(e[0]) +
+                '</b></td><td style="color:var(--muted)">' +
+                esc(e[1]) +
+                "</td></tr>"
+              );
+            })
+            .join("") +
+          "</tbody></table>";
+      })();
+    </script>
+  </body>
+</html>
