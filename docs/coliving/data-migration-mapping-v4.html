@@ -1,0 +1,1340 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mapeo Migracion de Datos v2 - Telmex TAC</title>
+<style>
+
+:root {
+  --sf-navy:#032D60; --sf-blue:#0176D3; --sf-light:#1B96FF; --sf-bg:#F3F2F2;
+  --req-bg:#fee2e2; --req-b:#ef4444; --req-t:#7f1d1d;
+  --cond-bg:#fef9c3; --cond-b:#eab308; --cond-t:#713f12;
+  --opc-bg:#dcfce7; --opc-b:#22c55e; --opc-t:#14532d;
+  --calc-bg:#e0e7ff; --calc-b:#6366f1; --calc-t:#1e1b4b;
+  --in-org-bg:#d1fae5; --in-org-b:#10b981; --in-org-t:#064e3b;
+  --warn-bg:#fef3c7; --warn-b:#f59e0b; --warn-t:#78350f;
+  --new-bg:#dbeafe; --new-b:#3b82f6; --new-t:#1e3a8a;
+  --border:#e2e8f0; --row-alt:#f8fafc;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',system-ui,sans-serif;font-size:13px;color:#1e293b;background:var(--sf-bg);display:flex;flex-direction:column;min-height:100vh}
+header{background:linear-gradient(135deg,var(--sf-navy),var(--sf-blue));color:#fff;padding:20px 32px;flex-shrink:0}
+header h1{font-size:20px;font-weight:700;letter-spacing:-.3px}
+header p{font-size:12px;opacity:.8;margin-top:4px}
+.tag{display:inline-block;background:rgba(255,255,255,.18);border-radius:4px;padding:2px 8px;font-size:11px;margin-top:6px;margin-right:4px;border:1px solid rgba(255,255,255,.3)}
+.layout{display:flex;flex:1;overflow:hidden}
+.sidebar{width:220px;min-width:180px;background:#fff;border-right:1px solid var(--border);overflow-y:auto;flex-shrink:0;position:sticky;top:0;height:100vh}
+.sidebar h3{font-size:10px;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:.6px;padding:16px 14px 8px}
+.sidebar a{display:block;padding:8px 14px;font-size:12px;font-weight:500;color:#475569;text-decoration:none;border-left:3px solid transparent;transition:all .15s}
+.sidebar a:hover{background:#f1f5f9;color:var(--sf-blue)}
+.sidebar a.active{background:#eff6ff;color:var(--sf-blue);border-left-color:var(--sf-blue);font-weight:600}
+.entity-badge{display:inline-block;font-size:10px;padding:1px 5px;border-radius:3px;margin-left:4px;background:#e2e8f0;color:#64748b}
+.entity-badge.newb{background:#dbeafe;color:#1e3a8a}
+.content{flex:1;overflow-y:auto;padding:24px 28px;display:flex;flex-direction:column;gap:28px}
+.legend{background:#fff;border-radius:8px;box-shadow:0 1px 3px rgba(0,0,0,.08);padding:12px 16px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.legend-t{font-size:11px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.4px;margin-right:2px}
+.legend-sep{color:#cbd5e1;margin:0 4px}
+.card{background:#fff;border-radius:10px;box-shadow:0 1px 3px rgba(0,0,0,.1);overflow:hidden}
+.card-hdr{color:#fff;padding:14px 18px}
+.card-hdr h2{font-size:14px;font-weight:700}
+.card-hdr .sf-name{font-family:monospace;font-size:11px;opacity:.7;margin-top:3px}
+.card-hdr .desc{font-size:11px;opacity:.8;margin-top:4px;max-width:900px}
+.table-toolbar{display:flex;gap:8px;align-items:center;padding:8px 12px;background:#f8fafc;border-bottom:1px solid var(--border)}
+.btn-export,.btn-add{padding:4px 12px;font-size:11px;font-weight:600;border-radius:4px;border:none;cursor:pointer;transition:background .15s}
+.btn-export{background:var(--sf-navy);color:#fff}
+.btn-export:hover{background:#054285}
+.btn-add{background:#dcfce7;color:#14532d;border:1px solid #86efac}
+.btn-add:hover{background:#bbf7d0}
+.toolbar-note{font-size:11px;color:#94a3b8;margin-left:4px}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:1700px}
+thead tr{background:#f8fafc}
+thead th{padding:8px 10px;text-align:left;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:#64748b;border-bottom:2px solid var(--border);white-space:nowrap}
+tbody tr{border-bottom:1px solid var(--border)}
+tbody tr:last-child{border-bottom:none}
+tbody tr:nth-child(even):not(.section-row){background:var(--row-alt)}
+tbody td{padding:6px 10px;vertical-align:middle;line-height:1.5}
+.section-row td{padding:5px 10px;font-size:10px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.5px;background:#f1f5f9;border-bottom:2px solid #e2e8f0;font-style:italic}
+td.num{color:#94a3b8;font-size:11px;width:32px;white-space:nowrap;text-align:center}
+td.api{font-family:'Cascadia Code','Consolas',monospace;font-size:11px;color:#1d4ed8;white-space:nowrap}
+td.field-label{font-size:12px;font-weight:500}
+td.rule{font-size:11px;color:#475569;max-width:280px}
+.badge{display:inline-flex;align-items:center;padding:2px 7px;border-radius:10px;font-size:10px;font-weight:700;white-space:nowrap}
+.req{background:var(--req-bg);color:var(--req-t);border:1px solid var(--req-b)}
+.cond{background:var(--cond-bg);color:var(--cond-t);border:1px solid var(--cond-b)}
+.opc{background:var(--opc-bg);color:var(--opc-t);border:1px solid var(--opc-b)}
+.calc{background:var(--calc-bg);color:var(--calc-t);border:1px solid var(--calc-b)}
+.in-org{background:var(--in-org-bg);color:var(--in-org-t);border:1px solid var(--in-org-b)}
+.warn{background:var(--warn-bg);color:var(--warn-t);border:1px solid var(--warn-b)}
+.new-field{background:var(--new-bg);color:var(--new-t);border:1px solid var(--new-b)}
+.cell-input{border:1px solid #e2e8f0;border-radius:4px;padding:3px 6px;font-size:11px;font-family:'Cascadia Code','Consolas',monospace;color:#374151;width:100%;min-width:120px;background:#fff;transition:border-color .15s}
+.cell-input:focus{outline:none;border-color:var(--sf-light);box-shadow:0 0 0 2px rgba(27,150,255,.2)}
+.crit{background:#fff7ed;border-top:1px solid #fed7aa;padding:10px 16px}
+.crit h4{font-size:10px;font-weight:700;color:#c2410c;text-transform:uppercase;letter-spacing:.5px;margin-bottom:5px}
+.crit ul{list-style:none;display:flex;flex-direction:column;gap:3px}
+.crit li{font-size:11px;color:#7c2d12;padding-left:14px;position:relative}
+.crit li::before{content:"!";position:absolute;left:0;font-weight:700;color:#c2410c}
+.load-order{background:#fff;border-radius:10px;box-shadow:0 1px 3px rgba(0,0,0,.1);padding:18px 20px}
+.load-order h3{font-size:13px;font-weight:600;color:var(--sf-navy);margin-bottom:12px}
+.steps{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.step{display:flex;align-items:center;gap:6px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;padding:6px 10px}
+.step-num{width:22px;height:22px;border-radius:50%;background:var(--sf-blue);color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.step-label{font-size:11px;font-weight:600}
+.step-note{font-size:10px;color:#94a3b8}
+.arrow{color:#cbd5e1;font-size:16px;padding:0 2px}
+footer{background:#fff;border-top:1px solid var(--border);text-align:center;padding:12px;color:#94a3b8;font-size:11px;flex-shrink:0}
+
+.cell-input[rows] { resize: vertical; min-height: 30px; font-size: 11px; }
+#save-bar { position: sticky; top: 0; z-index: 200; background: #032D60;
+  color: #fff; display: flex; align-items: center; gap: 12px;
+  padding: 7px 20px; font-size: 12px; }
+#save-bar button { background: #22C55E; color: #fff; border: none;
+  padding: 5px 16px; border-radius: 5px; font-size: 12px; font-weight: 700;
+  cursor: pointer; }
+#save-bar button:hover { background: #16a34a; }
+#save-status { font-size: 11px; opacity: .75; }
+td.actions { white-space: nowrap; min-width: 170px; }
+th.actions-h { min-width: 170px; }
+td.actions select { font-size: 11px; padding: 2px 4px; border: 1px solid #cbd5e1; border-radius: 4px; max-width: 130px; }
+td.actions .btn-del { border: 1px solid #fecaca; background: #fef2f2; color: #b91c1c; border-radius: 4px; cursor: pointer; font-size: 11px; padding: 2px 6px; margin-left: 4px; }
+td.actions .btn-del:hover { background: #fee2e2; }
+tr.manual > td:first-child { box-shadow: inset 3px 0 0 #f59e0b; }
+tr.manual .cell-input.api-in { color: #1d4ed8; }
+.section-row.manual-section td { background: #fffbeb; color: #92400e; }
+#tabs { display: flex; gap: 2px; background: #fff; border-bottom: 1px solid var(--border); padding: 0 24px; position: sticky; top: 34px; z-index: 150; }
+#tabs button { border: none; background: none; padding: 10px 18px; font-size: 13px; font-weight: 600; color: #64748b; cursor: pointer; border-bottom: 3px solid transparent; }
+#tabs button:hover { color: var(--sf-blue); }
+#tabs button.active { color: var(--sf-blue); border-bottom-color: var(--sf-blue); }
+.tabpane { display: none; flex: 1; padding: 20px 28px; }
+.tabpane.active { display: block; }
+.rel-intro { font-size: 12px; color: #64748b; margin-bottom: 10px; max-width: 900px; }
+.rel-card { background: #fff; border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,.1); overflow-x: auto; }
+.rel-card table { min-width: 1100px; }
+.rel-card select.cell-input, .rel-card input.cell-input { font-family: inherit; }
+.rel-card select.missing { border-color: #ef4444; background: #fef2f2; }
+.rel-del { border: 1px solid #fecaca; background: #fef2f2; color: #b91c1c; border-radius: 4px; cursor: pointer; padding: 2px 8px; }
+.diag-bar { display: flex; gap: 10px; align-items: center; margin-bottom: 10px; font-size: 12px; flex-wrap: wrap; }
+.diag-bar select, .diag-bar button { font-size: 12px; padding: 4px 10px; border: 1px solid #cbd5e1; border-radius: 4px; background: #fff; cursor: pointer; }
+#diag-wrap { background: #fff; border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,.1); overflow: auto; height: calc(100vh - 210px); min-height: 400px;
+  background-image: radial-gradient(#e2e8f0 1px, transparent 1px); background-size: 20px 20px; }
+#diag-svg text { font-family: 'Cascadia Code','Consolas',monospace; font-size: 11px; }
+#diag-svg .ent-hdr { cursor: grab; }
+#diag-svg .rel-line { fill: none; stroke: #64748b; stroke-width: 1.6; }
+#diag-svg .rel-line:hover { stroke: #dc2626; stroke-width: 2.6; }
+</style>
+</head>
+<body>
+<div id="save-bar">
+  <span>&#128190; Mapeo de Migracion &mdash; Telmex TAC</span>
+  <button onclick="saveAll()">Guardar</button>
+  <button onclick="exportBackup()" style="background:#0176D3" title="Descarga un archivo .json con todo tu trabajo">Exportar respaldo</button>
+  <button onclick="document.getElementById('backup-file').click()" style="background:#0176D3" title="Carga un respaldo .json en este navegador">Importar respaldo</button>
+  <input type="file" id="backup-file" accept=".json,application/json" style="display:none" onchange="importBackup(this)">
+  <span id="save-status">Sin cambios guardados</span>
+  <span style="margin-left:auto;font-size:11px;opacity:.6">Auto-guardado activado &middot; Ctrl+S para guardar</span>
+</div>
+<header>
+  <h1>Planilla de Mapeo de Migracion de Datos &mdash; v2</h1>
+  <p>Telmex TAC &middot; Salesforce Communications Cloud &middot; Sistema legado: PISA</p>
+  <span class="tag">Org: TMX_prodreview</span>
+  <span class="tag">API v67.0</span>
+  <span class="tag">V2 Model: Oct 2026</span>
+  <span class="tag">Generado: 2026-10-21</span>
+</header>
+<div id="tabs">
+  <button class="active" data-tab="tab-mapeo">Mapeo de campos</button>
+  <button data-tab="tab-relaciones">Relaciones</button>
+  <button data-tab="tab-diagrama">Diagrama ER</button>
+</div>
+<div class="layout" id="tab-mapeo">
+  <nav class="sidebar">
+    <h3>Entidades</h3>
+    <a href="#consumer">1. Consumer Account</a>
+    <a href="#billing">2. Billing Account</a>
+    <a href="#service">3. Service Account</a>
+    <a href="#contact">4. Contact</a>
+    <a href="#asset">5. Asset</a>
+    <a href="#suscripcion">6. Suscripcion <span class="entity-badge">vlocity</span></a>
+    <a href="#grupo">7. Grupo Facturacion <span class="entity-badge newb">NEW</span></a>
+    <a href="#orden">Orden de carga</a>
+    <h3 style="margin-top:20px">Estado en org</h3>
+    <div style="padding:0 14px;display:flex;flex-direction:column;gap:4px;margin-bottom:12px">
+      <span class="badge in-org" style="justify-content:center">IN_ORG</span>
+      <span style="font-size:10px;color:#64748b">Confirmado en TMX_prodreview</span>
+      <span class="badge warn" style="justify-content:center;margin-top:4px">WARNING</span>
+      <span style="font-size:10px;color:#64748b">Propuesto en V2 doc, no confirmado</span>
+      <span class="badge new-field" style="justify-content:center;margin-top:4px">NEW</span>
+      <span style="font-size:10px;color:#64748b">Entidad/campo nuevo, no en org</span>
+    </div>
+  </nav>
+  <div class="content">
+
+<div class="legend">
+  <span class="legend-t">Obligatoriedad:</span>
+  <span class="badge req">REQ</span> &nbsp;Obligatorio
+  <span class="badge cond">COND</span> &nbsp;Condicional
+  <span class="badge opc">OPC</span> &nbsp;Opcional
+  <span class="badge calc">CALC</span> &nbsp;Calculado
+  <span class="legend-sep">|</span>
+  <span class="legend-t">Estado en org:</span>
+  <span class="badge in-org">IN_ORG</span> &nbsp;confirmado en TMX_prodreview &nbsp;
+  <span class="badge warn">WARNING</span> &nbsp;propuesto/no confirmado &nbsp;
+  <span class="badge new-field">NEW</span> &nbsp;nuevo / no existe en org
+  <span class="legend-sep">|</span>
+  <span style="font-size:11px;color:#374151">[PII] campo sensible &nbsp; [EXT-ID] External ID para upsert &nbsp; [LOOKUP] resolucion FK &nbsp; [CALC] valor derivado</span>
+</div>
+
+<div class="card" id="consumer">
+  <div class="card-hdr" style="background:#032D60">
+    <h2>1 &middot; Consumer Account</h2>
+    <div class="sf-name">Account / RecordType: Consumer (DeveloperName: Consumer)</div>
+    <div class="desc">Cliente individual (persona fisica o moral). Raiz de la jerarquia de cuentas. ParentId siempre null.</div>
+  </div>
+  <div class="table-toolbar">
+    <button class="btn-export" onclick="exportCSV('consumer')">Exportar CSV</button>
+    <button class="btn-add" onclick="addRow('consumer')">+ Agregar campo</button>
+    <span class="toolbar-note">Los cambios no se persisten al recargar &mdash; usa Exportar CSV para guardar.</span>
+  </div>
+  <div class="table-wrap">
+  <table id="tbl-consumer">
+    <thead><tr><th style="width:32px">#</th><th>Campo Salesforce</th><th>API Name</th><th>Tipo SF</th><th>Obligatoriedad</th><th>Estado</th><th style="min-width:140px">Path Legacy</th><th style="min-width:140px">Campo Legacy</th><th>Reglas de Transformacion</th><th style="min-width:160px">Notas y Comentarios</th></tr></thead>
+    <tbody>
+<tr class="section-row"><td colspan="9">--- Campos Estandar ---</td></tr>
+<tr><td class="num">1</td><td class="field-label">Nombre de cuenta</td><td class="api">Name</td><td>Text(255)</td><td><span class="badge req">REQ</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">Concatenar: TMX_VNT_Apellido_Paterno__c + TMX_VNT_Apellido_Materno__c + TMX_VNT_Nombre__c. Normalizar Title Case.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr><td class="num">2</td><td class="field-label">Tipo de registro</td><td class="api">RecordTypeId</td><td>Lookup</td><td><span class="badge calc">CALC</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">[CALC] Nombre real: Consumer (DeveloperName: Consumer). Id: 012Hp000001oh0YIAQ.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr><td class="num">3</td><td class="field-label">Propietario</td><td class="api">OwnerId</td><td>Lookup</td><td><span class="badge req">REQ</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">[CALC] Asignar al Integration User en carga inicial.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr class="section-row"><td colspan="9">--- Nombre ---</td></tr>
+<tr><td class="num">4</td><td class="field-label">Nombre</td><td class="api">TMX_VNT_Nombre__c</td><td>Text(25)</td><td><span class="badge req">REQ</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">Normalizar Title Case. Max 25 chars.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr><td class="num">5</td><td class="field-label">Apellido Paterno</td><td class="api">TMX_VNT_Apellido_Paterno__c</td><td>Text(25)</td><td><span class="badge req">REQ</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">Normalizar Title Case. Max 25 chars.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr><td class="num">6</td><td class="field-label">Apellido Materno</td><td class="api">TMX_VNT_Apellido_Materno__c</td><td>Text(25)</td><td><span class="badge opc">OPC</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">Normalizar Title Case. Max 25 chars. Puede ser nulo.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr><td class="num">7</td><td class="field-label">Nombre / Razon Social</td><td class="api">TMX_VNT_NombreRazonSocial__c</td><td>Text(150)</td><td><span class="badge cond">COND</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">Para clientes PM (persona moral). Max 150 chars.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr class="section-row"><td colspan="9">--- Identificacion ---</td></tr>
+<tr><td class="num">8</td><td class="field-label">RFC [PII]</td><td class="api">TMX_VNT_RFC__c</td><td>Text(13)</td><td><span class="badge cond">COND</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">Validar formato: 13 chars persona fisica, 12 persona moral. Normalizar mayusculas.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr><td class="num">9</td><td class="field-label">Sin RFC (bandera)</td><td class="api">TMX_VNT_Sin_RFC__c</td><td>Casilla</td><td><span class="badge cond">COND</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">true si el cliente no tiene RFC. En ese caso dejar TMX_VNT_RFC__c vacio.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr><td class="num">10</td><td class="field-label">Tipo Persona</td><td class="api">TMX_VNT_Tipo_Persona__c</td><td>Picklist</td><td><span class="badge req">REQ</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">Mapear valores: PF / PM / PFAE. Revisar picklist en org. RFC 12 = PM, RFC 13 = PF.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr><td class="num">11</td><td class="field-label">Tipo de Cliente</td><td class="api">TMX_VNT_Tipo_de_Cliente__c</td><td>Picklist</td><td><span class="badge cond">COND</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">Mapear valores del legado. Revisar picklist en org.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr><td class="num">12</td><td class="field-label">Tipo de Documento</td><td class="api">TMX_VNT_TipoDocumento__c</td><td>Picklist</td><td><span class="badge cond">COND</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">Tipo de documento de identidad presentado.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr><td class="num">13</td><td class="field-label">Numero Documento</td><td class="api">TMX_VNT_Numero_Documento__c</td><td>Text(20)</td><td><span class="badge cond">COND</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">Numero del documento de identidad. Max 20 chars.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr class="section-row"><td colspan="9">--- ID Legado / PISA ---</td></tr>
+<tr><td class="num">14</td><td class="field-label">CUC - Codigo Unico Cliente [EXT-ID]</td><td class="api">TMX_OM_CUC__c</td><td>Text(10)</td><td><span class="badge req">REQ</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">Codigo Unico de Cliente de PISA. External ID funcional. Max 10 chars. Clave para rastreabilidad y deduplicacion.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr><td class="num">15</td><td class="field-label">Id Legado PISA [propuesto]</td><td class="api">TMX_CROSS_Id_Legado_PISA__c</td><td>Text(18)</td><td><span class="badge cond">COND</span></td><td><span class="badge warn">WARNING</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">[V2 doc sec. 12.7] ID de PISA como llave tecnica de migracion. Campo propuesto, no confirmado en org.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr class="section-row"><td colspan="9">--- Atributos V2 (propuestos) ---</td></tr>
+<tr><td class="num">16</td><td class="field-label">Id Fiscal Unico [propuesto]</td><td class="api">Id_Fiscal_Unico__c</td><td>Text(40)</td><td><span class="badge cond">COND</span></td><td><span class="badge warn">WARNING</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">[V2 doc sec 7.7] External ID unico = Tipo Persona + CURP/RFC/Pasaporte. Base de duplicados e integraciones. Propuesto.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr><td class="num">17</td><td class="field-label">Estatus Identidad [propuesto]</td><td class="api">Estatus_Identidad__c</td><td>Picklist</td><td><span class="badge cond">COND</span></td><td><span class="badge warn">WARNING</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">[V2 doc sec 12.1, 12.7] No validada / Parcial / Validada. Para registros migrados de PISA. Campo propuesto.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr><td class="num">18</td><td class="field-label">Origen Registro [propuesto]</td><td class="api">Origen_Registro__c</td><td>Picklist</td><td><span class="badge cond">COND</span></td><td><span class="badge warn">WARNING</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">[V2 doc sec 12.7] Indica si el registro proviene de PISA o de alta nueva. Campo propuesto.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr class="section-row"><td colspan="9">--- Datos Fiscales ---</td></tr>
+<tr><td class="num">19</td><td class="field-label">Regimen Fiscal</td><td class="api">TMX_VNT_Regimen_Fiscal__c</td><td>Picklist</td><td><span class="badge cond">COND</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">Mapear regimen fiscal. Relevante para facturacion electronica (CFDI).</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr><td class="num">20</td><td class="field-label">Uso de CFDI</td><td class="api">TMX_VNT_Uso_de_CDFI__c</td><td>Picklist</td><td><span class="badge cond">COND</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">Uso de CFDI. Revisar valores en org.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr><td class="num">21</td><td class="field-label">CP Fiscal</td><td class="api">TMX_VNT_Codigo_Postal_fiscal__c</td><td>Text(5)</td><td><span class="badge cond">COND</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">CP del domicilio fiscal. 5 digitos.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr class="section-row"><td colspan="9">--- Clasificacion ---</td></tr>
+<tr><td class="num">22</td><td class="field-label">Region</td><td class="api">TMX_VNT_Region__c</td><td>Picklist</td><td><span class="badge opc">OPC</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">Region operativa Telmex. Revisar valores validos.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr><td class="num">23</td><td class="field-label">Estado (vlocity)</td><td class="api">vlocity_cmt__Status__c</td><td>Picklist</td><td><span class="badge opc">OPC</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">Estado en el modelo vlocity. Mapear activo / inactivo / etc.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr><td class="num">24</td><td class="field-label">Cliente desde</td><td class="api">vlocity_cmt__CustomerSinceDate__c</td><td>Fecha</td><td><span class="badge opc">OPC</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">Fecha desde que es cliente. Convertir a ISO 8601.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr><td class="num">25</td><td class="field-label">Tipo de alta</td><td class="api">TMX_VNT_Tipo_de_alta__c</td><td>Picklist</td><td><span class="badge opc">OPC</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">Canal o tipo de alta del cliente.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="crit">
+    <h4>Reglas criticas</h4>
+    <ul><li>RecordType real en org: Consumer (DeveloperName: Consumer, Id: 012Hp000001oh0YIAQ). NO 'Consumer Account'.</li>
+<li>TMX_OM_CUC__c es el identificador funcional de PISA. Deduplicar por este campo ANTES de la carga.</li>
+<li>ParentId siempre null. Consumer Account es raiz de la jerarquia.</li>
+<li>Si el legado mezcla PF y PM, separar flujos de carga por RecordType.</li>
+<li>Deduplicacion obligatoria por TMX_OM_CUC__c y TMX_VNT_RFC__c ANTES de la carga.</li></ul>
+  </div>
+</div>
+<div class="card" id="billing">
+  <div class="card-hdr" style="background:#0176D3">
+    <h2>2 &middot; Billing Account</h2>
+    <div class="sf-name">Account / RecordType: Billing (DeveloperName: Billing, Id: 012Hp000001oh0UIAQ)</div>
+    <div class="desc">Contexto de facturacion del cliente. Siempre hijo de un Consumer Account.</div>
+  </div>
+  <div class="table-toolbar">
+    <button class="btn-export" onclick="exportCSV('billing')">Exportar CSV</button>
+    <button class="btn-add" onclick="addRow('billing')">+ Agregar campo</button>
+    <span class="toolbar-note">Los cambios no se persisten al recargar &mdash; usa Exportar CSV para guardar.</span>
+  </div>
+  <div class="table-wrap">
+  <table id="tbl-billing">
+    <thead><tr><th style="width:32px">#</th><th>Campo Salesforce</th><th>API Name</th><th>Tipo SF</th><th>Obligatoriedad</th><th>Estado</th><th style="min-width:140px">Path Legacy</th><th style="min-width:140px">Campo Legacy</th><th>Reglas de Transformacion</th><th style="min-width:160px">Notas y Comentarios</th></tr></thead>
+    <tbody>
+<tr class="section-row"><td colspan="9">--- Campos Estandar ---</td></tr>
+<tr><td class="num">1</td><td class="field-label">Nombre de cuenta</td><td class="api">Name</td><td>Text(255)</td><td><span class="badge req">REQ</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">Formato sugerido: 'Facturacion - ' + TMX_OM_PisaBillingAccount_Id__c</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr><td class="num">2</td><td class="field-label">Tipo de registro</td><td class="api">RecordTypeId</td><td>Lookup</td><td><span class="badge calc">CALC</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">[CALC] Nombre real: Billing (DeveloperName: Billing). Id: 012Hp000001oh0UIAQ</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr><td class="num">3</td><td class="field-label">Cuenta padre (Consumer)</td><td class="api">ParentId</td><td>Lookup</td><td><span class="badge req">REQ</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">[LOOKUP] Resolver Consumer Account por TMX_OM_CUC__c. Relacion obligatoria.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr><td class="num">4</td><td class="field-label">Propietario</td><td class="api">OwnerId</td><td>Lookup</td><td><span class="badge req">REQ</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">[CALC] Asignar al Integration User.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr class="section-row"><td colspan="9">--- ID Legado / PISA ---</td></tr>
+<tr><td class="num">5</td><td class="field-label">ID PISA Billing [EXT-ID]</td><td class="api">TMX_OM_PisaBillingAccount_Id__c</td><td>Text(11)</td><td><span class="badge req">REQ</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">ID de la cuenta de facturacion en PISA. External ID funcional. Max 11 chars. Usar para upsert.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr class="section-row"><td colspan="9">--- Estado y Facturacion ---</td></tr>
+<tr><td class="num">6</td><td class="field-label">Estado cuenta facturacion</td><td class="api">vlocity_cmt__BillingAccountStatus__c</td><td>Picklist</td><td><span class="badge req">REQ</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">Estado en modelo vlocity. Mapear valores del legado.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr><td class="num">7</td><td class="field-label">Estado (vlocity general)</td><td class="api">vlocity_cmt__Status__c</td><td>Picklist</td><td><span class="badge cond">COND</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">Estado general vlocity. Puede solaparse con BillingAccountStatus.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr><td class="num">8</td><td class="field-label">Ciclo de facturacion</td><td class="api">vlocity_cmt__BillCycle__c</td><td>Picklist</td><td><span class="badge cond">COND</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">Ciclo en modelo vlocity. Mapear codigos del legado.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr><td class="num">9</td><td class="field-label">Frecuencia de facturacion</td><td class="api">vlocity_cmt__BillFrequency__c</td><td>Picklist</td><td><span class="badge opc">OPC</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">Frecuencia: mensual / bimestral / etc.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr><td class="num">10</td><td class="field-label">Metodo entrega facturas</td><td class="api">vlocity_cmt__BillDeliveryMethod__c</td><td>Picklist</td><td><span class="badge opc">OPC</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">Electronico / impreso / etc.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr><td class="num">11</td><td class="field-label">Correo de facturacion [PII]</td><td class="api">vlocity_cmt__BillingEmailAddress__c</td><td>Email</td><td><span class="badge cond">COND</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">Email para envio de factura electronica. Validar formato. Aplicar FLS.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr class="section-row"><td colspan="9">--- Pago ---</td></tr>
+<tr><td class="num">12</td><td class="field-label">Tipo de pago</td><td class="api">vlocity_cmt__AccountPaymentType__c</td><td>Picklist</td><td><span class="badge opc">OPC</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">Domiciliacion / SPEI / efectivo / etc.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr><td class="num">13</td><td class="field-label">Habilitar pago automatico</td><td class="api">vlocity_cmt__EnableAutopay__c</td><td>Casilla</td><td><span class="badge opc">OPC</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">true si tiene domiciliacion activa.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr class="section-row"><td colspan="9">--- Datos Fiscales (Billing) ---</td></tr>
+<tr><td class="num">14</td><td class="field-label">Direccion de facturacion (calle)</td><td class="api">BillingStreet</td><td>TextArea(255)</td><td><span class="badge cond">COND</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">Direccion de facturacion estandar SF. La direccion del receptor fiscal CFDI.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr><td class="num">15</td><td class="field-label">Ciudad facturacion</td><td class="api">BillingCity</td><td>Text(40)</td><td><span class="badge cond">COND</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">Ciudad del receptor fiscal.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr><td class="num">16</td><td class="field-label">Estado facturacion</td><td class="api">BillingState</td><td>Text(80)</td><td><span class="badge cond">COND</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">Estado del receptor fiscal.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr><td class="num">17</td><td class="field-label">CP facturacion</td><td class="api">BillingPostalCode</td><td>Text(20)</td><td><span class="badge cond">COND</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">Codigo postal del receptor fiscal (CFDI 4.0).</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr><td class="num">18</td><td class="field-label">Pais facturacion</td><td class="api">BillingCountry</td><td>Text(80)</td><td><span class="badge cond">COND</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">Pais del receptor fiscal. Default: Mexico.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="crit">
+    <h4>Reglas criticas</h4>
+    <ul><li>RecordType real en org: Billing (DeveloperName: Billing, Id: 012Hp000001oh0UIAQ). NO 'Billing Account'.</li>
+<li>TMX_OM_PisaBillingAccount_Id__c es el External ID de PISA. Max 11 chars. Usar para upsert.</li>
+<li>Cargar Consumer Accounts ANTES que Billing Accounts.</li>
+<li>Los campos TMX_VNT_Calle / Colonia / etc. no existen en Billing Account. La direccion es BillingStreet estandar de SF.</li></ul>
+  </div>
+</div>
+<div class="card" id="service">
+  <div class="card-hdr" style="background:#1B96FF">
+    <h2>3 &middot; Service Account</h2>
+    <div class="sf-name">Account / RecordType: Service (DeveloperName: Service, Id: 012Hp000001oh0bIAA)</div>
+    <div class="desc">Ubicacion fisica donde se instala el servicio. La direccion vive en campos TMX_VNT_* propios.</div>
+  </div>
+  <div class="table-toolbar">
+    <button class="btn-export" onclick="exportCSV('service')">Exportar CSV</button>
+    <button class="btn-add" onclick="addRow('service')">+ Agregar campo</button>
+    <span class="toolbar-note">Los cambios no se persisten al recargar &mdash; usa Exportar CSV para guardar.</span>
+  </div>
+  <div class="table-wrap">
+  <table id="tbl-service">
+    <thead><tr><th style="width:32px">#</th><th>Campo Salesforce</th><th>API Name</th><th>Tipo SF</th><th>Obligatoriedad</th><th>Estado</th><th style="min-width:140px">Path Legacy</th><th style="min-width:140px">Campo Legacy</th><th>Reglas de Transformacion</th><th style="min-width:160px">Notas y Comentarios</th></tr></thead>
+    <tbody>
+<tr class="section-row"><td colspan="9">--- Campos Estandar ---</td></tr>
+<tr><td class="num">1</td><td class="field-label">Nombre de cuenta</td><td class="api">Name</td><td>Text(255)</td><td><span class="badge req">REQ</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">Formato: 'Servicio - ' + TMX_OM_PisaServiceAccount_Id__c o calle + municipio.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr><td class="num">2</td><td class="field-label">Tipo de registro</td><td class="api">RecordTypeId</td><td>Lookup</td><td><span class="badge calc">CALC</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">[CALC] Nombre real: Service. Id: 012Hp000001oh0bIAA</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr><td class="num">3</td><td class="field-label">Cuenta padre (Consumer)</td><td class="api">ParentId</td><td>Lookup</td><td><span class="badge req">REQ</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">[LOOKUP] Resolver Consumer Account por TMX_OM_CUC__c.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr><td class="num">4</td><td class="field-label">Propietario</td><td class="api">OwnerId</td><td>Lookup</td><td><span class="badge req">REQ</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">[CALC] Asignar al Integration User.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr class="section-row"><td colspan="9">--- ID Legado / PISA ---</td></tr>
+<tr><td class="num">5</td><td class="field-label">ID PISA Service [EXT-ID]</td><td class="api">TMX_OM_PisaServiceAccount_Id__c</td><td>Text(11)</td><td><span class="badge req">REQ</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">ID de la cuenta de servicio en PISA. External ID funcional. Max 11 chars.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr class="section-row"><td colspan="9">--- Direccion de Servicio (campos TMX propios) ---</td></tr>
+<tr><td class="num">6</td><td class="field-label">Calle</td><td class="api">TMX_VNT_Calle__c</td><td>Text(45)</td><td><span class="badge req">REQ</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">Nombre de la calle sin numero. Max 45 chars.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr><td class="num">7</td><td class="field-label">Tipo de Calle</td><td class="api">TMX_VNT_Tipo_de_Calle__c</td><td>Picklist</td><td><span class="badge cond">COND</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">Av. / Calle / Blvd. / etc.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr><td class="num">8</td><td class="field-label">Numero Exterior</td><td class="api">TMX_VNT_Numero_de_Exterior__c</td><td>Text(20)</td><td><span class="badge req">REQ</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">Numero exterior. Max 20 chars.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr><td class="num">9</td><td class="field-label">Numero Interior</td><td class="api">TMX_VNT_Numero_interior__c</td><td>Text(7)</td><td><span class="badge opc">OPC</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">Numero interior / dpto. Max 7 chars.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr><td class="num">10</td><td class="field-label">Edificio</td><td class="api">TMX_VNT_Edificio__c</td><td>Text(20)</td><td><span class="badge opc">OPC</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">Nombre del edificio. Max 20 chars.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr><td class="num">11</td><td class="field-label">Manzana</td><td class="api">TMX_VNT_Manzana__c</td><td>Text(20)</td><td><span class="badge opc">OPC</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">Manzana en fraccionamientos.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr><td class="num">12</td><td class="field-label">Lote</td><td class="api">TMX_VNT_Lote__c</td><td>Text(20)</td><td><span class="badge opc">OPC</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">Lote en fraccionamientos.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr><td class="num">13</td><td class="field-label">Entre Calle 1</td><td class="api">TMX_VNT_Entre_Calle_1__c</td><td>Text(45)</td><td><span class="badge opc">OPC</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">Primera calle de referencia.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr><td class="num">14</td><td class="field-label">Entre Calle 2</td><td class="api">TMX_VNT_Entre_Calle_2__c</td><td>Text(45)</td><td><span class="badge opc">OPC</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">Segunda calle de referencia.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr><td class="num">15</td><td class="field-label">Colonia</td><td class="api">TMX_VNT_Colonia__c</td><td>Text(40)</td><td><span class="badge req">REQ</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">Normalizar Title Case. CRITICO para GIS. Max 40 chars.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr><td class="num">16</td><td class="field-label">Municipio / Alcaldia</td><td class="api">TMX_VNT_Municipio_Alcaldia__c</td><td>Text(50)</td><td><span class="badge req">REQ</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">Nombre oficial. Max 50 chars.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr><td class="num">17</td><td class="field-label">Ciudad</td><td class="api">TMX_VNT_Ciudad__c</td><td>Text(40)</td><td><span class="badge req">REQ</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">Normalizar Title Case. Max 40 chars.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr><td class="num">18</td><td class="field-label">Estado</td><td class="api">TMX_VNT_Estado__c</td><td>Text(20)</td><td><span class="badge req">REQ</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">Nombre del estado. Max 20 chars.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr><td class="num">19</td><td class="field-label">Codigo de Estado</td><td class="api">TMX_VNT_CodigoEstado__c</td><td>Text(3)</td><td><span class="badge cond">COND</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">Codigo 2-3 letras. Ej: CDMX / JAL / NL.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr><td class="num">20</td><td class="field-label">Codigo Postal [usar este]</td><td class="api">TMX_VNT_CodigoPostal__c</td><td>Text(5)</td><td><span class="badge req">REQ</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">5 digitos texto. Rellenar con ceros. Usar ESTE campo, NO TMX_VNT_Codigo_Postal__c (numerico).</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr><td class="num">21</td><td class="field-label">Referencias</td><td class="api">TMX_VNT_Referencias__c</td><td>Text(250)</td><td><span class="badge opc">OPC</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">Referencias de ubicacion. Max 250 chars.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr class="section-row"><td colspan="9">--- Geolocalizacion ---</td></tr>
+<tr><td class="num">22</td><td class="field-label">Ubicacion Geografica</td><td class="api">TMX_VNT_Ubicacion_Geografica__c</td><td>Geolocalizacion</td><td><span class="badge cond">COND</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">Coordenadas lat/lon del domicilio. Validar rango Mexico.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr class="section-row"><td colspan="9">--- ID RNUM / GIS ---</td></tr>
+<tr><td class="num">23</td><td class="field-label">Identificador Domicilio RNUM</td><td class="api">TMX_VNT_Identificador_Domicilio_RNUM__c</td><td>Text(12)</td><td><span class="badge cond">COND</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">ID del domicilio en sistema RNUM. CLAVE para validacion GIS. Max 12 chars.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr><td class="num">24</td><td class="field-label">Id Area de Servicio</td><td class="api">TMX_VNT_Id_Area_de_servicio__c</td><td>Text(50)</td><td><span class="badge cond">COND</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">ID del area de servicio. Max 50 chars.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr class="section-row"><td colspan="9">--- Datos de Cobertura ---</td></tr>
+<tr><td class="num">25</td><td class="field-label">Resultado Cobertura</td><td class="api">TMX_VNT_CoberturaValidacionResultado__c</td><td>Text(15)</td><td><span class="badge opc">OPC</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">Resultado de la validacion GIS.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr><td class="num">26</td><td class="field-label">Infraestructura Cobertura</td><td class="api">TMX_VNT_CoberturaInfraestructura__c</td><td>Text(100)</td><td><span class="badge opc">OPC</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">Tipo de infraestructura: FO / CU / etc.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr><td class="num">27</td><td class="field-label">Central Cobertura</td><td class="api">TMX_VNT_CoberturaCentral__c</td><td>Text(20)</td><td><span class="badge opc">OPC</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">Central telefonica asignada.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr><td class="num">28</td><td class="field-label">Terminales CU</td><td class="api">TMX_VNT_CoberturaTerminalesCU__c</td><td>Casilla</td><td><span class="badge opc">OPC</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">true si hay terminales de cobre disponibles.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr><td class="num">29</td><td class="field-label">Terminales FO</td><td class="api">TMX_VNT_CoberturaTerminalesFO__c</td><td>Casilla</td><td><span class="badge opc">OPC</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">true si hay terminales de fibra optica.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr><td class="num">30</td><td class="field-label">Area Telmex Cobertura</td><td class="api">TMX_VNT_CoberturaAreaTelmex__c</td><td>Text(100)</td><td><span class="badge opc">OPC</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">Area Telmex de cobertura.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="crit">
+    <h4>Reglas criticas</h4>
+    <ul><li>RecordType real en org: Service (DeveloperName: Service, Id: 012Hp000001oh0bIAA). NO 'Service Account'.</li>
+<li>TMX_OM_PisaServiceAccount_Id__c es el External ID de PISA. Max 11 chars.</li>
+<li>La direccion vive en campos TMX_VNT_* propios, NO en ShippingStreet/ShippingCity/etc.</li>
+<li>Usar TMX_VNT_CodigoPostal__c (Text 5), NO TMX_VNT_Codigo_Postal__c (Numerico).</li>
+<li>CRITICO: TMX_VNT_Identificador_Domicilio_RNUM__c es clave para la validacion GIS post-migracion.</li>
+<li>Cargar Consumer Accounts antes que Service Accounts.</li></ul>
+  </div>
+</div>
+<div class="card" id="contact">
+  <div class="card-hdr" style="background:#2E844A">
+    <h2>4 &middot; Contact</h2>
+    <div class="sf-name">Contact / OWD: Controlled by Parent</div>
+    <div class="desc">Persona humana. Unica por CURP o Pasaporte. Reutilizable entre segmentos y empresas via ACR.</div>
+  </div>
+  <div class="table-toolbar">
+    <button class="btn-export" onclick="exportCSV('contact')">Exportar CSV</button>
+    <button class="btn-add" onclick="addRow('contact')">+ Agregar campo</button>
+    <span class="toolbar-note">Los cambios no se persisten al recargar &mdash; usa Exportar CSV para guardar.</span>
+  </div>
+  <div class="table-wrap">
+  <table id="tbl-contact">
+    <thead><tr><th style="width:32px">#</th><th>Campo Salesforce</th><th>API Name</th><th>Tipo SF</th><th>Obligatoriedad</th><th>Estado</th><th style="min-width:140px">Path Legacy</th><th style="min-width:140px">Campo Legacy</th><th>Reglas de Transformacion</th><th style="min-width:160px">Notas y Comentarios</th></tr></thead>
+    <tbody>
+<tr class="section-row"><td colspan="9">--- Campos Estandar ---</td></tr>
+<tr><td class="num">1</td><td class="field-label">Apellidos</td><td class="api">LastName</td><td>Text(80)</td><td><span class="badge req">REQ</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">Normalizar Title Case. Requerido por SF.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr><td class="num">2</td><td class="field-label">Nombre</td><td class="api">FirstName</td><td>Text(40)</td><td><span class="badge opc">OPC</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">Normalizar Title Case.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr><td class="num">3</td><td class="field-label">Cuenta</td><td class="api">AccountId</td><td>Lookup</td><td><span class="badge req">REQ</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">[LOOKUP] Resolver Consumer Account por TMX_OM_CUC__c.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr><td class="num">4</td><td class="field-label">Propietario</td><td class="api">OwnerId</td><td>Lookup</td><td><span class="badge req">REQ</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">[CALC] Asignar al Integration User.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr class="section-row"><td colspan="9">--- External ID ---</td></tr>
+<tr><td class="num">5</td><td class="field-label">Contact Number (vlocity) [EXT-ID]</td><td class="api">vlocity_cmt__ContactNumber__c</td><td>Text(80)</td><td><span class="badge req">REQ</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">External ID del contacto en el modelo vlocity. Usar para upsert. Max 80 chars.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr class="section-row"><td colspan="9">--- Identificacion ---</td></tr>
+<tr><td class="num">6</td><td class="field-label">Tipo Documento</td><td class="api">TMX_VNT_Tipo_Documento__c</td><td>Picklist</td><td><span class="badge req">REQ</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">INE / CURP / Pasaporte / RFC / etc. Revisar valores en org.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr><td class="num">7</td><td class="field-label">CURP [PII]</td><td class="api">TMX_VNT_CURP__c</td><td>Text(18)</td><td><span class="badge cond">COND</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">Validar 18 chars. Mayusculas. Aplicar FLS. Unico por Contact.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr><td class="num">8</td><td class="field-label">INE [PII]</td><td class="api">TMX_VNT_INE__c</td><td>Text(13)</td><td><span class="badge cond">COND</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">Numero de INE. Max 13 chars. Aplicar FLS.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr><td class="num">9</td><td class="field-label">Numero de Documento [PII]</td><td class="api">TMX_VNT_Numero_de_Documento__c</td><td>Text(20)</td><td><span class="badge cond">COND</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">Numero del documento de identidad. Max 20 chars.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr><td class="num">10</td><td class="field-label">Pasaporte [PII]</td><td class="api">TMX_VNT_Pasaporte__c</td><td>Text(20)</td><td><span class="badge cond">COND</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">Numero de pasaporte (extranjeros). Max 20 chars.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr class="section-row"><td colspan="9">--- Datos Personales ---</td></tr>
+<tr><td class="num">11</td><td class="field-label">Fecha de nacimiento [PII]</td><td class="api">TMX_VNT_Fecha_de_nacimiento__c</td><td>Fecha</td><td><span class="badge cond">COND</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">ISO 8601. Usar este campo custom TMX, NO el estandar Birthdate. Aplicar FLS.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr><td class="num">12</td><td class="field-label">Genero</td><td class="api">vlocity_cmt__Gender__c</td><td>Picklist</td><td><span class="badge opc">OPC</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">Mapear valores. Revisar picklist en org.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr class="section-row"><td colspan="9">--- Contacto ---</td></tr>
+<tr><td class="num">13</td><td class="field-label">Correo electronico [PII]</td><td class="api">Email</td><td>Email</td><td><span class="badge cond">COND</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">Validar formato. Normalizar minusculas. Aplicar FLS.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr><td class="num">14</td><td class="field-label">Correo confirmacion</td><td class="api">TMX_VNT_Correo_electronico_confirmacion__c</td><td>Email</td><td><span class="badge opc">OPC</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">Email de confirmacion. Puede diferir del principal.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr><td class="num">15</td><td class="field-label">Telefono</td><td class="api">Phone</td><td>Telefono</td><td><span class="badge cond">COND</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">Normalizar 10 digitos (Mexico). Eliminar espacios y guiones.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr><td class="num">16</td><td class="field-label">Prefijo Internacional</td><td class="api">TMX_VNT_Prefijo__c</td><td>Picklist</td><td><span class="badge opc">OPC</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">Prefijo de pais. Revisar valores en org.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr><td class="num">17</td><td class="field-label">Celular</td><td class="api">MobilePhone</td><td>Telefono</td><td><span class="badge opc">OPC</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">Mismo tratamiento que Phone.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr><td class="num">18</td><td class="field-label">Telefono Adicional</td><td class="api">TMX_VNT_Telefono_Adicional__c</td><td>Numero(16)</td><td><span class="badge opc">OPC</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">Se almacena como numero.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr class="section-row"><td colspan="9">--- Estado ---</td></tr>
+<tr><td class="num">19</td><td class="field-label">Estado (vlocity)</td><td class="api">vlocity_cmt__Status__c</td><td>Picklist</td><td><span class="badge cond">COND</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">Activo / inactivo / etc.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr><td class="num">20</td><td class="field-label">Activo</td><td class="api">vlocity_cmt__IsActive__c</td><td>Casilla</td><td><span class="badge cond">COND</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">true si el contacto esta activo.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr><td class="num">21</td><td class="field-label">Autorizado</td><td class="api">vlocity_cmt__Authorized__c</td><td>Casilla</td><td><span class="badge opc">OPC</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">true si es usuario autorizado de la cuenta.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="crit">
+    <h4>Reglas criticas</h4>
+    <ul><li>vlocity_cmt__ContactNumber__c es el External ID funcional para Contact. Usar para upsert.</li>
+<li>Usar TMX_VNT_Fecha_de_nacimiento__c para fecha de nacimiento, NO el campo estandar Birthdate.</li>
+<li>FLS obligatoria: TMX_VNT_CURP__c, TMX_VNT_INE__c, TMX_VNT_Numero_de_Documento__c, TMX_VNT_Pasaporte__c, TMX_VNT_Fecha_de_nacimiento__c, Email.</li>
+<li>Si el legado no tiene tabla de contactos, derivar el Contact del Consumer Account.</li>
+<li>Cargar Consumer Accounts antes que Contacts.</li></ul>
+  </div>
+</div>
+<div class="card" id="asset">
+  <div class="card-hdr" style="background:#3E3E3E">
+    <h2>5 &middot; Asset</h2>
+    <div class="sf-name">Asset / OWD: Public Read Only</div>
+    <div class="desc">Servicio activo instalado. External ID: TMX_CROSS_LlaveUnica__c. Campos operativos TMX_OM_* para datos de red.</div>
+  </div>
+  <div class="table-toolbar">
+    <button class="btn-export" onclick="exportCSV('asset')">Exportar CSV</button>
+    <button class="btn-add" onclick="addRow('asset')">+ Agregar campo</button>
+    <span class="toolbar-note">Los cambios no se persisten al recargar &mdash; usa Exportar CSV para guardar.</span>
+  </div>
+  <div class="table-wrap">
+  <table id="tbl-asset">
+    <thead><tr><th style="width:32px">#</th><th>Campo Salesforce</th><th>API Name</th><th>Tipo SF</th><th>Obligatoriedad</th><th>Estado</th><th style="min-width:140px">Path Legacy</th><th style="min-width:140px">Campo Legacy</th><th>Reglas de Transformacion</th><th style="min-width:160px">Notas y Comentarios</th></tr></thead>
+    <tbody>
+<tr class="section-row"><td colspan="9">--- Campos Estandar ---</td></tr>
+<tr><td class="num">1</td><td class="field-label">Nombre del asset</td><td class="api">Name</td><td>Text(255)</td><td><span class="badge req">REQ</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">Formato: TMX_OM_ProductoTelmex__c + ' - ' + TMX_OM_NumeroTelefonico__c o NIS.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr><td class="num">2</td><td class="field-label">Cuenta</td><td class="api">AccountId</td><td>Lookup</td><td><span class="badge req">REQ</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">[LOOKUP] Resolver Consumer Account por TMX_OM_CUC__c.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr><td class="num">3</td><td class="field-label">Producto</td><td class="api">Product2Id</td><td>Lookup</td><td><span class="badge req">REQ</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">[LOOKUP] Resolver Product2 SF. DEPENDENCIA CRITICA. Catalogo debe estar cargado antes.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr><td class="num">4</td><td class="field-label">Estado</td><td class="api">Status</td><td>Picklist</td><td><span class="badge req">REQ</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">Mapear a SF: Purchased | Shipped | Installed | Registered | Obsolete. Activo -&gt; Installed.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr><td class="num">5</td><td class="field-label">Cantidad</td><td class="api">Quantity</td><td>Numero(10,2)</td><td><span class="badge req">REQ</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">Default: 1.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr><td class="num">6</td><td class="field-label">Propietario</td><td class="api">OwnerId</td><td>Lookup</td><td><span class="badge req">REQ</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">[CALC] Integration User.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr class="section-row"><td colspan="9">--- External ID Telmex ---</td></tr>
+<tr><td class="num">7</td><td class="field-label">Llave Unica TMX [EXT-ID]</td><td class="api">TMX_CROSS_LlaveUnica__c</td><td>Text(150)</td><td><span class="badge req">REQ</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">Clave unica del servicio en el ecosistema Telmex. External ID real para Asset. Max 150 chars.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr class="section-row"><td colspan="9">--- Producto Legado ---</td></tr>
+<tr><td class="num">8</td><td class="field-label">Producto BUC (Lookup legado)</td><td class="api">TMX_CROSS_ProductoBUC__c</td><td>Lookup(Prod.Legado)</td><td><span class="badge cond">COND</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">[LOOKUP] Referencia al Producto Legado en SF. Para trazabilidad del producto origen.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr><td class="num">9</td><td class="field-label">Producto Telmex (texto)</td><td class="api">TMX_OM_ProductoTelmex__c</td><td>Text(255)</td><td><span class="badge cond">COND</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">Nombre/codigo del producto tal como viene del legado.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr class="section-row"><td colspan="9">--- Identificadores de Servicio ---</td></tr>
+<tr><td class="num">10</td><td class="field-label">Numero de Serie TMX</td><td class="api">TMX_OM_NumeroDeSerie__c</td><td>Text(50)</td><td><span class="badge cond">COND</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">Serie del equipo instalado. Max 50 chars.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr><td class="num">11</td><td class="field-label">Numero Telefonico / MSISDN [PII]</td><td class="api">TMX_OM_NumeroTelefonico__c</td><td>Text(50)</td><td><span class="badge cond">COND</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">Numero de linea o MSISDN. Max 50 chars. Aplicar FLS.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr><td class="num">12</td><td class="field-label">NIS</td><td class="api">TMX_OM_NIS__c</td><td>Text(50)</td><td><span class="badge cond">COND</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">Numero de Identificacion del Servicio en inventario de red. Max 50 chars.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr><td class="num">13</td><td class="field-label">Inv Service Id</td><td class="api">TMX_OM_InvService_Id__c</td><td>Text(50)</td><td><span class="badge cond">COND</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">ID del servicio en el inventario. Max 50 chars.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr><td class="num">14</td><td class="field-label">Item</td><td class="api">TMX_OM_Item__c</td><td>Text(255)</td><td><span class="badge cond">COND</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">Codigo de item del servicio. Max 255 chars.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr><td class="num">15</td><td class="field-label">Tecnologia de Acceso</td><td class="api">TMX_OM_TecnologiaAcceso__c</td><td>Text(100)</td><td><span class="badge cond">COND</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">FO / ADSL / HFC / LTE / etc. Max 100 chars.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr><td class="num">16</td><td class="field-label">Modem</td><td class="api">TMX_OM_Modem__c</td><td>Text(255)</td><td><span class="badge opc">OPC</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">Identificador del modem asignado.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr><td class="num">17</td><td class="field-label">Gestor de Voz</td><td class="api">TMX_OM_GestorDeVoz__c</td><td>Text(50)</td><td><span class="badge opc">OPC</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">Identificador del gestor de voz.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr><td class="num">18</td><td class="field-label">Linea Portada</td><td class="api">TMX_OM_LineaPortada__c</td><td>Text(3)</td><td><span class="badge opc">OPC</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">Indicador de portabilidad. Max 3 chars.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr class="section-row"><td colspan="9">--- Relaciones con Cuentas (campos vlocity en Asset) ---</td></tr>
+<tr><td class="num">19</td><td class="field-label">Billing Account</td><td class="api">vlocity_cmt__BillingAccountId__c</td><td>Lookup(Cuenta)</td><td><span class="badge cond">COND</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">[LOOKUP] Resolver Billing Account por TMX_OM_PisaBillingAccount_Id__c.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr><td class="num">20</td><td class="field-label">Service Account</td><td class="api">vlocity_cmt__ServiceAccountId__c</td><td>Lookup(Cuenta)</td><td><span class="badge cond">COND</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">[LOOKUP] Resolver Service Account por TMX_OM_PisaServiceAccount_Id__c.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr class="section-row"><td colspan="9">--- Fechas ---</td></tr>
+<tr><td class="num">21</td><td class="field-label">Fecha de activacion</td><td class="api">vlocity_cmt__ActivationDate__c</td><td>Fecha</td><td><span class="badge cond">COND</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">Fecha real de activacion. Preferir este sobre PurchaseDate.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr><td class="num">22</td><td class="field-label">Fecha de compra / alta</td><td class="api">PurchaseDate</td><td>Fecha</td><td><span class="badge opc">OPC</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">Fecha de compra o alta si no hay fecha de activacion.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr><td class="num">23</td><td class="field-label">Fecha de instalacion</td><td class="api">InstallDate</td><td>Fecha</td><td><span class="badge opc">OPC</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">Fecha fisica de instalacion del equipo.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr><td class="num">24</td><td class="field-label">Fecha de vencimiento</td><td class="api">UsageEndDate</td><td>Fecha</td><td><span class="badge opc">OPC</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">Fecha de fin del servicio. Null si es indefinido.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr><td class="num">25</td><td class="field-label">Fecha conexion</td><td class="api">vlocity_cmt__ConnectDate__c</td><td>Fecha/hora</td><td><span class="badge opc">OPC</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">Fecha/hora de conexion del servicio.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr><td class="num">26</td><td class="field-label">Fecha desconexion</td><td class="api">vlocity_cmt__DisconnectDate__c</td><td>Fecha/hora</td><td><span class="badge opc">OPC</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">Fecha/hora de desconexion si aplica.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr class="section-row"><td colspan="9">--- Precios y Contrato ---</td></tr>
+<tr><td class="num">27</td><td class="field-label">Precio</td><td class="api">Price</td><td>Divisa(16,2)</td><td><span class="badge opc">OPC</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">Precio vigente del servicio. Moneda MXN.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr><td class="num">28</td><td class="field-label">Cargo Recurrente</td><td class="api">vlocity_cmt__RecurringCharge__c</td><td>Divisa(16,2)</td><td><span class="badge opc">OPC</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">Cargo mensual recurrente.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr><td class="num">29</td><td class="field-label">Numero de Contrato [EXT-ID vlocity]</td><td class="api">vlocity_cmt__ContractNumber__c</td><td>Text(80)</td><td><span class="badge cond">COND</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">Numero de contrato del servicio. External ID en vlocity.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr><td class="num">30</td><td class="field-label">Service Identifier [EXT-ID vlocity]</td><td class="api">vlocity_cmt__ServiceIdentifier__c</td><td>Text(80)</td><td><span class="badge cond">COND</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">Identificador tecnico del servicio en vlocity.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr><td class="num">31</td><td class="field-label">Subscription (lookup)</td><td class="api">vlocity_cmt__SubscriptionId__c</td><td>Lookup(Subscription)</td><td><span class="badge opc">OPC</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">[LOOKUP] Vincular al registro vlocity_cmt__Subscription__c post-carga.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="crit">
+    <h4>Reglas criticas</h4>
+    <ul><li>TMX_CROSS_LlaveUnica__c es el External ID real para Asset en este org (Text 150). Usar para upsert.</li>
+<li>Product2Id es la dependencia mas critica. Cargar catalogo COMPLETO antes de migrar Assets.</li>
+<li>Las relaciones con Billing Account y Service Account usan campos vlocity ya existentes en Asset.</li>
+<li>Para fecha de activacion preferir vlocity_cmt__ActivationDate__c sobre PurchaseDate.</li>
+<li>Solo migrar Assets en estado activo o suspendido. Historicos evaluar por separado.</li></ul>
+  </div>
+</div>
+<div class="card" id="suscripcion">
+  <div class="card-hdr" style="background:#4c1d95">
+    <h2>6 &middot; Suscripcion</h2>
+    <div class="sf-name">vlocity_cmt__Subscription__c / Objeto vlocity confirmado en el org</div>
+    <div class="desc">Servicio contratado. Agrupa los Assets. Relaciona Consumer, Service Account y Billing Account.</div>
+  </div>
+  <div class="table-toolbar">
+    <button class="btn-export" onclick="exportCSV('suscripcion')">Exportar CSV</button>
+    <button class="btn-add" onclick="addRow('suscripcion')">+ Agregar campo</button>
+    <span class="toolbar-note">Los cambios no se persisten al recargar &mdash; usa Exportar CSV para guardar.</span>
+  </div>
+  <div class="table-wrap">
+  <table id="tbl-suscripcion">
+    <thead><tr><th style="width:32px">#</th><th>Campo Salesforce</th><th>API Name</th><th>Tipo SF</th><th>Obligatoriedad</th><th>Estado</th><th style="min-width:140px">Path Legacy</th><th style="min-width:140px">Campo Legacy</th><th>Reglas de Transformacion</th><th style="min-width:160px">Notas y Comentarios</th></tr></thead>
+    <tbody>
+<tr class="section-row"><td colspan="9">--- External ID ---</td></tr>
+<tr><td class="num">1</td><td class="field-label">Numero Suscripcion [EXT-ID]</td><td class="api">vlocity_cmt__SubscriptionNumber__c</td><td>Text(80) - Ext.ID Unico</td><td><span class="badge req">REQ</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">External ID unico, insensible a mayusculas. IsNillable: false. Usar para upsert.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr class="section-row"><td colspan="9">--- Relaciones ---</td></tr>
+<tr><td class="num">2</td><td class="field-label">Customer Account</td><td class="api">vlocity_cmt__AccountId__c</td><td>Lookup(Cuenta)</td><td><span class="badge req">REQ</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">[LOOKUP] Resolver Consumer Account por TMX_OM_CUC__c.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr><td class="num">3</td><td class="field-label">Billing Account</td><td class="api">vlocity_cmt__BillingAccountId__c</td><td>Lookup(Cuenta)</td><td><span class="badge cond">COND</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">[LOOKUP] Resolver Billing Account por TMX_OM_PisaBillingAccount_Id__c.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr><td class="num">4</td><td class="field-label">Service Account</td><td class="api">vlocity_cmt__ServiceAccountId__c</td><td>Lookup(Cuenta)</td><td><span class="badge cond">COND</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">[LOOKUP] Resolver Service Account por TMX_OM_PisaServiceAccount_Id__c.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr><td class="num">5</td><td class="field-label">Service User (Contact)</td><td class="api">vlocity_cmt__ServiceContactId__c</td><td>Lookup(Contacto)</td><td><span class="badge opc">OPC</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">[LOOKUP] Resolver Contact por vlocity_cmt__ContactNumber__c.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr class="section-row"><td colspan="9">--- Estado ---</td></tr>
+<tr><td class="num">6</td><td class="field-label">Estado</td><td class="api">vlocity_cmt__Status__c</td><td>Picklist</td><td><span class="badge req">REQ</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">Mapear valores del legado. Activo / Suspendido / Cancelado.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr><td class="num">7</td><td class="field-label">Fecha Suspension</td><td class="api">vlocity_cmt__SuspendDate__c</td><td>Fecha/hora</td><td><span class="badge cond">COND</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">Fecha de suspension si aplica. Incluir hora: T00:00:00Z.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr class="section-row"><td colspan="9">--- Fechas ---</td></tr>
+<tr><td class="num">8</td><td class="field-label">Fecha inicio suscripcion</td><td class="api">vlocity_cmt__StartDate__c</td><td>Fecha/hora</td><td><span class="badge req">REQ</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">ISO 8601 con hora (ej: 2023-01-15T00:00:00Z). Requerido.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr><td class="num">9</td><td class="field-label">Fecha fin suscripcion</td><td class="api">vlocity_cmt__EndDate__c</td><td>Fecha/hora</td><td><span class="badge opc">OPC</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">Fecha de fin con hora. Si es indefinida -&gt; null.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr class="section-row"><td colspan="9">--- Contrato ---</td></tr>
+<tr><td class="num">10</td><td class="field-label">Contrato actual</td><td class="api">vlocity_cmt__CurrentContractId__c</td><td>Lookup(Contrato)</td><td><span class="badge opc">OPC</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">[LOOKUP] Contrato SF vinculado. Solo si existe Contract en SF.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr><td class="num">11</td><td class="field-label">Fecha inicio contrato</td><td class="api">vlocity_cmt__CurrentContractStartDate__c</td><td>Fecha/hora</td><td><span class="badge opc">OPC</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">Fecha inicio del contrato vigente.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr><td class="num">12</td><td class="field-label">Fecha fin contrato</td><td class="api">vlocity_cmt__CurrentContractEndDate__c</td><td>Fecha/hora</td><td><span class="badge opc">OPC</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">Fecha fin del contrato vigente.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr><td class="num">13</td><td class="field-label">Termino contrato (meses)</td><td class="api">vlocity_cmt__CurrentContractTerm__c</td><td>Numero(4)</td><td><span class="badge opc">OPC</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">Duracion en meses.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr class="section-row"><td colspan="9">--- Identificadores ---</td></tr>
+<tr><td class="num">14</td><td class="field-label">Service Identifier [EXT-ID vlocity]</td><td class="api">vlocity_cmt__ServiceIdentifier__c</td><td>Text(80)</td><td><span class="badge cond">COND</span></td><td><span class="badge in-org">IN_ORG</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">Identificador tecnico del servicio. Puede coincidir con Asset.vlocity_cmt__ServiceIdentifier__c.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr class="section-row"><td colspan="9">--- Atributos V2 (propuestos) ---</td></tr>
+<tr><td class="num">15</td><td class="field-label">Segmento</td><td class="api">TMX_CROSS_Segmento__c</td><td>Picklist</td><td><span class="badge cond">COND</span></td><td><span class="badge warn">WARNING</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">[V2 doc sec 7.5] Residencial / PyME. Define elegibilidad de catalogo y procesos de posventa. Campo propuesto.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr><td class="num">16</td><td class="field-label">Identificador</td><td class="api">TMX_CROSS_Identificador__c</td><td>Text(80)</td><td><span class="badge cond">COND</span></td><td><span class="badge warn">WARNING</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">[V2 doc sec 7.5] Llave del servicio (ej: identificador de PISA). Campo propuesto.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr><td class="num">17</td><td class="field-label">Cuenta Maestra</td><td class="api">TMX_CROSS_CuentaMaestra__c</td><td>Lookup(Cuenta)</td><td><span class="badge cond">COND</span></td><td><span class="badge warn">WARNING</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">[V2 doc sec 7.5] Soporta jerarquias de servicios (ej: PyME con varias lineas). Campo propuesto.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr><td class="num">18</td><td class="field-label">Cuenta Maestra Padre</td><td class="api">TMX_CROSS_CuentaMaestraPadre__c</td><td>Lookup(Cuenta)</td><td><span class="badge cond">COND</span></td><td><span class="badge warn">WARNING</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">[V2 doc sec 7.5] Nivel superior en la jerarquia de cuentas maestras. Campo propuesto.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr><td class="num">19</td><td class="field-label">N Publico / Privado</td><td class="api">TMX_CROSS_NPublicoPrivado__c</td><td>Picklist</td><td><span class="badge cond">COND</span></td><td><span class="badge warn">WARNING</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">[V2 doc sec 7.5] Indicador del numero del servicio. Definicion funcional a confirmar en refinamiento.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="crit">
+    <h4>Reglas criticas</h4>
+    <ul><li>vlocity_cmt__SubscriptionNumber__c es NOT NULLABLE (IsNillable: false) y External ID unico. Obligatorio.</li>
+<li>El objeto ya existe: vlocity_cmt__Subscription__c. NO crear Subscription__c custom.</li>
+<li>Cargar DESPUES de Consumer Account, Billing Account, Service Account y Contact.</li>
+<li>StartDate / EndDate / SuspendDate son DateTime, no Date. Incluir hora: T00:00:00Z.</li>
+<li>Post-carga: vincular Asset.vlocity_cmt__SubscriptionId__c a este registro.</li></ul>
+  </div>
+</div>
+<div class="card" id="grupo">
+  <div class="card-hdr" style="background:#7e22ce">
+    <h2>7 &middot; Grupo de Facturacion</h2>
+    <div class="sf-name">Objeto personalizado (propuesto) / V2 Model doc sec. 7.6</div>
+    <div class="desc">Agrupador de suscripciones dentro de un Billing Account con el mismo ciclo, domiciliacion y paperless. TODOS los campos son NEW.</div>
+  </div>
+  <div class="table-toolbar">
+    <button class="btn-export" onclick="exportCSV('grupo')">Exportar CSV</button>
+    <button class="btn-add" onclick="addRow('grupo')">+ Agregar campo</button>
+    <span class="toolbar-note">Los cambios no se persisten al recargar &mdash; usa Exportar CSV para guardar.</span>
+  </div>
+  <div class="table-wrap">
+  <table id="tbl-grupo">
+    <thead><tr><th style="width:32px">#</th><th>Campo Salesforce</th><th>API Name</th><th>Tipo SF</th><th>Obligatoriedad</th><th>Estado</th><th style="min-width:140px">Path Legacy</th><th style="min-width:140px">Campo Legacy</th><th>Reglas de Transformacion</th><th style="min-width:160px">Notas y Comentarios</th></tr></thead>
+    <tbody>
+<tr class="section-row"><td colspan="9">--- Identificador ---</td></tr>
+<tr><td class="num">1</td><td class="field-label">Nombre</td><td class="api">Name</td><td>Text(255)</td><td><span class="badge req">REQ</span></td><td><span class="badge new-field">NEW</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">Nombre descriptivo del grupo de facturacion.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr><td class="num">2</td><td class="field-label">Identificador (External ID) [EXT-ID]</td><td class="api">TMX_CROSS_Identificador__c</td><td>Text(80) - Ext.ID</td><td><span class="badge req">REQ</span></td><td><span class="badge new-field">NEW</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">[V2 doc 7.6 / 12.7] ID del grupo en PISA. External ID para upsert.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr><td class="num">3</td><td class="field-label">ID Legado PISA</td><td class="api">TMX_CROSS_Id_Legado_PISA__c</td><td>Text(18)</td><td><span class="badge req">REQ</span></td><td><span class="badge new-field">NEW</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">[V2 doc sec 12.7] ID de PISA como llave tecnica de migracion.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr class="section-row"><td colspan="9">--- Relacion con Billing Account ---</td></tr>
+<tr><td class="num">4</td><td class="field-label">Billing Account</td><td class="api">TMX_CROSS_BillingAccountId__c</td><td>Lookup(Account Billing)</td><td><span class="badge req">REQ</span></td><td><span class="badge new-field">NEW</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">[LOOKUP] Resolver Billing Account por TMX_OM_PisaBillingAccount_Id__c. Relacion obligatoria.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr class="section-row"><td colspan="9">--- Condiciones de Facturacion ---</td></tr>
+<tr><td class="num">5</td><td class="field-label">Ciclo de Facturacion</td><td class="api">TMX_CROSS_CicloFacturacion__c</td><td>Picklist</td><td><span class="badge req">REQ</span></td><td><span class="badge new-field">NEW</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">[V2 doc 7.6] Fecha de corte y periodicidad de facturacion del grupo. Mapear desde PISA.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr><td class="num">6</td><td class="field-label">Domiciliacion</td><td class="api">TMX_CROSS_Domiciliacion__c</td><td>Casilla</td><td><span class="badge cond">COND</span></td><td><span class="badge new-field">NEW</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">[V2 doc 7.6] Cargo automatico a tarjeta o cuenta. true si domiciliacion activa.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr><td class="num">7</td><td class="field-label">Paperless</td><td class="api">TMX_CROSS_Paperless__c</td><td>Casilla</td><td><span class="badge cond">COND</span></td><td><span class="badge new-field">NEW</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">[V2 doc 7.6] Entrega de factura en formato digital. Mapear desde PISA (V2 doc M16).</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr class="section-row"><td colspan="9">--- Segmento ---</td></tr>
+<tr><td class="num">8</td><td class="field-label">Segmento</td><td class="api">TMX_CROSS_Segmento__c</td><td>Picklist</td><td><span class="badge cond">COND</span></td><td><span class="badge new-field">NEW</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">[V2 doc 7.3] Residencial / PyME. Definir si aplica a nivel de grupo o hereda del Billing Account.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr class="section-row"><td colspan="9">--- Relacion con Consumer ---</td></tr>
+<tr><td class="num">9</td><td class="field-label">Consumer Account</td><td class="api">TMX_CROSS_ConsumerAccountId__c</td><td>Lookup(Account Consumer)</td><td><span class="badge cond">COND</span></td><td><span class="badge new-field">NEW</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">[LOOKUP] Consumer dueno del grupo. Para trazabilidad. Puede derivarse via Billing Account.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+<tr class="section-row"><td colspan="9">--- Estado ---</td></tr>
+<tr><td class="num">10</td><td class="field-label">Estado</td><td class="api">TMX_CROSS_Estado__c</td><td>Picklist</td><td><span class="badge req">REQ</span></td><td><span class="badge new-field">NEW</span></td><td><input class="cell-input path-legacy" type="text" value="" placeholder="tabla.campo"></td><td><input class="cell-input campo-legacy" type="text" value="" placeholder="nombre campo"></td><td class="rule">Activo / Inactivo. Mapear desde PISA.</td><td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="crit">
+    <h4>Reglas criticas</h4>
+    <ul><li>Objeto personalizado propuesto en V2 doc sec 7.6. Confirmar si es objeto custom o estandar de Comms Cloud.</li>
+<li>Vive siempre bajo un Billing Account. No es agrupador de clientes.</li>
+<li>Permite que un mismo Billing Account tenga condiciones de facturacion distintas por grupo.</li>
+<li>Cargar DESPUES de Billing Account y ANTES de Suscripcion.</li>
+<li>Migrar ciclo, domiciliacion y paperless del grupo de facturacion en PISA (V2 doc M16). Volumetria PISA: 15.9M registros.</li></ul>
+  </div>
+</div>
+
+<div class="load-order" id="orden">
+  <h3>Orden de carga recomendado</h3>
+  <div class="steps">
+    <div class="step"><div class="step-num">1</div><div><div class="step-label">Product2 / Catalogo</div><div class="step-note">prerequisito para Asset</div></div></div>
+    <span class="arrow">&#8594;</span>
+    <div class="step"><div class="step-num">2</div><div><div class="step-label">Consumer Account</div><div class="step-note">RT: Consumer | EXT-ID: TMX_OM_CUC__c</div></div></div>
+    <span class="arrow">&#8594;</span>
+    <div class="step"><div class="step-num">3</div><div><div class="step-label">Contact + ACR</div><div class="step-note">EXT-ID: vlocity_cmt__ContactNumber__c</div></div></div>
+    <span class="arrow">&#8594;</span>
+    <div class="step"><div class="step-num">4</div><div><div class="step-label">Billing Account</div><div class="step-note">RT: Billing | EXT-ID: TMX_OM_PisaBillingAccount_Id__c</div></div></div>
+    <span class="arrow">&#8594;</span>
+    <div class="step"><div class="step-num">5</div><div><div class="step-label">Service Account</div><div class="step-note">RT: Service | EXT-ID: TMX_OM_PisaServiceAccount_Id__c</div></div></div>
+    <span class="arrow">&#8594;</span>
+    <div class="step"><div class="step-num">6</div><div><div class="step-label">Grupo Facturacion</div><div class="step-note">EXT-ID: Identificador__c (propuesto)</div></div></div>
+    <span class="arrow">&#8594;</span>
+    <div class="step"><div class="step-num">7</div><div><div class="step-label">Suscripcion</div><div class="step-note">EXT-ID: vlocity_cmt__SubscriptionNumber__c</div></div></div>
+    <span class="arrow">&#8594;</span>
+    <div class="step"><div class="step-num">8</div><div><div class="step-label">Asset</div><div class="step-note">EXT-ID: TMX_CROSS_LlaveUnica__c</div></div></div>
+    <span class="arrow">&#8594;</span>
+    <div class="step"><div class="step-num">9</div><div><div class="step-label">AssetRelationship</div><div class="step-note">+ vincular Asset.SubscriptionId</div></div></div>
+  </div>
+</div>
+
+  </div>
+</div>
+<div class="tabpane" id="tab-relaciones">
+  <p class="rel-intro">Define las relaciones entre entidades: campo de la entidad origen (normalmente el lookup / FK) que apunta a un campo de la entidad destino (normalmente su External ID). Las listas de campos se toman de la pestaña Mapeo. Estas relaciones alimentan el Diagrama ER.</p>
+  <div class="table-toolbar" style="border-radius:10px 10px 0 0;background:#fff">
+    <button class="btn-add" onclick="addRelation()">+ Agregar relacion</button>
+    <button class="btn-export" onclick="exportRelationsCSV()">Exportar CSV</button>
+    <span class="toolbar-note" id="rel-count"></span>
+  </div>
+  <div class="rel-card" style="border-radius:0 0 10px 10px">
+    <table id="rel-table" style="min-width:1100px">
+      <thead><tr><th style="width:32px">#</th><th>Entidad origen</th><th>Campo Salesforce origen</th><th>Entidad destino</th><th>Campo Salesforce destino</th><th>Tipo</th><th>Notas</th><th></th></tr></thead>
+      <tbody id="rel-body"></tbody>
+    </table>
+  </div>
+</div>
+<div class="tabpane" id="tab-diagrama">
+  <div class="diag-bar">
+    <label>Campos a mostrar:
+      <select id="diag-mode"><option value="all">Todos</option><option value="rel">Solo campos relacionados</option></select>
+    </label>
+    <button onclick="autoLayoutDiagram()">Reacomodar</button>
+    <button onclick="exportDiagramSVG()">Exportar SVG</button>
+    <span class="toolbar-note">Arrastra el encabezado de cada entidad para moverla. Pasa el cursor sobre una linea para ver la relacion.</span>
+  </div>
+  <div id="diag-wrap"><svg id="diag-svg" xmlns="http://www.w3.org/2000/svg"></svg></div>
+</div>
+<footer>Telmex TAC &middot; Org: TMX_prodreview &middot; API v67.0 &middot; V2 Model doc Oct 2026 &middot; Los campos WARNING son propuestos; los NEW son entidades nuevas no existentes en org aun.</footer>
+<script>
+// ── SAVE / LOAD ───────────────────────────────────────────────────────
+var STORAGE_KEY = 'tmx-migration-mapping-v2';
+
+function legacyCollectData() {
+  var data = {};
+  document.querySelectorAll('table[id^="tbl-"]').forEach(function(tbl) {
+    var entityId = tbl.id.replace('tbl-', '');
+    var rows = [];
+    tbl.querySelectorAll('tbody tr:not(.section-row)').forEach(function(tr) {
+      var cells = [];
+      tr.querySelectorAll('td').forEach(function(td) {
+        var inp = td.querySelector('input, select, textarea');
+        cells.push(inp ? inp.value : td.textContent.trim());
+      });
+      rows.push(cells);
+    });
+    data[entityId] = rows;
+  });
+  return data;
+}
+
+function legacyApplyData(data) {
+  Object.keys(data).forEach(function(entityId) {
+    var tbl = document.getElementById('tbl-' + entityId);
+    if (!tbl) return;
+    var trs = Array.from(tbl.querySelectorAll('tbody tr:not(.section-row)'));
+    var savedRows = data[entityId];
+    trs.forEach(function(tr, ri) {
+      if (!savedRows[ri]) return;
+      var tds = tr.querySelectorAll('td:not(.actions)');
+      var savedCells = savedRows[ri];
+      tds.forEach(function(td, ci) {
+        var inp = td.querySelector('input, select, textarea');
+        if (inp && savedCells[ci] !== undefined) {
+          inp.value = savedCells[ci];
+        }
+      });
+    });
+  });
+}
+
+var relations = [];
+var diagramPos = {};
+var diagramMode = 'all';
+
+// Guarda el tbody completo (filas agregadas, movidas y eliminadas incluidas)
+function collectData() {
+  var entities = {};
+  document.querySelectorAll('table[id^="tbl-"]').forEach(function(tbl) {
+    var tbody = tbl.querySelector('tbody');
+    tbody.querySelectorAll('input').forEach(function(i) { i.setAttribute('value', i.value); });
+    tbody.querySelectorAll('textarea').forEach(function(t) { t.textContent = t.value; });
+    tbody.querySelectorAll('select').forEach(function(s) {
+      Array.from(s.options).forEach(function(o) { o.toggleAttribute('selected', o.selected); });
+    });
+    entities[tbl.id.replace('tbl-', '')] = tbody.innerHTML;
+  });
+  return { v: 2, entities: entities, relations: relations, diagramPos: diagramPos, diagramMode: diagramMode };
+}
+
+function applyData(data) {
+  if (!data || data.v !== 2) { legacyApplyData(data || {}); return; }
+  Object.keys(data.entities).forEach(function(id) {
+    var tbl = document.getElementById('tbl-' + id);
+    if (tbl) tbl.querySelector('tbody').innerHTML = data.entities[id];
+  });
+  relations = data.relations || [];
+  diagramPos = data.diagramPos || {};
+  diagramMode = data.diagramMode || 'all';
+  refreshAll();
+  if (window.renderRelations) { renderRelations(); renderDiagram(); }
+}
+
+function exportBackup() {
+  var d = new Date();
+  var stamp = d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0') +
+    '-' + String(d.getHours()).padStart(2, '0') + String(d.getMinutes()).padStart(2, '0');
+  var blob = new Blob([JSON.stringify(collectData())], { type: 'application/json' });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url; a.download = 'mapeo-respaldo-' + stamp + '.json';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  document.getElementById('save-status').textContent = 'Respaldo descargado';
+}
+
+function importBackup(input) {
+  var file = input.files && input.files[0];
+  if (!file) return;
+  var reader = new FileReader();
+  reader.onload = function() {
+    try {
+      var data = JSON.parse(reader.result);
+      if (!data || data.v !== 2 || !data.entities) throw new Error('archivo no valido');
+      if (!confirm('Esto reemplaza lo que hay actualmente en este navegador. Continuar?')) return;
+      applyData(data);
+      saveAll();
+      document.getElementById('save-status').textContent = 'Respaldo importado y guardado';
+    } catch (e) {
+      alert('No se pudo importar el respaldo: ' + e.message);
+    }
+    input.value = '';
+  };
+  reader.readAsText(file);
+}
+
+function saveAll() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(collectData()));
+    var st = document.getElementById('save-status');
+    var now = new Date();
+    st.textContent = 'Guardado a las ' + now.getHours() + ':' +
+      String(now.getMinutes()).padStart(2,'0') + ':' +
+      String(now.getSeconds()).padStart(2,'0');
+    st.style.color = '#86EFAC';
+    setTimeout(function(){ st.style.color = ''; }, 3000);
+  } catch(e) {
+    document.getElementById('save-status').textContent = 'Error al guardar: ' + e.message;
+  }
+}
+
+// Auto-save cada 2 minutos
+setInterval(saveAll, 120000);
+
+// Ctrl+S
+document.addEventListener('keydown', function(e) {
+  if ((e.ctrlKey || e.metaKey) && e.key === 's') {
+    e.preventDefault();
+    saveAll();
+  }
+});
+
+// Cargar al iniciar
+window.addEventListener('load', function() {
+  var saved = localStorage.getItem(STORAGE_KEY);
+  if (saved) {
+    try {
+      applyData(JSON.parse(saved));
+      var st = document.getElementById('save-status');
+      st.textContent = 'Datos restaurados desde el guardado anterior';
+      setTimeout(function(){ st.textContent = 'Sin cambios nuevos'; }, 4000);
+    } catch(e) { /* ignore corrupt data */ }
+  }
+  // marcar cambios pendientes al editar
+  document.querySelectorAll('table[id^="tbl-"]').forEach(function(tbl) {
+    tbl.addEventListener('input', markDirty);
+  });
+});
+
+function markDirty() {
+  var st = document.getElementById('save-status');
+  if (st.textContent.indexOf('*') < 0) st.textContent += ' *';
+  st.style.color = '#FDE68A';
+}
+
+// ── ACCIONES POR FILA (mover / eliminar) ─────────────────────────────
+function entityList() {
+  return Array.from(document.querySelectorAll('.card[id]')).filter(function(c) {
+    return c.querySelector('table[id^="tbl-"]');
+  }).map(function(c) {
+    return { id: c.id, name: c.querySelector('h2').textContent.replace(/\s+/g, ' ').trim() };
+  });
+}
+
+function renumber(tbody) {
+  var n = 0;
+  tbody.querySelectorAll('tr:not(.section-row)').forEach(function(tr) {
+    var num = tr.querySelector('td.num');
+    if (num) num.textContent = ++n;
+  });
+}
+
+function buildActions(tr, currentId, ents) {
+  var td = tr.querySelector('td.actions');
+  if (!td) { td = document.createElement('td'); td.className = 'actions'; }
+  tr.insertBefore(td, tr.children[1] || null);
+  td.innerHTML = '';
+  var sel = document.createElement('select');
+  sel.title = 'Mover este campo de sección o de entidad';
+  sel.innerHTML = '<option value="">Mover a...</option>';
+  ents.forEach(function(e) {
+    var tb = document.querySelector('#tbl-' + e.id + ' tbody');
+    var g = document.createElement('optgroup');
+    g.label = (e.id === currentId ? 'Esta entidad: ' : '') + e.name;
+    var idx = 0;
+    tb.querySelectorAll('tr.section-row').forEach(function(s) {
+      var i = idx++;
+      if (s.classList.contains('manual-section')) return;
+      if (e.id === currentId && sectionOf(tr) === s) return;
+      var o = document.createElement('option');
+      o.value = e.id + '|' + i;
+      o.textContent = s.textContent.replace(/-/g, '').trim();
+      g.appendChild(o);
+    });
+    if (e.id !== currentId) {
+      var m = document.createElement('option');
+      m.value = e.id + '|-1'; m.textContent = '(Agregados manualmente)';
+      g.appendChild(m);
+    }
+    if (g.children.length) sel.appendChild(g);
+  });
+  sel.addEventListener('change', function() { if (sel.value) moveRow(tr, sel.value); });
+  var del = document.createElement('button');
+  del.type = 'button'; del.className = 'btn-del'; del.title = 'Eliminar fila'; del.innerHTML = '&#128465;';
+  del.addEventListener('click', function() { deleteRow(tr); });
+  td.appendChild(sel); td.appendChild(del);
+}
+
+function refreshAll() {
+  document.querySelectorAll('.toolbar-note').forEach(function(n) {
+    n.textContent = 'Se guarda en el navegador (Guardar / Ctrl+S). Usa "Mover a..." en cada fila para cambiarla de entidad.';
+  });
+  var ents = entityList();
+  document.querySelectorAll('table[id^="tbl-"]').forEach(function(tbl) {
+    var id = tbl.id.replace('tbl-', '');
+    var hr = tbl.querySelector('thead tr');
+    var th = hr.querySelector('th.actions-h');
+    if (!th) {
+      th = document.createElement('th');
+      th.className = 'actions-h'; th.textContent = 'Acciones';
+    }
+    hr.insertBefore(th, hr.children[1] || null);
+    var cols = hr.children.length;
+    var tbody = tbl.querySelector('tbody');
+    tbody.querySelectorAll('tr').forEach(function(tr) {
+      if (tr.classList.contains('section-row')) {
+        tr.firstElementChild.setAttribute('colspan', cols);
+      } else {
+        buildActions(tr, id, ents);
+      }
+    });
+    renumber(tbody);
+  });
+}
+
+function manualSection(tbody) {
+  var sec = tbody.querySelector('tr.manual-section');
+  if (!sec) {
+    sec = document.createElement('tr');
+    sec.className = 'section-row manual-section';
+    sec.innerHTML = '<td colspan="' + tbody.closest('table').querySelector('thead tr').children.length + '">--- Agregados / movidos manualmente ---</td>';
+  }
+  tbody.appendChild(sec);
+  return sec;
+}
+
+function sectionOf(tr) {
+  var p = tr.previousElementSibling;
+  while (p && !p.classList.contains('section-row')) p = p.previousElementSibling;
+  return p;
+}
+
+function moveRow(tr, target) {
+  var parts = target.split('|');
+  var dst = document.querySelector('#tbl-' + parts[0] + ' tbody');
+  var si = parseInt(parts[1], 10);
+  if (!dst) return;
+  if (si < 0) {
+    manualSection(dst);
+    dst.appendChild(tr);
+  } else {
+    var sec = dst.querySelectorAll('tr.section-row')[si];
+    if (!sec) return;
+    var next = sec.nextElementSibling;
+    while (next && !next.classList.contains('section-row')) next = next.nextElementSibling;
+    dst.insertBefore(tr, next);
+  }
+  tr.classList.add('manual');
+  refreshAll();
+  markDirty();
+  tr.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+function deleteRow(tr) {
+  var name = (tr.querySelector('.api') || {}).textContent ||
+             (tr.querySelector('input.api-in') || {}).value || 'esta fila';
+  if (!confirm('Eliminar el campo ' + name.trim() + '?')) return;
+  var tbody = tr.closest('tbody');
+  tr.remove();
+  renumber(tbody);
+  markDirty();
+}
+
+refreshAll();
+
+
+(function() {
+  var links = document.querySelectorAll('.sidebar a[href^="#"]');
+  var cards = [];
+  links.forEach(function(a) {
+    var id = a.getAttribute('href').slice(1);
+    var el = document.getElementById(id);
+    if (el) cards.push({a: a, el: el});
+  });
+  var contentEl = document.querySelector('.content');
+  function updateActive() {
+    var scrollTop = contentEl.scrollTop;
+    var active = null;
+    cards.forEach(function(c) {
+      if (c.el.offsetTop - contentEl.offsetTop <= scrollTop + 80) {
+        active = c.a;
+      }
+    });
+    links.forEach(function(a) { a.classList.remove('active'); });
+    if (active) active.classList.add('active');
+  }
+  contentEl.addEventListener('scroll', updateActive, {passive: true});
+  updateActive();
+
+  links.forEach(function(a) {
+    a.addEventListener('click', function(ev) {
+      ev.preventDefault();
+      var id = a.getAttribute('href').slice(1);
+      var el = document.getElementById(id);
+      if (el) {
+        contentEl.scrollTo({top: el.offsetTop - contentEl.offsetTop - 8, behavior: 'smooth'});
+      }
+    });
+  });
+
+  window.addRow = function(entityId) {
+    var tbl = document.getElementById('tbl-' + entityId);
+    if (!tbl) return;
+    var tbody = tbl.querySelector('tbody');
+    manualSection(tbody);
+    var tr = document.createElement('tr');
+    tr.className = 'manual';
+    tr.innerHTML =
+      '<td class="num"></td>' +
+      '<td><input class="cell-input" type="text" placeholder="Campo Salesforce"></td>' +
+      '<td><input class="cell-input api-in" type="text" placeholder="API_Name__c"></td>' +
+      '<td><input class="cell-input" type="text" placeholder="Tipo"></td>' +
+      '<td><select class="cell-input">' +
+        '<option value="REQ">REQ</option>' +
+        '<option value="COND">COND</option>' +
+        '<option value="OPC" selected>OPC</option>' +
+        '<option value="CALC">CALC</option>' +
+      '</select></td>' +
+      '<td><select class="cell-input">' +
+        '<option value="IN_ORG">IN_ORG</option>' +
+        '<option value="WARNING">WARNING</option>' +
+        '<option value="NEW" selected>NEW</option>' +
+      '</select></td>' +
+      '<td><input class="cell-input path-legacy" type="text" placeholder="tabla.campo"></td>' +
+      '<td><input class="cell-input campo-legacy" type="text" placeholder="nombre campo"></td>' +
+      '<td><input class="cell-input" type="text" placeholder="Regla de transformacion"></td>' +
+      '<td><textarea class="cell-input" rows="2" placeholder="Notas..."></textarea></td>';
+    tbody.appendChild(tr);
+    refreshAll();
+    markDirty();
+    tr.querySelector('input').focus();
+  };
+
+  window.exportCSV = function(entityId) {
+    var tbl = document.getElementById('tbl-' + entityId);
+    if (!tbl) return;
+    var rows = [];
+    rows.push(['#','Campo Salesforce','API Name','Tipo SF','Obligatoriedad','Estado','Path Legacy','Campo Legacy','Reglas de Transformacion','Notas y Comentarios']);
+    var trs = tbl.querySelectorAll('tbody tr');
+    trs.forEach(function(tr) {
+      if (tr.classList.contains('section-row')) return;
+      var cells = tr.querySelectorAll('td');
+      if (!cells.length) return;
+      var row = [];
+      cells.forEach(function(td) {
+        if (td.classList.contains('actions')) return;
+        var inp = td.querySelector('input, select, textarea');
+        if (inp) {
+          row.push(inp.value);
+        } else {
+          var badge = td.querySelector('.badge');
+          if (badge) { row.push(badge.textContent.trim()); }
+          else { row.push(td.textContent.trim()); }
+        }
+      });
+      rows.push(row);
+    });
+    var csv = rows.map(function(r) {
+      return r.map(function(v) {
+        var s = String(v).replace(/"/g, '""');
+        if (s.indexOf(',') !== -1 || s.indexOf('"') !== -1 || s.indexOf('\n') !== -1) {
+          s = '"' + s + '"';
+        }
+        return s;
+      }).join(',');
+    }).join('\n');
+    var blob = new Blob(['\ufeff' + csv], {type: 'text/csv;charset=utf-8;'});
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = entityId + '-migration-mapping.csv';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
+})();
+</script>
+<script>
+// ── PESTAÑAS ─────────────────────────────────────────────────────────
+var REL_TYPES = ['Lookup', 'Master-Detail', 'External ID', 'Otro'];
+
+document.querySelectorAll('#tabs button').forEach(function(b) {
+  b.addEventListener('click', function() { showTab(b.getAttribute('data-tab')); });
+});
+
+function showTab(id) {
+  document.querySelectorAll('#tabs button').forEach(function(b) {
+    b.classList.toggle('active', b.getAttribute('data-tab') === id);
+  });
+  var m = document.getElementById('tab-mapeo');
+  m.style.display = id === 'tab-mapeo' ? '' : 'none';
+  document.querySelectorAll('.tabpane').forEach(function(p) {
+    p.classList.toggle('active', p.id === id);
+  });
+  if (id === 'tab-relaciones') renderRelations();
+  if (id === 'tab-diagrama') renderDiagram();
+}
+
+// ── CAMPOS POR ENTIDAD (leidos en vivo de la pestaña Mapeo) ───────────
+function cellText(td) {
+  var inp = td && td.querySelector('input, select, textarea');
+  return (inp ? inp.value : (td ? td.textContent : '')).trim();
+}
+
+function getFields(entityId) {
+  var out = [];
+  document.querySelectorAll('#tbl-' + entityId + ' tbody tr:not(.section-row)').forEach(function(tr) {
+    var c = tr.children; // num, acciones, label, api
+    var api = cellText(c[3]);
+    if (!api) return;
+    out.push({ api: api, label: cellText(c[2]) });
+  });
+  return out;
+}
+
+function esc(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+}
+
+// ── RELACIONES ───────────────────────────────────────────────────────
+function entityOptions(selected) {
+  var h = '<option value="">-- entidad --</option>';
+  entityList().forEach(function(e) {
+    h += '<option value="' + e.id + '"' + (e.id === selected ? ' selected' : '') + '>' + esc(e.name) + '</option>';
+  });
+  return h;
+}
+
+function fieldOptions(entityId, selected) {
+  var h = '<option value="">-- campo --</option>';
+  var found = !selected;
+  if (entityId) {
+    getFields(entityId).forEach(function(f) {
+      var isSel = f.api === selected;
+      if (isSel) found = true;
+      h += '<option value="' + esc(f.api) + '"' + (isSel ? ' selected' : '') + '>' +
+           esc(f.api) + (f.label ? '  (' + esc(f.label) + ')' : '') + '</option>';
+    });
+  }
+  if (!found) h += '<option value="' + esc(selected) + '" selected>' + esc(selected) + '  (no encontrado en la entidad)</option>';
+  return { html: h, missing: !found };
+}
+
+function renderRelations() {
+  var body = document.getElementById('rel-body');
+  var hasHead = document.querySelector('#rel-table thead');
+  if (!hasHead) return;
+  body.innerHTML = '';
+  relations.forEach(function(r, i) {
+    var tr = document.createElement('tr');
+    var fo = fieldOptions(r.from, r.fromField);
+    var fd = fieldOptions(r.to, r.toField);
+    var typeOpts = REL_TYPES.map(function(t) {
+      return '<option' + (t === r.type ? ' selected' : '') + '>' + t + '</option>';
+    }).join('');
+    tr.innerHTML =
+      '<td class="num">' + (i + 1) + '</td>' +
+      '<td><select class="cell-input" data-k="from">' + entityOptions(r.from) + '</select></td>' +
+      '<td><select class="cell-input' + (fo.missing ? ' missing' : '') + '" data-k="fromField">' + fo.html + '</select></td>' +
+      '<td><select class="cell-input" data-k="to">' + entityOptions(r.to) + '</select></td>' +
+      '<td><select class="cell-input' + (fd.missing ? ' missing' : '') + '" data-k="toField">' + fd.html + '</select></td>' +
+      '<td><select class="cell-input" data-k="type">' + typeOpts + '</select></td>' +
+      '<td><input class="cell-input" data-k="note" type="text" placeholder="Notas..." value="' + esc(r.note || '') + '"></td>' +
+      '<td><button class="rel-del" title="Eliminar relacion">&#128465;</button></td>';
+    tr.querySelectorAll('[data-k]').forEach(function(el) {
+      el.addEventListener('change', function() { updateRelation(i, el.getAttribute('data-k'), el.value); });
+      if (el.tagName === 'INPUT') el.addEventListener('input', function() { relations[i].note = el.value; markDirty(); });
+    });
+    tr.querySelector('.rel-del').addEventListener('click', function() {
+      relations.splice(i, 1); renderRelations(); markDirty();
+    });
+    body.appendChild(tr);
+  });
+  document.getElementById('rel-count').textContent = relations.length + ' relacion(es) definidas';
+}
+
+function updateRelation(i, key, value) {
+  var r = relations[i];
+  r[key] = value;
+  if (key === 'from') r.fromField = '';
+  if (key === 'to') r.toField = '';
+  markDirty();
+  if (key === 'from' || key === 'to') renderRelations();
+}
+
+function addRelation() {
+  relations.push({ from: '', fromField: '', to: '', toField: '', type: 'Lookup', note: '' });
+  renderRelations();
+  markDirty();
+}
+
+function exportRelationsCSV() {
+  var names = {};
+  entityList().forEach(function(e) { names[e.id] = e.name; });
+  var rows = [['#', 'Entidad origen', 'Campo SF origen', 'Entidad destino', 'Campo SF destino', 'Tipo', 'Notas']];
+  relations.forEach(function(r, i) {
+    rows.push([i + 1, names[r.from] || '', r.fromField, names[r.to] || '', r.toField, r.type, r.note || '']);
+  });
+  var csv = rows.map(function(r) {
+    return r.map(function(v) {
+      var s = String(v).replace(/"/g, '""');
+      return /[,"\n]/.test(s) ? '"' + s + '"' : s;
+    }).join(',');
+  }).join('\n');
+  downloadBlob(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' }), 'relaciones-entidades.csv');
+}
+
+function downloadBlob(blob, name) {
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url; a.download = name;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+// ── DIAGRAMA ER ──────────────────────────────────────────────────────
+var BOX_W = 300, HDR_H = 30, ROW_H = 18, GAP_X = 120, GAP_Y = 40, MARGIN = 30;
+var NS = 'http://www.w3.org/2000/svg';
+var diagBoxes = {};
+
+function svgEl(name, attrs, parent) {
+  var el = document.createElementNS(NS, name);
+  Object.keys(attrs || {}).forEach(function(k) { el.setAttribute(k, attrs[k]); });
+  if (parent) parent.appendChild(el);
+  return el;
+}
+
+function entityColor(id) {
+  var h = document.querySelector('#' + id + ' .card-hdr');
+  return (h && h.style.background) || '#032D60';
+}
+
+function trunc(s, n) { return s.length > n ? s.slice(0, n - 1) + '\u2026' : s; }
+
+function visibleFields(id) {
+  var fields = getFields(id);
+  if (diagramMode !== 'rel') return fields;
+  var used = {};
+  relations.forEach(function(r) {
+    if (r.from === id && r.fromField) used[r.fromField] = 1;
+    if (r.to === id && r.toField) used[r.toField] = 1;
+  });
+  return fields.filter(function(f) { return used[f.api]; });
+}
+
+function autoLayoutDiagram() {
+  diagramPos = {};
+  renderDiagram();
+  markDirty();
+}
+
+function renderDiagram() {
+  var svg = document.getElementById('diag-svg');
+  if (!svg) return;
+  document.getElementById('diag-mode').value = diagramMode;
+  while (svg.firstChild) svg.removeChild(svg.firstChild);
+  var ents = entityList();
+  diagBoxes = {};
+
+  // posicion por defecto: 3 columnas, cada entidad en la columna mas corta
+  var COLS = 3, colH = [MARGIN, MARGIN, MARGIN];
+  ents.forEach(function(e) {
+    var fields = visibleFields(e.id);
+    var h = HDR_H + Math.max(fields.length, 1) * ROW_H + 8;
+    var pos = diagramPos[e.id];
+    if (!pos) {
+      var c = colH.indexOf(Math.min.apply(null, colH));
+      pos = { x: MARGIN + c * (BOX_W + GAP_X), y: colH[c] };
+      colH[c] += h + GAP_Y;
+    }
+    diagBoxes[e.id] = { x: pos.x, y: pos.y, h: h, fields: fields, name: e.name };
+  });
+
+  var maxX = 0, maxY = 0;
+  Object.keys(diagBoxes).forEach(function(id) {
+    var b = diagBoxes[id];
+    maxX = Math.max(maxX, b.x + BOX_W + MARGIN);
+    maxY = Math.max(maxY, b.y + b.h + MARGIN);
+  });
+  svg.setAttribute('width', Math.max(maxX, 800));
+  svg.setAttribute('height', Math.max(maxY, 500));
+
+  var defs = svgEl('defs', {}, svg);
+  var mk = svgEl('marker', { id: 'arrow', viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 9, markerHeight: 9, orient: 'auto-start-reverse' }, defs);
+  svgEl('path', { d: 'M0,0 L10,5 L0,10 z', fill: '#64748b' }, mk);
+  var dot = svgEl('marker', { id: 'dot', viewBox: '0 0 10 10', refX: 5, refY: 5, markerWidth: 7, markerHeight: 7 }, defs);
+  svgEl('circle', { cx: 5, cy: 5, r: 4, fill: '#64748b' }, dot);
+
+  var linesG = svgEl('g', {}, svg);
+  var related = {};
+  relations.forEach(function(r) {
+    if (r.fromField) related[r.from + '|' + r.fromField] = 1;
+    if (r.toField) related[r.to + '|' + r.toField] = 1;
+  });
+
+  ents.forEach(function(e) {
+    var b = diagBoxes[e.id];
+    var g = svgEl('g', {}, svg);
+    svgEl('rect', { x: b.x, y: b.y, width: BOX_W, height: b.h, rx: 8, fill: '#fff', stroke: entityColor(e.id), 'stroke-width': 1.5 }, g);
+    var hdr = svgEl('g', { 'class': 'ent-hdr' }, g);
+    svgEl('path', { d: 'M' + b.x + ',' + (b.y + HDR_H) + ' v-' + (HDR_H - 8) + ' a8,8 0 0 1 8,-8 h' + (BOX_W - 16) + ' a8,8 0 0 1 8,8 v' + (HDR_H - 8) + ' z', fill: entityColor(e.id) }, hdr);
+    var t = svgEl('text', { x: b.x + 10, y: b.y + 19, fill: '#fff', 'font-weight': 700, style: 'font-family:Segoe UI,system-ui,sans-serif;font-size:12px' }, hdr);
+    t.textContent = trunc(e.name, 38);
+    hdr.addEventListener('mousedown', function(ev) { startDrag(ev, e.id); });
+
+    if (!b.fields.length) {
+      var em = svgEl('text', { x: b.x + 10, y: b.y + HDR_H + 14, fill: '#94a3b8' }, g);
+      em.textContent = '(sin campos relacionados)';
+    }
+    b.fields.forEach(function(f, i) {
+      var y = b.y + HDR_H + i * ROW_H;
+      if (related[e.id + '|' + f.api]) svgEl('rect', { x: b.x + 2, y: y + 2, width: BOX_W - 4, height: ROW_H, fill: '#eff6ff' }, g);
+      var tx = svgEl('text', { x: b.x + 10, y: y + 15, fill: related[e.id + '|' + f.api] ? '#1d4ed8' : '#475569' }, g);
+      tx.textContent = trunc(f.api, 40);
+      var ti = svgEl('title', {}, tx);
+      ti.textContent = f.api + (f.label ? ' - ' + f.label : '');
+    });
+  });
+
+  function anchor(entId, api, side) {
+    var b = diagBoxes[entId];
+    var idx = b.fields.findIndex(function(f) { return f.api === api; });
+    var y = idx >= 0 ? b.y + HDR_H + idx * ROW_H + ROW_H / 2 + 2 : b.y + HDR_H / 2;
+    return { x: side === 'r' ? b.x + BOX_W : b.x, y: y };
+  }
+
+  relations.forEach(function(r) {
+    if (!diagBoxes[r.from] || !diagBoxes[r.to] || !r.fromField || !r.toField) return;
+    var a = diagBoxes[r.from], d = diagBoxes[r.to];
+    var sa, sb;
+    if (r.from === r.to) { sa = 'r'; sb = 'r'; }
+    else if (a.x + BOX_W <= d.x) { sa = 'r'; sb = 'l'; }
+    else if (d.x + BOX_W <= a.x) { sa = 'l'; sb = 'r'; }
+    else { sa = 'r'; sb = 'r'; }
+    var p1 = anchor(r.from, r.fromField, sa), p2 = anchor(r.to, r.toField, sb);
+    var k = Math.max(50, Math.abs(p2.x - p1.x) / 2);
+    var c1 = { x: p1.x + (sa === 'r' ? k : -k), y: p1.y };
+    var c2 = { x: p2.x + (sb === 'r' ? k : -k), y: p2.y };
+    var path = svgEl('path', {
+      d: 'M' + p1.x + ',' + p1.y + ' C' + c1.x + ',' + c1.y + ' ' + c2.x + ',' + c2.y + ' ' + p2.x + ',' + p2.y,
+      'class': 'rel-line', 'marker-start': 'url(#dot)', 'marker-end': 'url(#arrow)'
+    }, linesG);
+    var ti = svgEl('title', {}, path);
+    ti.textContent = a.name + '.' + r.fromField + '  \u2192  ' + d.name + '.' + r.toField + (r.type ? '  [' + r.type + ']' : '') + (r.note ? '\n' + r.note : '');
+  });
+}
+
+var dragState = null;
+function startDrag(ev, id) {
+  ev.preventDefault();
+  var svg = document.getElementById('diag-svg');
+  var rect = svg.getBoundingClientRect();
+  var b = diagBoxes[id];
+  dragState = { id: id, dx: ev.clientX - rect.left - b.x, dy: ev.clientY - rect.top - b.y };
+}
+document.addEventListener('mousemove', function(ev) {
+  if (!dragState) return;
+  var rect = document.getElementById('diag-svg').getBoundingClientRect();
+  diagramPos[dragState.id] = {
+    x: Math.max(0, Math.round(ev.clientX - rect.left - dragState.dx)),
+    y: Math.max(0, Math.round(ev.clientY - rect.top - dragState.dy))
+  };
+  // fija las posiciones actuales de todas para que no salten al redibujar
+  Object.keys(diagBoxes).forEach(function(k) {
+    if (!diagramPos[k]) diagramPos[k] = { x: diagBoxes[k].x, y: diagBoxes[k].y };
+  });
+  renderDiagram();
+});
+document.addEventListener('mouseup', function() {
+  if (dragState) { dragState = null; markDirty(); }
+});
+
+document.getElementById('diag-mode').addEventListener('change', function(e) {
+  diagramMode = e.target.value;
+  renderDiagram();
+  markDirty();
+});
+
+function exportDiagramSVG() {
+  var svg = document.getElementById('diag-svg').cloneNode(true);
+  var bg = svgEl('rect', { width: '100%', height: '100%', fill: '#ffffff' });
+  svg.insertBefore(bg, svg.firstChild);
+  svg.querySelectorAll('text').forEach(function(t) {
+    if (!t.getAttribute('style')) t.setAttribute('style', 'font-family:monospace;font-size:11px');
+  });
+  downloadBlob(new Blob([new XMLSerializer().serializeToString(svg)], { type: 'image/svg+xml' }), 'diagrama-entidad-relacion.svg');
+}
+
+renderRelations();
+</script>
+</body>
+</html>

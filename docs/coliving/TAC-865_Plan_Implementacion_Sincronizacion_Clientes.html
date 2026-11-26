@@ -1,0 +1,1469 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>TAC-865 — Plan de Implementación: Sincronización de Clientes Fase 1</title>
+<style>
+:root{
+  --ink:#032d60;--cloud:#0176d3;--sky:#1b96ff;
+  --mist:#eef4ff;--fog:#f6f9fe;--line:#d8e3f4;
+  --text:#0b2545;--muted:#4a6285;--paper:#fff;
+  --signal:#fe9339;--critical:#ea001e;--green:#2e844a;
+  --warn:#ffe8cc;--err:#fce4ec;--ok:#e8f5e9;
+  --sans:"Inter",system-ui,sans-serif;
+  --mono:"JetBrains Mono","Fira Code","Consolas",monospace;
+  --disp:"Figtree",system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:#f0f4fb;color:var(--text);font-family:var(--sans);font-size:14px;line-height:1.65;display:flex;flex-direction:column;height:100vh;overflow:hidden;}
+a{color:var(--cloud);}
+
+header{background:linear-gradient(135deg,var(--ink) 0%,#0a4b8a 100%);color:#fff;
+  padding:22px 36px 16px;border-bottom:3px solid var(--sky);position:sticky;top:0;z-index:100;}
+header h1{font-family:var(--disp);font-size:20px;font-weight:900;letter-spacing:-.02em;}
+header .sub{font-size:12px;opacity:.7;margin-top:2px;}
+
+.app-body{display:flex;flex:1;overflow:hidden;}
+
+.sidebar{width:220px;min-width:180px;max-width:260px;background:var(--paper);
+  border-right:2px solid var(--line);display:flex;flex-direction:column;
+  overflow-y:auto;flex-shrink:0;}
+.sidebar::-webkit-scrollbar{width:4px;}
+.sidebar::-webkit-scrollbar-thumb{background:var(--line);border-radius:4px;}
+.sidebar-group{padding:10px 0 2px;}
+.sidebar-label{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.07em;
+  color:var(--muted);padding:4px 16px 2px;}
+.tab-btn{display:block;width:100%;padding:9px 16px;border:none;background:none;cursor:pointer;
+  font-size:12.5px;font-weight:500;color:var(--text);text-align:left;
+  border-left:3px solid transparent;transition:.12s;font-family:var(--sans);line-height:1.4;
+  white-space:normal;word-break:break-word;}
+.tab-btn:hover{color:var(--cloud);background:var(--mist);}
+.tab-btn.active{color:var(--cloud);border-left-color:var(--cloud);background:var(--fog);font-weight:700;}
+
+.content-area{flex:1;overflow-y:auto;overflow-x:hidden;}
+.tab-panel{display:none;padding:28px 36px 48px;max-width:1200px;}
+.tab-panel.active{display:block;}
+
+@media(max-width:768px){
+  .sidebar{width:160px;}
+  .tab-panel{padding:16px 16px 32px;}
+}
+
+.section{background:var(--paper);border:1.5px solid var(--line);border-radius:12px;
+  margin-bottom:20px;overflow:hidden;}
+.section-head{background:var(--fog);padding:12px 20px;border-bottom:1px solid var(--line);
+  display:flex;align-items:center;gap:10px;}
+.section-head h2{font-family:var(--disp);font-size:14px;font-weight:800;color:var(--ink);}
+.section-body{padding:16px 20px;}
+
+table{width:100%;border-collapse:collapse;font-size:13px;}
+thead th{background:var(--mist);color:var(--ink);font-weight:700;padding:9px 12px;
+  text-align:left;border-bottom:2px solid var(--line);}
+tbody td{padding:8px 12px;border-bottom:1px solid var(--line);vertical-align:top;}
+tbody tr:last-child td{border-bottom:none;}
+tbody tr:hover{background:#f8fbff;}
+
+pre{background:#0d1117;color:#e6edf3;border-radius:8px;padding:16px;
+  overflow-x:auto;font-size:12.5px;line-height:1.55;font-family:var(--mono);}
+code{font-family:var(--mono);font-size:12px;background:#f0f4fb;
+  padding:1px 5px;border-radius:4px;color:#032d60;}
+pre code{background:none;padding:0;color:inherit;font-size:inherit;}
+
+.badge{font-size:11px;font-weight:700;padding:2px 9px;border-radius:20px;
+  text-transform:uppercase;letter-spacing:.04em;white-space:nowrap;}
+.b-ok{background:var(--ok);color:#2e844a;}
+.b-warn{background:var(--warn);color:#8c4a00;}
+.b-pend{background:#f3e5f5;color:#7b1fa2;}
+.b-err{background:var(--err);color:#b00020;}
+.b-info{background:var(--mist);color:var(--cloud);}
+.b-ref{background:#f5f5f5;color:#555;}
+.b-dev{background:#e8f5e9;color:#2e844a;}
+.b-back{background:#fff3e0;color:#c45f00;}
+.b-rfn{background:#ede7f6;color:#5e35b1;}
+
+.alert{border-radius:8px;padding:11px 15px;margin-bottom:12px;font-size:13px;border-left:4px solid;}
+.alert-warn{background:var(--warn);border-color:var(--signal);}
+.alert-err{background:var(--err);border-color:var(--critical);}
+.alert-ok{background:var(--ok);border-color:var(--green);}
+.alert-info{background:var(--mist);border-color:var(--cloud);}
+
+.field-map{display:grid;grid-template-columns:1fr auto 1fr;gap:4px 8px;align-items:center;
+  font-size:12.5px;}
+.field-src,.field-dst{font-family:var(--mono);font-size:12px;
+  background:#f0f4fb;padding:3px 8px;border-radius:4px;}
+.field-arr{color:var(--cloud);font-weight:700;}
+
+details{margin-bottom:8px;}
+details[open]>summary .tri{transform:rotate(90deg);}
+summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:6px;
+  font-weight:600;font-size:13px;color:var(--ink);padding:5px 0;}
+summary::-webkit-details-marker{display:none;}
+.tri{transition:transform .15s;display:inline-block;font-size:10px;color:var(--cloud);}
+
+.steps{counter-reset:step;display:flex;flex-direction:column;gap:14px;}
+.step{display:grid;grid-template-columns:32px 1fr;gap:0 12px;align-items:start;}
+.step-num{counter-increment:step;width:32px;height:32px;border-radius:50%;
+  background:var(--cloud);color:#fff;display:flex;align-items:center;justify-content:center;
+  font-weight:800;font-size:13px;font-family:var(--disp);flex-shrink:0;margin-top:3px;}
+.step-body{padding-top:4px;}
+.step-title{font-weight:700;color:var(--ink);margin-bottom:4px;}
+.step-body p,.step-body ul{font-size:13px;color:var(--text);}
+.step-body ul{padding-left:18px;}
+.step-body li{margin:2px 0;}
+
+.jira{font-family:var(--mono);font-size:11.5px;background:var(--mist);color:var(--cloud);
+  padding:1px 8px;border-radius:5px;font-weight:700;text-decoration:none;}
+.jira:hover{background:var(--cloud);color:#fff;}
+
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+.g2 .section{margin-bottom:0;}
+@media(max-width:900px){.g2{grid-template-columns:1fr;}}
+
+.lbl{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;
+  color:var(--muted);display:block;margin-bottom:3px;}
+.pend{color:#7b1fa2;font-weight:600;}
+
+.track-box{border-radius:10px;padding:12px 16px;margin-bottom:12px;border:2px solid;}
+.track-mig0{background:#e8f5e9;border-color:#2e844a;}
+.track-col0{background:#eef4ff;border-color:#0176d3;}
+.track-box h3{font-size:13px;font-weight:800;margin-bottom:6px;}
+.track-mig0 h3{color:#1b5e20;}
+.track-col0 h3{color:#032d60;}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>TAC-865 — Plan de Implementación: Migración y Sincronización de Clientes Fase 1</h1>
+  <div class="sub">Coliving · SPEC-COL-01 + SPEC-COL-03 · Migración 0 (Batch Apex) + Coliving 0 (Batch Sync) · v2.1 · 2026-11-25</div>
+</header>
+
+<div class="app-body">
+
+<!-- ═══════════════ SIDEBAR ═══════════════ -->
+<nav class="sidebar" role="tablist" aria-label="Secciones">
+  <div class="sidebar-group">
+    <div class="sidebar-label">Overview</div>
+    <button class="tab-btn active" id="btn-contexto" onclick="showTab('contexto',this)">🎯 Contexto y Alcance</button>
+    <button class="tab-btn" id="btn-dependencias" onclick="showTab('dependencias',this)">🔗 Dependencias y Decisiones</button>
+  </div>
+  <div class="sidebar-group">
+    <div class="sidebar-label">Plan de Implementación</div>
+    <button class="tab-btn" id="btn-step1" onclick="showTab('step1',this)">1️⃣ Población Elegible</button>
+    <button class="tab-btn" id="btn-step2" onclick="showTab('step2',this)">2️⃣ Cambios en PISA</button>
+    <button class="tab-btn" id="btn-step3" onclick="showTab('step3',this)">3️⃣ Validación EPC</button>
+    <button class="tab-btn" id="btn-step4" onclick="showTab('step4',this)">4️⃣ Preparación de Datos</button>
+    <button class="tab-btn" id="btn-step5" onclick="showTab('step5',this)">5️⃣ Ejecución</button>
+    <button class="tab-btn" id="btn-step6" onclick="showTab('step6',this)">6️⃣ Reconciliación</button>
+  </div>
+  <div class="sidebar-group">
+    <div class="sidebar-label">Historias de Soporte</div>
+    <button class="tab-btn" id="btn-tac9412" onclick="showTab('tac9412',this)">TAC-9412 Backfill</button>
+    <button class="tab-btn" id="btn-tac9413" onclick="showTab('tac9413',this)">TAC-9413 Certificación</button>
+    <button class="tab-btn" id="btn-tac9414" onclick="showTab('tac9414',this)">TAC-9414 Layout</button>
+  </div>
+  <div class="sidebar-group" style="padding:12px 10px 16px;">
+    <button onclick="savePage()" style="width:100%;padding:8px 12px;background:var(--cloud);color:#fff;border:none;border-radius:7px;font-size:12.5px;font-weight:700;cursor:pointer;font-family:var(--sans);">💾 Guardar página</button>
+    <div id="save-hint" style="font-size:11px;color:var(--green);text-align:center;margin-top:5px;display:none;">✓ Descarga iniciada</div>
+  </div>
+</nav>
+
+<!-- ═══════════════ CONTENT AREA ═══════════════ -->
+<div class="content-area" id="contentArea">
+
+<!-- ══════════════════════════════════════════════
+     TAB: CONTEXTO Y ALCANCE
+══════════════════════════════════════════════ -->
+<div id="contexto" class="tab-panel active">
+
+  <div class="section">
+    <div class="section-head"><h2>📋 Contexto del Negocio</h2></div>
+    <div class="section-body">
+      <div class="alert alert-info">ℹ️ <strong>Entregable de TAC-865:</strong> Este documento ES el plan de implementación. El entregable de la historia no es la ejecución de la migración sino el acuerdo explícito sobre alcance, secuencia, criterios de éxito y responsabilidades antes de iniciar cualquier ejecución.</div>
+
+      <div class="track-box track-mig0" style="margin-bottom:12px;">
+        <h3>🟢 Migración 0 — Migración interna (Batch Apex autónomo)</h3>
+        <p style="font-size:13px;"><strong>Alcance:</strong> TODOS los clientes existentes en Salesforce producción.<br>
+        <strong>Propósito:</strong> Poblar External IDs nuevos, crear registros de Suscripción (<code>vlocity_cmt__Subscription__c</code>) y Billing Group (<code>TMX_COL_GrupoFacturacion__c</code>) según SPEC-COL-01, y actualizar el lookup de Asset a la nueva Suscripción.<br>
+        <strong>Invocador:</strong> PISA/Coliving dispara el batch vía REST Apex o Execute Anonymous — <strong>MuleSoft no participa</strong>. El batch deriva todos los valores directamente desde Salesforce.<br>
+        <strong>Tipo:</strong> Operación independiente, bajo demanda, re-ejecutable de forma segura.</p>
+      </div>
+
+      <div class="track-box track-col0" style="margin-bottom:12px;">
+        <h3>🔵 Coliving 0 — Sincronización inicial de cambios (Batch MuleSoft)</h3>
+        <p style="font-size:13px;"><strong>Alcance:</strong> PISA determina la elegibilidad: clientes que ya existen en Salesforce Y que tienen cambios post-venta aplicables.<br>
+        <strong>Propósito:</strong> Sincronizar los cambios MACD ocurridos en PISA desde el alta del cliente en Salesforce.<br>
+        <strong>Invocador:</strong> PISA genera archivos de lote con requests JSON de SPEC-COL-03; MuleSoft los procesa.<br>
+        <strong>Prerequisito:</strong> Migración 0 debe completarse antes de iniciar Coliving 0.</p>
+      </div>
+
+      <p style="font-size:13px;margin-bottom:12px;">Las altas de nuevos servicios son hoy la única operación que vive completamente en Salesforce. Los movimientos postventa — cambios de plan, domicilio, datos fiscales, bajas — se ejecutan en PISA y no se reflejan en Salesforce. Los clientes de Fase 1 ya tienen registros en Salesforce (Consumer Account, Billing Account, Service Account, Assets) creados en la implementación inicial, pero:</p>
+      <ul style="padding-left:20px;margin-bottom:12px;font-size:13px;">
+        <li>No tienen <strong>Suscripción</strong> (<code>vlocity_cmt__Subscription__c</code>) ni <strong>Billing Group</strong> — entidades requeridas por Coliving.</li>
+        <li>Pueden no tener todos los <strong>External IDs</strong> poblados (CUC, PISA Billing Account ID, PISA Service Account ID).</li>
+        <li>Su estado actual en Salesforce puede no reflejar los cambios realizados en PISA desde el alta.</li>
+      </ul>
+      <p style="font-size:13px;">Este plan cubre las actividades necesarias para llevar a los clientes Fase 1 al estado correcto para operar con Coliving, mediante los dos tracks descritos arriba.</p>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-head"><h2>🗂️ Alcance — Dentro y Fuera</h2></div>
+    <div class="section-body" style="overflow-x:auto;">
+      <table>
+        <thead><tr><th>Actividad</th><th>¿En Scope?</th><th>Track</th><th>Notas</th></tr></thead>
+        <tbody>
+          <tr><td>Enriquecimiento de External IDs faltantes en clientes Fase 1</td><td><span class="badge b-ok">EN SCOPE</span></td><td>Migración 0</td><td>Prerequisito de Coliving 0</td></tr>
+          <tr><td>Creación de Suscripción y Billing Group para clientes Fase 1</td><td><span class="badge b-ok">EN SCOPE</span></td><td>Migración 0</td><td>Batch Apex autónomo — sin MuleSoft</td></tr>
+          <tr><td>Sincronización de cambios MACD ocurridos en PISA (batch inicial)</td><td><span class="badge b-ok">EN SCOPE</span></td><td>Coliving 0</td><td>PISA genera archivos; MuleSoft procesa</td></tr>
+          <tr><td>Certificación post-migración (TAC-9413)</td><td><span class="badge b-ok">EN SCOPE</span></td><td>Ambos</td><td>Verificación de integridad por lote</td></tr>
+          <tr><td>Vista de progreso para el Gestor de Migración (TAC-9414)</td><td><span class="badge b-ok">EN SCOPE</span></td><td>Ambos</td><td>Herramienta operativa para monitoreo</td></tr>
+          <tr><td>Creación de nuevos clientes que no existan en Salesforce</td><td><span class="badge b-err">FUERA</span></td><td>—</td><td>Este proceso no crea clientes nuevos</td></tr>
+          <tr><td>Migración de clientes PISA-Only (no tienen registro en Salesforce)</td><td><span class="badge b-err">FUERA</span></td><td>—</td><td>Cubierto por procesos de onboarding futuro</td></tr>
+          <tr><td>Procesamiento de MACDs en tiempo real (ongoing)</td><td><span class="badge b-warn">FASE POSTERIOR</span></td><td>—</td><td>Cubierto por SPEC-COL-03 (TAC-10520) operación continua</td></tr>
+          <tr><td>Gestión de órdenes nuevas (altas)</td><td><span class="badge b-err">FUERA</span></td><td>—</td><td>Proceso existente no modificado</td></tr>
+          <tr><td>Clientes Fase 2+ (aún no migrados a Salesforce)</td><td><span class="badge b-err">FUERA</span></td><td>—</td><td>Fuera del alcance de esta historia</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-head"><h2>🗃️ Entidades Clave</h2></div>
+    <div class="section-body" style="overflow-x:auto;">
+      <table>
+        <thead><tr><th>Entidad Salesforce</th><th>API Name</th><th>External ID Principal</th><th>Estado en Fase 1</th></tr></thead>
+        <tbody>
+          <tr><td>Consumer Account</td><td><code>Account</code> (RecordType: Consumer)</td><td><code>TMX_OM_CUC__c</code></td><td><span class="badge b-ok">Existe</span></td></tr>
+          <tr><td>Billing Account</td><td><code>Account</code> (RecordType: Billing)</td><td><code>TMX_OM_PisaBillingAccount_Id__c</code></td><td><span class="badge b-warn">Puede faltar External ID</span></td></tr>
+          <tr><td>Service Account</td><td><code>Account</code> (RecordType: Service)</td><td><code>TMX_OM_PisaServiceAccount_Id__c</code></td><td><span class="badge b-warn">Puede faltar External ID</span></td></tr>
+          <tr><td>Asset</td><td><code>Asset</code></td><td><code>TMX_CROSS_LlaveUnica__c</code></td><td><span class="badge b-warn">Puede faltar External ID</span></td></tr>
+          <tr><td>Suscripción</td><td><code>vlocity_cmt__Subscription__c</code></td><td><code>vlocity_cmt__SubscriptionNumber__c</code></td><td><span class="badge b-err">No existe — crear en Migración 0</span></td></tr>
+          <tr><td>Billing Group</td><td><code>TMX_COL_GrupoFacturacion__c</code></td><td><code>TMX_OM_Pisa_BillingAccount_Id</code></td><td><span class="badge b-err">No existe — crear en Migración 0</span></td></tr>
+          <tr><td>Tracking de Operaciones</td><td><code>TMX_COL_OperacionSync__c</code></td><td><code>TMX_COL_IdOperacionPISA__c</code></td><td><span class="badge b-rfn">En refinamiento (TAC-10966)</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-head"><h2>🔗 Referencias Jira</h2></div>
+    <div class="section-body">
+      <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:16px;">
+        <span style="font-size:13px;font-weight:600;">Historia principal:</span>
+        <a class="jira" href="#">TAC-865</a>
+        <span style="font-size:13px;font-weight:600;margin-left:16px;">Historias de soporte:</span>
+        <a class="jira" href="#">TAC-9412</a>
+        <a class="jira" href="#">TAC-9413</a>
+        <a class="jira" href="#">TAC-9414</a>
+        <a class="jira" href="#">TAC-10966</a>
+        <a class="jira" href="#">TAC-10941</a>
+        <a class="jira" href="#">TAC-9419</a>
+      </div>
+      <table>
+        <thead><tr><th>Historia</th><th>Resumen</th><th>Estado</th><th>Rol en este plan</th></tr></thead>
+        <tbody>
+          <tr><td><a class="jira" href="#">TAC-865</a></td><td>Migración de Datos Existentes — Plan</td><td><span class="badge b-dev">EN DESARROLLO</span></td><td>Historia principal — este documento</td></tr>
+          <tr>
+            <td><a class="jira" href="#">TAC-9401</a></td>
+            <td>SPEC-COL-01 · Modelo de Datos Coliving</td>
+            <td><span class="badge b-info">EN ANALISIS</span></td>
+            <td>Define el modelo de datos Coliving: objeto Billing Group, External IDs en Consumer, Service Account y Billing Account, tabla de equivalencias PISA→SF, y migración interna Fase 1 (COL-04). Es la base del Paso 5 (Migración 0).</td>
+          </tr>
+          <tr>
+            <td><a class="jira" href="#">TAC-10520</a></td>
+            <td>SPEC-COL-03 · Coliving MACD</td>
+            <td><span class="badge b-info">EN ANALISIS</span></td>
+            <td>Define el mecanismo de sincronización MACD: 10 operaciones, contratos JSON, validación EPC, tracking con TMX_COL_OperacionSync__c. Es la base del Paso 5 (Coliving 0) y del Paso 6 para la ruta MuleSoft.</td>
+          </tr>
+          <tr><td><a class="jira" href="#">TAC-9409</a></td><td>[COL] Crear objeto custom Billing Group</td><td><span class="badge b-ok">FINALIZADO</span></td><td>Prerequisito completado</td></tr>
+          <tr><td><a class="jira" href="#">TAC-9411</a></td><td>[COL] Tabla de equivalencias PISA → Salesforce</td><td><span class="badge b-ok">FINALIZADO</span></td><td>Prerequisito completado — referencia de mapeo y mecanismo de extracción del estado actual de PISA</td></tr>
+          <tr><td><a class="jira" href="#">TAC-9412</a></td><td>[COL] Migración interna Fase 1: crear Suscripción y Billing Group</td><td><span class="badge b-back">BACKLOG</span></td><td>Migración 0 — Bulk API 2.0 directo</td></tr>
+          <tr><td><a class="jira" href="#">TAC-9413</a></td><td>[COL] Validación post-migración Fase 1</td><td><span class="badge b-back">BACKLOG</span></td><td>Certificación de ambos tracks</td></tr>
+          <tr><td><a class="jira" href="#">TAC-9414</a></td><td>[COL] Vista de progreso de migración</td><td><span class="badge b-back">BACKLOG</span></td><td>Layout para el Gestor de Migración</td></tr>
+          <tr><td><a class="jira" href="#">TAC-10966</a></td><td>[COL] Entidad TMX_COL_OperacionSync__c</td><td><span class="badge b-rfn">REFINAMIENTO</span></td><td>Tracking de operaciones Coliving 0 — prerequisito del batch MuleSoft</td></tr>
+          <tr><td><a class="jira" href="#">TAC-10941</a></td><td>[MuleSoft] API de Sincronización MACD Batch EOD</td><td><span class="badge b-rfn">REFINAMIENTO</span></td><td>Motor del batch Coliving 0</td></tr>
+          <tr><td><a class="jira" href="#">TAC-9419</a></td><td>[MuleSoft] API Catálogo de Productos v2.0</td><td><span class="badge b-dev">EN DESARROLLO</span></td><td>Consulta de catálogo EPC; PISA la usa antes de generar el archivo de lote Coliving 0</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-head"><h2>📊 Diagrama — Flujo de Implementación</h2></div>
+    <div class="section-body">
+      <div id="diagrama-flujo-general" style="overflow-x:auto;"></div>
+      <div class="alert alert-info" style="margin-top:8px;font-size:12.5px;">El diagrama se genera automáticamente al abrir el archivo. Muestra los dos tracks (Migración 0 y Coliving 0) con la dependencia secuencial entre ellos.</div>
+    </div>
+  </div>
+
+</div><!-- /contexto -->
+
+<!-- ══════════════════════════════════════════════
+     TAB: DEPENDENCIAS Y DECISIONES
+══════════════════════════════════════════════ -->
+<div id="dependencias" class="tab-panel">
+
+  <div class="section">
+    <div class="section-head"><h2>🔗 Grafo de Dependencias</h2></div>
+    <div class="section-body">
+      <div id="diagrama-dependencias" style="overflow-x:auto;"></div>
+      <div class="alert alert-info" style="margin-top:8px;font-size:12.5px;">Las flechas indican dependencia de ejecución. TAC-9414 (Layout) se desarrolla en paralelo pero consume el tracking de TAC-9413. Migración 0 debe completarse antes de iniciar Coliving 0.</div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-head"><h2>📋 Tabla de Decisiones</h2></div>
+    <div class="section-body" style="overflow-x:auto;">
+      <table>
+        <thead><tr><th>ID</th><th>Decisión</th><th>Estado</th><th>Impacto</th><th>Dueño</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><strong>D01</strong></td>
+            <td>Despliegue de metadata SPEC-COL-01 (Suscripción, Billing Group, External IDs) completado en sandbox antes de iniciar Migración 0</td>
+            <td><span class="badge b-warn">PENDIENTE</span></td>
+            <td>Bloquea toda la cadena si no está desplegado</td>
+            <td>Release Manager</td>
+          </tr>
+          <tr>
+            <td><strong>D02</strong></td>
+            <td>Enfoque snapshot-comparison (estado PISA actual vs estado SF actual) como método primario para identificar cambios a sincronizar</td>
+            <td><span class="badge b-ok">CONFIRMADO</span></td>
+            <td>Simplifica extracción — no requiere log de eventos PISA</td>
+            <td>Arquitecto / PISA</td>
+          </tr>
+          <tr>
+            <td><strong>D03</strong></td>
+            <td>CUC (<code>TMX_OM_CUC__c</code>) como llave técnica primaria para todos los clientes Coliving — excepción explícita a la regla CURP (R-03 SPEC-COL-01)</td>
+            <td><span class="badge b-ok">CONFIRMADO</span></td>
+            <td>Simplifica matching en Migración 0 y en Coliving 0</td>
+            <td>BA + TA</td>
+          </tr>
+          <tr>
+            <td><strong>D04</strong></td>
+            <td>Nombres reales de tablas y vistas PISA para extracción del estado actual. Referencia: <a class="jira" href="#">TAC-9411</a> — define el mecanismo de extracción del estado actual de PISA que alimenta la comparación con Salesforce en el Paso 2.</td>
+            <td><span class="badge b-pend">SIN CONFIRMAR</span></td>
+            <td>Bloquea Paso 2 y Coliving 0 hasta confirmar con equipo PISA</td>
+            <td>Equipo PISA</td>
+          </tr>
+          <tr>
+            <td><strong>D05</strong></td>
+            <td>Rutas de carpetas en MuleSoft para archivos de entrada y salida del batch Coliving 0 (TAC-10941)</td>
+            <td><span class="badge b-pend">SIN CONFIRMAR</span></td>
+            <td>Requerido para configurar flujo batch en Anypoint</td>
+            <td>Equipo MuleSoft</td>
+          </tr>
+          <tr>
+            <td><strong>D06</strong></td>
+            <td>Fecha de ejecución de Migración 0 y fecha de corte de datos de Coliving 0. Se recomienda ejecutar Migración 0 una semana después del despliegue en producción de SPEC-COL-01, para dar un período de estabilización antes del backfill. La fecha exacta se acuerda con el equipo de operaciones. La fecha de corte de datos — hasta qué fecha en PISA se extraen los cambios para Coliving 0 — se determina por separado.</td>
+            <td><span class="badge b-pend">SIN CONFIRMAR</span></td>
+            <td>Define el universo de operaciones y el timing de ambos tracks</td>
+            <td>BA + Negocio + PISA</td>
+          </tr>
+          <tr>
+            <td><strong>D07</strong></td>
+            <td>Clave de matching para validación EPC: <code>ProductCode</code> de SF == código de facturación de PISA (<code>ATT_CODIGO_FACTURACION</code> en <code>vlocity_cmt__AttributeAssignment__c.vlocity_cmt__Value__c</code>, expuesto por TAC-9419)</td>
+            <td><span class="badge b-ok">CONFIRMADO</span></td>
+            <td>Base del Paso 3 y de la preparación del archivo de lote Coliving 0</td>
+            <td>TA</td>
+          </tr>
+          <tr>
+            <td><strong>D08</strong></td>
+            <td>Nombres de API de los 4 campos nuevos de <code>TMX_COL_OperacionSync__c</code> (MedioMovimiento, BibliotecaOrigen, Canal, NombreArchivo)</td>
+            <td><span class="badge b-warn">PENDIENTE TA</span></td>
+            <td>Afecta construcción de TAC-10966 y el batch Coliving 0</td>
+            <td>TA</td>
+          </tr>
+          <tr>
+            <td><strong>D09</strong></td>
+            <td>Campo discriminador de Order Coliving en OM — documentado en SPEC-COL-03 (decisión D08 de ese documento). Consultar TAC-10520 para el estado actual.</td>
+            <td><span class="badge b-info">VER SPEC-COL-03</span></td>
+            <td>Enrutamiento al plan de orquestación Coliving</td>
+            <td>TA + OM Squad</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-head"><h2>⚠️ Decisiones que Bloquean la Ejecución</h2></div>
+    <div class="section-body">
+      <div class="alert alert-warn">⚠️ <strong>D04 — Tablas PISA:</strong> No se puede definir el template de extracción de datos hasta confirmar los nombres reales de tablas/vistas con el equipo PISA. Este es el bloqueo de mayor criticidad para el Paso 2 y Coliving 0. Referencia: <a class="jira" href="#">TAC-9411</a>.</div>
+      <div class="alert alert-warn">⚠️ <strong>D05 — Rutas MuleSoft:</strong> El flujo batch de TAC-10941 requiere rutas concretas de entrada/salida en Anypoint para configurar el Batch Job. Confirmar con el equipo MuleSoft antes del Sprint 0 de construcción de Coliving 0.</div>
+      <div class="alert alert-warn">⚠️ <strong>D06 — Fecha de ejecución y corte:</strong> Migración 0 se recomienda una semana después del despliegue de SPEC-COL-01 en producción. La fecha de corte de datos de Coliving 0 permanece pendiente de confirmación con el negocio y PISA.</div>
+      <div class="alert alert-ok">✓ <strong>D01-D03, D07:</strong> Confirmados — pueden iniciar construcción en paralelo con la resolución de los pendientes.</div>
+    </div>
+  </div>
+
+</div><!-- /dependencias -->
+
+<!-- ══════════════════════════════════════════════
+     TAB: STEP 1 — POBLACIÓN ELEGIBLE
+══════════════════════════════════════════════ -->
+<div id="step1" class="tab-panel">
+
+  <div class="section">
+    <div class="section-head"><h2>1️⃣ Paso 1 — Identificación de Población y Preparación de Datos Base</h2></div>
+    <div class="section-body">
+      <div class="alert alert-info">ℹ️ Objetivo: establecer el universo de trabajo para ambos tracks. Este paso <strong>no filtra elegibilidad</strong> — la elegibilidad para Coliving 0 la determina PISA. El propósito aquí es preparar los datos de resolución de registros que se necesitarán en el Paso 4.</div>
+
+      <div class="track-box track-mig0" style="margin-bottom:12px;">
+        <h3>🟢 Migración 0 — Universo</h3>
+        <p style="font-size:13px;">Todos los clientes existentes en Salesforce producción. PISA provee la lista de CUCs con sus PISA IDs. Salesforce resuelve los IDs de registros necesarios para las cargas Bulk API (Consumer Account Id, Billing Account Id).</p>
+      </div>
+
+      <div class="track-box track-col0">
+        <h3>🔵 Coliving 0 — Elegibilidad determinada por PISA</h3>
+        <p style="font-size:13px;">PISA filtra sus clientes: solo los que ya existen en Salesforce (usando CUC como llave, D03) Y que tienen cambios post-venta aplicables. Esta decisión de elegibilidad es de PISA, no de Salesforce.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-head"><h2>🔎 SOQL de Resolución de Registros (preparación de datos)</h2></div>
+    <div class="section-body">
+      <p style="font-size:13px;margin-bottom:12px;">Estos SOQL se usan para preparar los datos de las cargas Bulk API de Migración 0 — resolver el Id de SF de cada Consumer Account y Billing Account a partir del CUC y del PISA Billing Account ID respectivamente.</p>
+
+      <span class="lbl">SOQL — resolver Consumer Account Id por CUC (para preparar CSV de Suscripción)</span>
+      <pre><code>SELECT Id, TMX_OM_CUC__c, Name
+FROM Account
+WHERE RecordType.DeveloperName = 'Consumer'
+  AND TMX_OM_CUC__c IN :cucList</code></pre>
+
+      <span class="lbl" style="margin-top:16px;">SOQL — resolver Billing Account Id y verificar External ID</span>
+      <pre><code>-- Identificar Billing Accounts con External ID faltante y resolver Id
+SELECT Id, Name, TMX_OM_PisaBillingAccount_Id__c
+FROM Account
+WHERE RecordType.DeveloperName = 'BillingAccount'
+  AND ParentId IN (
+    SELECT Id FROM Account
+    WHERE RecordType.DeveloperName = 'Consumer'
+      AND TMX_OM_CUC__c IN :cucList
+  )</code></pre>
+
+      <span class="lbl" style="margin-top:16px;">SOQL — listar Assets activos sin Llave Única para actualizar en Migración 0</span>
+      <pre><code>SELECT Id, Name, Status, TMX_CROSS_LlaveUnica__c, AccountId,
+       vlocity_cmt__SubscriptionId__c
+FROM Asset
+WHERE Status = 'Active'
+  AND AccountId IN (
+    SELECT Id FROM Account
+    WHERE RecordType.DeveloperName = 'Consumer'
+      AND TMX_OM_CUC__c IN :cucList
+  )
+  AND TMX_CROSS_LlaveUnica__c = null</code></pre>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-head"><h2>📋 Notas sobre Exclusiones</h2></div>
+    <div class="section-body">
+      <div class="alert alert-info">ℹ️ Los registros que no se encuentran en Salesforce durante la preparación de datos se documentan para que PISA los excluya de sus lotes. No se crean registros nuevos en ninguno de los dos tracks.</div>
+      <table>
+        <thead><tr><th>Escenario</th><th>Acción</th><th>Track afectado</th></tr></thead>
+        <tbody>
+          <tr><td>CUC no resuelve a Consumer Account en SF</td><td>Registrar en log de exclusiones — PISA excluye de su lote</td><td>Ambos</td></tr>
+          <tr><td>Consumer existe pero sin Billing Account con PISA ID</td><td>Excluir operaciones de esa Billing Account del lote Coliving 0</td><td>Coliving 0</td></tr>
+          <tr><td>Asset activo con producto no activo en catálogo EPC</td><td>Excluir ese Asset del archivo de lote Coliving 0 (ver Paso 3)</td><td>Coliving 0</td></tr>
+        </tbody>
+      </table>
+      <span class="lbl" style="margin-top:16px;">Formato del log de exclusiones (JSON)</span>
+      <pre><code>{
+  "batchId": "BATCH-F1-20261124-001",
+  "exclusions": [
+    {
+      "cuc": "SIM0120263",
+      "pisaFileName": "coliving_batch_20261121.csv",
+      "operacion": "Coliving_UpsellDownsell",
+      "razon": "CLIENTE_NO_EN_SALESFORCE",
+      "timestamp": "2026-11-24T03:15:00Z"
+    },
+    {
+      "cuc": "SIM0199847",
+      "pisaFileName": "coliving_batch_20261121.csv",
+      "operacion": "Coliving_AddDeleteOTT",
+      "razon": "PRODUCTO_NO_EN_EPC",
+      "timestamp": "2026-11-24T03:15:02Z"
+    }
+  ],
+  "totalExcluidos": 2
+}</code></pre>
+    </div>
+  </div>
+
+</div><!-- /step1 -->
+
+<!-- ══════════════════════════════════════════════
+     TAB: STEP 2 — CAMBIOS EN PISA
+══════════════════════════════════════════════ -->
+<div id="step2" class="tab-panel">
+
+  <div class="section">
+    <div class="section-head"><h2>2️⃣ Paso 2 — Extracción de Cambios en PISA (Coliving 0)</h2></div>
+    <div class="section-body">
+      <div class="alert alert-info">ℹ️ Este paso aplica únicamente al track <strong>Coliving 0</strong>. Migración 0 no requiere extraer cambios de PISA — opera sobre el estado actual de los registros en Salesforce.</div>
+      <div class="alert alert-warn">⚠️ <strong>D04 pendiente:</strong> Los nombres reales de tablas y vistas PISA para este paso deben ser confirmados con el equipo PISA antes de construir las queries. Las queries abajo son <strong>plantillas con nombres marcados como [PENDIENTE]</strong>. Referencia: <a class="jira" href="#">TAC-9411</a>.</div>
+      <div class="alert alert-ok">✓ <strong>Enfoque acordado (D02):</strong> Comparación de snapshots — estado actual en PISA vs estado actual en Salesforce — como método primario. No se requiere reconstrucción de eventos históricos salvo que PISA confirme disponibilidad de logs.</div>
+      <div class="alert alert-info">ℹ️ <strong>Filtro de cambios soportados:</strong> PISA debe filtrar los cambios extraídos a los que son soportados por la solución Salesforce existente (operaciones definidas en SPEC-COL-03). Los cambios no soportados y los productos faltantes o inactivos en EPC se tratan como exclusiones (ver log del Paso 1).</div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-head"><h2>📅 Definición de Baseline</h2></div>
+    <div class="section-body">
+      <table>
+        <thead><tr><th>Concepto</th><th>Definición</th><th>Estado</th></tr></thead>
+        <tbody>
+          <tr><td>Baseline por cliente</td><td>Fecha de alta en Salesforce (fecha de creación del Consumer Account)</td><td><span class="badge b-ok">Confirmado</span></td></tr>
+          <tr><td>Fecha de corte (cutoff)</td><td>Fecha acordada con el negocio hasta la cual se consideran cambios de PISA para Coliving 0</td><td><span class="badge b-pend">Pendiente — D06</span></td></tr>
+          <tr><td>Período de extracción</td><td>Desde fecha de alta del cliente en SF hasta fecha de corte</td><td><span class="badge b-pend">Depende de D06</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-head"><h2>📊 Comparación de Estado PISA vs Salesforce</h2></div>
+    <div class="section-body">
+      <p style="font-size:13px;margin-bottom:12px;">Para cada cliente elegible (según criterio de PISA), se compara el estado actual en PISA con el estado actual en Salesforce campo a campo. Las diferencias se convierten en operaciones de sincronización (Paso 4b). Solo se incluyen cambios de productos activos en EPC.</p>
+
+      <details>
+        <summary><span class="tri">▶</span> Dimensiones de comparación por entidad</summary>
+        <div style="margin-top:10px;">
+          <table>
+            <thead><tr><th>Entidad</th><th>Campos PISA a comparar</th><th>Campo SF destino</th><th>Si hay diferencia</th></tr></thead>
+            <tbody>
+              <tr><td>Asset / Servicio</td><td>Estado del servicio en PISA</td><td><code>Asset.Status</code></td><td>→ Coliving_Baja o ajuste de estado</td></tr>
+              <tr><td>Asset / Servicio</td><td>Código de producto activo en PISA</td><td><code>Asset.Product2.ProductCode</code></td><td>→ Coliving_UpsellDownsell si plan cambió (solo si producto activo en EPC)</td></tr>
+              <tr><td>Service Account</td><td>Dirección de instalación en PISA</td><td><code>Account</code> (Service) campos de domicilio</td><td>→ Coliving_CambioDomicilio</td></tr>
+              <tr><td>Billing Account</td><td>RFC, CP, nombre fiscal</td><td>Campos fiscales en <code>Account</code> (Billing)</td><td>→ Coliving_ActualizacionDatos_Fiscales</td></tr>
+              <tr><td>Contact / Consumer</td><td>Nombre, teléfono, email</td><td><code>Contact</code> + <code>Account</code> (Consumer)</td><td>→ Coliving_ActualizacionDatos_Contacto</td></tr>
+              <tr><td>Billing Group</td><td>Domiciliación, paperless</td><td>Campos en <code>TMX_COL_GrupoFacturacion__c</code></td><td>→ Coliving_ActualizacionDatos_BillingGroup</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </details>
+
+      <details style="margin-top:8px;">
+        <summary><span class="tri">▶</span> Plantilla de query PISA (esquema pendiente de confirmar — D04)</summary>
+        <div style="margin-top:10px;">
+          <div class="alert alert-warn" style="font-size:12px;">⚠️ Esta es una PLANTILLA. Los nombres entre corchetes deben ser confirmados con el equipo PISA antes de ejecutar. Referencia: <a class="jira" href="#">TAC-9411</a>.</div>
+          <pre><code>-- PLANTILLA — Extracción estado actual de servicios PISA para cliente
+-- [TABLA_SERVICIOS] = nombre real de tabla a confirmar con PISA
+-- [CAMPO_CUC], [CAMPO_ESTADO], [CAMPO_PRODUCTO], [CAMPO_FECHA_ALTA] = confirmar con PISA
+
+SELECT
+  [CAMPO_CUC]           AS cuc,
+  [CAMPO_ID_SERVICIO]   AS pisaServiceId,
+  [CAMPO_PRODUCTO]      AS codigoProducto,
+  [CAMPO_ESTADO]        AS estadoServicio,
+  [CAMPO_FECHA_ALTA]    AS fechaAlta
+FROM [TABLA_SERVICIOS]
+WHERE [CAMPO_CUC] IN (:cucList)
+  AND [CAMPO_ESTADO] IN ('ACTIVO', 'BAJA')</code></pre>
+        </div>
+      </details>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-head"><h2>🔄 Ordenamiento de Cambios por Cliente</h2></div>
+    <div class="section-body">
+      <p style="font-size:13px;margin-bottom:12px;">Cuando un cliente tiene múltiples cambios, PISA los ordena así en el archivo de lote para evitar conflictos:</p>
+      <div class="steps">
+        <div class="step">
+          <div class="step-num">1</div>
+          <div class="step-body">
+            <div class="step-title">Cambios de datos maestros (Contacto, Fiscales, Domicilio de facturación)</div>
+            <p>Se aplican primero para que las entidades destino estén actualizadas antes de cualquier cambio de servicio.</p>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">2</div>
+          <div class="step-body">
+            <div class="step-title">Cambios de plan o servicio (Upsell/Downsell, OTT, Líneas adicionales)</div>
+            <p>Se aplican sobre los datos maestros ya actualizados. Solo se incluyen si el producto está activo en EPC.</p>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">3</div>
+          <div class="step-body">
+            <div class="step-title">Cambio de domicilio de instalación</div>
+            <p>Modifica la Service Account — después de datos maestros, antes de bajas.</p>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">4</div>
+          <div class="step-body">
+            <div class="step-title">Bajas de servicio</div>
+            <p>Se aplican al final para no anular cambios previos de un servicio que luego se da de baja.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /step2 -->
+
+<!-- ══════════════════════════════════════════════
+     TAB: STEP 3 — VALIDACIÓN EPC
+══════════════════════════════════════════════ -->
+<div id="step3" class="tab-panel">
+
+  <div class="section">
+    <div class="section-head"><h2>3️⃣ Paso 3 — Validación de Catálogo EPC</h2></div>
+    <div class="section-body">
+      <div class="alert alert-info">ℹ️ <strong>Referencia:</strong> SPEC-COL-03 §4 — validación EPC como parte del flujo compartido. <a class="jira" href="#">TAC-9419</a> construye la API de catálogo que PISA consume para esta validación.</div>
+      <div class="alert alert-info">ℹ️ <strong>Dónde ocurre en el flujo:</strong> La validación EPC se realiza en el <strong>Paso 4b</strong>, durante la preparación del archivo de lote por parte de PISA. PISA consulta la API TAC-9419 por código de facturación <em>antes</em> de generar el archivo de lote.</div>
+      <p style="font-size:13px;margin-bottom:12px;">Antes de generar cualquier request de sincronización para Coliving 0, PISA valida que el producto al que hace referencia la operación existe y está activo en el catálogo EPC de Salesforce. Solo se sincronizan servicios de productos activos en el catálogo (R-05, SPEC-COL-01).</p>
+      <div class="alert alert-ok">✓ <strong>D07 confirmado:</strong> La clave de matching es <code>ProductCode</code> de SF igual al código de facturación de PISA (campo <code>ATT_CODIGO_FACTURACION</code> en <code>vlocity_cmt__AttributeAssignment__c.vlocity_cmt__Value__c</code>, expuesto por TAC-9419).</div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-head"><h2>🔎 Mecanismo de Validación EPC</h2></div>
+    <div class="section-body">
+      <div class="alert alert-ok">✓ La validación de productos EPC se realiza mediante la API del catálogo definida en <a class="jira" href="#">TAC-9419</a>. PISA consulta esta API por código de facturación antes de generar el archivo de lote. <strong>No se ejecuta un SOQL de validación por parte de MuleSoft para este propósito</strong> — MuleSoft recibe el ProductCode ya validado por PISA.</div>
+
+      <span class="lbl" style="margin-top:12px;">Prerequisito D07</span>
+      <div class="alert alert-info">ℹ️ El responsable de migración debe haber consultado el catálogo EPC a través de la API definida en TAC-9419 antes de ejecutar la preparación del archivo de lote. Este paso confirma que todos los productos del lote existen y están activos en Salesforce.</div>
+
+      <table style="margin-top:12px;">
+        <thead><tr><th>Aspecto</th><th>Detalle</th></tr></thead>
+        <tbody>
+          <tr><td>Endpoint</td><td><code>POST /catalog/products/search</code> — búsqueda por billing codes</td></tr>
+          <tr><td>Input</td><td>Lista de códigos de facturación PISA del lote</td></tr>
+          <tr><td>Output</td><td>Lista de productos activos/inactivos/no encontrados</td></tr>
+          <tr><td>Autenticación</td><td>JWT Bearer via External Client App (ADR-003)</td></tr>
+          <tr><td>Fuente autoritativa</td><td><code>ATT_CODIGO_FACTURACION</code> en <code>vlocity_cmt__AttributeAssignment__c.vlocity_cmt__Value__c</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-head"><h2>📋 Casos de Validación EPC</h2></div>
+    <div class="section-body" style="overflow-x:auto;">
+      <table>
+        <thead><tr><th>Resultado</th><th>Acción PISA</th><th>Código de exclusión</th></tr></thead>
+        <tbody>
+          <tr><td>Producto encontrado y activo (<code>IsActive = true</code>)</td><td><span class="badge b-ok">Incluir</span> operación en el archivo de lote</td><td>—</td></tr>
+          <tr><td>Producto encontrado pero inactivo (<code>IsActive = false</code>)</td><td><span class="badge b-warn">Excluir operación</span> + registrar en log</td><td><code>PRODUCTO_INACTIVO</code></td></tr>
+          <tr><td>ProductCode no encontrado en SF</td><td><span class="badge b-err">Excluir operación</span> + registrar en log + notificar PISA</td><td><code>PRODUCTO_NO_EN_EPC</code></td></tr>
+        </tbody>
+      </table>
+
+      <div class="alert alert-warn" style="margin-top:16px;">⚠️ <strong>Exclusiones en cascada:</strong> Si la operación de un asset padre se excluye por producto inactivo o no encontrado, todas las operaciones de assets hijo dependientes también se excluyen. Se registran con el mismo código de error más sufijo <code>_CASCADA</code>.</div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-head"><h2>🔗 Dependencia: TAC-9419 — API Catálogo de Productos v2.0</h2></div>
+    <div class="section-body">
+      <table>
+        <thead><tr><th>Aspecto</th><th>Detalle</th></tr></thead>
+        <tbody>
+          <tr><td>Estado</td><td><span class="badge b-dev">EN DESARROLLO</span> — Asignado a Francisco Crespo</td></tr>
+          <tr><td>Endpoint a usar</td><td><code>POST /catalog/products/search</code> — búsqueda por billing codes</td></tr>
+          <tr><td>Autenticación</td><td>JWT Bearer via External Client App (ADR-003) — Integration User con read access en <code>vlocity_cmt__AttributeAssignment__c</code></td></tr>
+          <tr><td>Fuente autoritativa del billing code</td><td><code>ATT_CODIGO_FACTURACION</code> en <code>vlocity_cmt__AttributeAssignment__c.vlocity_cmt__Value__c</code></td></tr>
+          <tr><td>Bloqueo</td><td>TAC-9419 debe estar disponible antes de que PISA genere los archivos de lote para Coliving 0</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div><!-- /step3 -->
+
+
+<!-- ══════════════════════════════════════════════
+     TAB: STEP 4 — PREPARACIÓN DE DATOS
+══════════════════════════════════════════════ -->
+<div id="step4" class="tab-panel">
+
+  <div class="section">
+    <div class="section-head"><h2>4️⃣ Paso 4 — Preparación de Datos</h2></div>
+    <div class="section-body">
+      <p style="font-size:13px;margin-bottom:12px;">Este paso tiene dos sub-secciones independientes: una por cada track. Los dos pueden prepararse en paralelo, pero la ejecución de Migración 0 (4a) debe completarse antes de ejecutar Coliving 0 (4b).</p>
+    </div>
+  </div>
+
+<div class="section">
+  <div class="section-head"><h2>⚙️ 4a. Preparación para Migración 0 — Checks de datos fuente</h2></div>
+  <div class="section-body">
+    <div class="alert alert-ok">✅ <strong>Mecanismo: Batch Apex autónomo.</strong> No se requiere archivo CSV ni intervención manual de datos. El batch deriva todos los valores directamente desde los registros existentes en Salesforce.</div>
+
+    <p style="font-size:13px;margin-bottom:14px;">Antes de ejecutar el batch, verificar que todos los datos fuente están disponibles y completos.</p>
+
+    <span class="lbl">Check 1 — Población objetivo (Assets activos sin Suscripción)</span>
+    <pre><code>-- SOQL ejecutable
+SELECT COUNT() FROM Asset
+WHERE Status = 'Active'
+  AND vlocity_cmt__SubscriptionId__c = null</code></pre>
+    <div class="alert alert-info" style="font-size:12.5px;">Resultado esperado: N > 0 (es la población a migrar). Si es 0, Migración 0 ya se ejecutó.</div>
+
+    <span class="lbl" style="margin-top:12px;">Check 2 — Assets sin código de facturación en su producto</span>
+    <pre><code>-- SOQL ejecutable
+SELECT a.Id, a.Name, a.Product2Id
+FROM Asset a
+WHERE a.Status = 'Active'
+  AND a.Product2Id NOT IN (
+    SELECT vlocity_cmt__ObjectId__c
+    FROM vlocity_cmt__AttributeAssignment__c
+    WHERE vlocity_cmt__AttributeMetadata__r.vlocity_cmt__Code__c = 'ATT_CODIGO_FACTURACION'
+  )</code></pre>
+    <div class="alert alert-warn" style="font-size:12.5px;">⚠️ Resultado esperado: 0 filas. Si existen filas, resolver los productos sin ATT_CODIGO_FACTURACION antes de ejecutar — el batch los marcará como excepción.</div>
+
+    <span class="lbl" style="margin-top:12px;">Check 3 — Metadatos SPEC-COL-01 desplegados</span>
+    <div class="alert alert-warn" style="font-size:12.5px;">⚠️ Verificar manualmente en Setup que los siguientes elementos están desplegados antes de ejecutar:<br>
+    • Objeto <code>TMX_COL_GrupoFacturacion__c</code> con campo External ID <code>TMX_OM_Pisa_BillingAccount_Id</code><br>
+    • Campo <code>TMX_CROSS_LlaveUnica__c</code> en Asset (Text 150, External ID)<br>
+    • Campo <code>vlocity_cmt__SubscriptionId__c</code> en Asset (Lookup a vlocity_cmt__Subscription__c)<br>
+    Este prerequisito bloquea la ejecución — ver D01.</div>
+
+    <span class="lbl" style="margin-top:12px;">Regla de derivación de número de servicio</span>
+    <div class="alert alert-warn" style="font-size:12.5px;">⚠️ <span class="pend">[PENDIENTE — confirmar con TA]</span> El batch propone derivar el número de servicio desde el nombre del Asset (prefijo antes del primer "_"). Esta regla debe validarse contra los datos reales del org antes de la ejecución en producción. Ver D10 en tabla de decisiones.</div>
+  </div>
+</div>
+
+  <div class="section">
+    <div class="section-head"><h2>4b. Preparación del Archivo de Lote — Coliving 0</h2></div>
+    <div class="section-body">
+      <div class="alert alert-ok">✓ La generación del archivo de lote es responsabilidad de PISA. MuleSoft recibe el archivo ya preparado y lo procesa — no determina elegibilidad ni valida EPC.</div>
+
+      <div class="steps">
+        <div class="step">
+          <div class="step-num">1</div>
+          <div class="step-body">
+            <div class="step-title">PISA filtra clientes elegibles</div>
+            <p>Solo los clientes que ya existen en Salesforce (usando CUC como llave, D03) Y que tienen cambios post-venta aplicables.</p>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">2</div>
+          <div class="step-body">
+            <div class="step-title">PISA filtra cambios soportados</div>
+            <p>Solo operaciones que están en la tabla de mapeo SPEC-COL-03. Cambios sin mapeo se documentan en el log de exclusiones.</p>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">3</div>
+          <div class="step-body">
+            <div class="step-title">PISA consulta EPC via TAC-9419</div>
+            <p>Para cambios que involucran Asset/producto: <code>POST /catalog/products/search</code> con la lista de códigos de facturación. Excluye productos inactivos o no encontrados (ver Paso 3).</p>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">4</div>
+          <div class="step-body">
+            <div class="step-title">PISA genera los requests JSON</div>
+            <p>Un objeto JSON por operación, en el orden establecido en Paso 2 (datos maestros → cambios de plan → domicilio → bajas). Formato: un JSON por línea o array JSON.</p>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">5</div>
+          <div class="step-body">
+            <div class="step-title">PISA deposita el archivo en la carpeta acordada</div>
+            <p>Carpeta de entrada: <code>[ruta pendiente — D05]</code>. El nombre del archivo es la clave de trazabilidad (campo <code>TMX_COL_NombreArchivo__c</code> en TMX_COL_OperacionSync__c).</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-head"><h2>🗂️ Mapeo: Cambio PISA → requestOperation SPEC-COL-03</h2></div>
+    <div class="section-body" style="overflow-x:auto;">
+      <table>
+        <thead><tr><th>Cambio en PISA</th><th><code>requestOperation</code></th><th>Patrón</th><th>Estado</th></tr></thead>
+        <tbody>
+          <tr><td>Cambio a plan superior</td><td><code>Coliving_UpsellDownsell</code></td><td>OM (Order + Submit)</td><td><span class="badge b-ok">Confirmado</span></td></tr>
+          <tr><td>Cambio a plan inferior</td><td><code>Coliving_UpsellDownsell</code></td><td>OM (Order + Submit)</td><td><span class="badge b-ok">Confirmado</span></td></tr>
+          <tr><td>Cambio de segmento (Residencial a PyME)</td><td><code>Coliving_UpsellDownsell</code></td><td>OM (Order + Submit)</td><td><span class="badge b-ok">Confirmado</span></td></tr>
+          <tr><td>Alta de servicio OTT/streaming</td><td><code>Coliving_AddDeleteOTT</code></td><td>OM (Order + Submit)</td><td><span class="badge b-ok">Confirmado</span></td></tr>
+          <tr><td>Baja de servicio OTT/streaming</td><td><code>Coliving_AddDeleteOTT</code></td><td>OM (Order + Submit)</td><td><span class="badge b-ok">Confirmado</span></td></tr>
+          <tr><td>Alta de línea adicional</td><td><code>Coliving_AddDeleteLineasAdicionales</code></td><td>OM (Order + Submit)</td><td><span class="badge b-ok">Confirmado</span></td></tr>
+          <tr><td>Baja de línea adicional</td><td><code>Coliving_AddDeleteLineasAdicionales</code></td><td>OM (Order + Submit)</td><td><span class="badge b-ok">Confirmado</span></td></tr>
+          <tr><td>Baja total del servicio</td><td><code>Coliving_Baja</code></td><td>OM (Order + Submit)</td><td><span class="badge b-ok">Confirmado</span></td></tr>
+          <tr><td>Cambio de domicilio de instalación</td><td><code>Coliving_CambioDomicilio</code></td><td>Upsert directo</td><td><span class="badge b-ok">Confirmado</span></td></tr>
+          <tr><td>Actualización de datos fiscales</td><td><code>Coliving_ActualizacionDatos_Fiscales</code></td><td>Upsert directo</td><td><span class="badge b-ok">Confirmado</span></td></tr>
+          <tr><td>Actualización de datos de contacto</td><td><code>Coliving_ActualizacionDatos_Contacto</code></td><td>Upsert directo</td><td><span class="badge b-ok">Confirmado</span></td></tr>
+          <tr><td>Cambio domiciliación o paperless</td><td><code>Coliving_ActualizacionDatos_BillingGroup</code></td><td>Upsert directo</td><td><span class="badge b-ok">Confirmado</span></td></tr>
+          <tr><td>Cambio número público/privado</td><td><code>Coliving_ActualizacionDatos_AssetSuscripcion</code></td><td>Upsert directo</td><td><span class="badge b-ok">Confirmado</span></td></tr>
+          <tr><td>Cesión de derechos</td><td><code>Coliving_CesionDerechos</code></td><td>Upsert combinado</td><td><span class="badge b-pend">Pendiente TA</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-head"><h2>⚠️ Operaciones sin Mapeo</h2></div>
+    <div class="section-body">
+      <table>
+        <thead><tr><th>Cambio PISA</th><th>Razón de excepción</th><th>Acción</th></tr></thead>
+        <tbody>
+          <tr><td>Alta nueva de servicio</td><td>El alta es el proceso original — no es un cambio post-venta</td><td>Excluir — no genera request</td></tr>
+          <tr><td>Cambio de titularidad (Cesión) — detalle pendiente</td><td>Flujo combinado no completamente definido (pendiente TA)</td><td>Excluir del batch inicial, procesar manualmente</td></tr>
+          <tr><td>Movimiento de tipo desconocido en PISA</td><td>No tiene mapeo en la tabla de equivalencias COL-03</td><td><code>TIPO_OPERACION_NO_MAPEADO</code> — log + escalación</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-head"><h2>📄 Ejemplo de Request JSON (Coliving 0)</h2></div>
+    <div class="section-body">
+      <p style="font-size:13px;margin-bottom:8px;">Cliente con CUC <code>SIM0120263</code> que actualizó datos fiscales en PISA:</p>
+      <span class="lbl">JSON — Coliving_ActualizacionDatos_Fiscales</span>
+      <pre><code>{
+  "requestOperation": "Coliving_ActualizacionDatos_Fiscales",
+  "macdPisaInfo": {
+    "idOperacionPISA": "SIM0120263_MEX_Fiscales_24112026",
+    "tipoOperacionPISA": "Coliving_ActualizacionDatos_Fiscales",
+    "medioMovimiento": "PISA_Orden",
+    "bibliotecaOrigen": "MEX",
+    "canal": null,
+    "prioridadRealtime": false,
+    "nombreArchivo": "coliving_batch_20261124.csv"
+  },
+  "relatedParty": [{"id": "SF-Consumer-Id-001", "cuc": "SIM0120263", "role": "Customer"}],
+  "relatedEntities": {
+    "billingAccounts": [{
+      "action": "Change",
+      "externalId": "BA-00018734",
+      "characteristic": [
+        { "name": "RFC",          "value": "GOMC850112HDF" },
+        { "name": "RazonSocial",  "value": "Maria Carmen Gomez" },
+        { "name": "CodigoPostal", "value": "06600" }
+      ]
+    }],
+    "billingGroups": [{"action": "Change", "externalId": "BA-00018734", "characteristic": []}]
+  }
+}</code></pre>
+      <div class="alert alert-info" style="margin-top:12px;">ℹ️ <strong>Idempotencia:</strong> El campo <code>idOperacionPISA</code> sigue el formato <code>&lt;CUC&gt;_&lt;Biblioteca&gt;_&lt;Operacion&gt;_&lt;ddMMyyyy&gt;</code>. Un re-envío no generará duplicados en <code>TMX_COL_OperacionSync__c</code>.</div>
+    </div>
+  </div>
+
+</div><!-- /step4 -->
+
+<!-- ══════════════════════════════════════════════
+     TAB: STEP 5 — EJECUCIÓN
+══════════════════════════════════════════════ -->
+<div id="step5" class="tab-panel">
+
+  <div class="section">
+    <div class="section-head"><h2>5️⃣ Paso 5 — Ejecución</h2></div>
+    <div class="section-body">
+      <div class="alert alert-warn">⚠️ Este paso no puede ejecutarse hasta que el metadata de SPEC-COL-01 (objeto Billing Group, campos Suscripción, External IDs) esté desplegado en el sandbox objetivo (D01).</div>
+      <div class="alert alert-ok">✓ <strong>Secuencia mandatoria:</strong> Migración 0 (5A) debe completarse y certificarse antes de iniciar Coliving 0 (5B).</div>
+    </div>
+  </div>
+
+<div class="section">
+  <div class="section-head"><h2>🚀 Ejecución del Batch — TMX_COL_MigracionCeroBackfillBatch</h2></div>
+  <div class="section-body">
+    <div class="alert alert-ok">✅ <strong>Ejecución autónoma.</strong> PISA/Coliving dispara el batch sin transferir archivos de datos. El batch opera completamente dentro de Salesforce.</div>
+
+    <span class="lbl">Opción A — Execute Anonymous (admin)</span>
+    <pre><code>Database.executeBatch(new TMX_COL_MigracionCeroBackfillBatch(), 200);</code></pre>
+
+    <span class="lbl" style="margin-top:12px;">Opción B — Trigger remoto desde PISA/Coliving (REST Apex)</span>
+    <pre><code>POST /services/apexrest/v1/coliving/migracion0/iniciar
+Content-Type: application/json
+Authorization: Bearer {access_token}
+
+{}
+
+// Respuesta exitosa:
+{
+  "batchJobId": "7071g000000XXXAAA",
+  "status": "INICIADO"
+}</code></pre>
+
+    <span class="lbl" style="margin-top:12px;">Secuencia interna del batch (por cada chunk de 200 Assets)</span>
+    <ol style="font-size:13px;padding-left:20px;line-height:1.9;">
+      <li>Query Assets activos sin <code>vlocity_cmt__SubscriptionId__c</code></li>
+      <li>Resolver <code>ATT_CODIGO_FACTURACION</code> por <code>Product2Id</code></li>
+      <li>Derivar <code>vlocity_cmt__SubscriptionNumber__c</code> = número de servicio <span class="pend">[regla pendiente]</span></li>
+      <li>Derivar <code>TMX_CROSS_LlaveUnica__c</code> = numeroServicio + "_" + codigoFacturacion</li>
+      <li>Upsert <code>vlocity_cmt__Subscription__c</code> por <code>vlocity_cmt__SubscriptionNumber__c</code></li>
+      <li>Upsert <code>TMX_COL_GrupoFacturacion__c</code> por <code>TMX_OM_Pisa_BillingAccount_Id</code></li>
+      <li>Update Asset: <code>TMX_CROSS_LlaveUnica__c</code> + <code>vlocity_cmt__SubscriptionId__c</code></li>
+      <li>Assets ya migrados correctamente → omitidos (batch scope: WHERE SubscriptionId__c = null)</li>
+      <li>Assets con datos faltantes → excepción logueada, batch continúa</li>
+    </ol>
+
+    <span class="lbl" style="margin-top:12px;">Idempotencia y re-ejecución segura</span>
+    <ul style="font-size:13px;padding-left:20px;line-height:1.8;">
+      <li>El batch filtra automáticamente Assets ya migrados (<code>vlocity_cmt__SubscriptionId__c = null</code>)</li>
+      <li>Upserts por External ID previenen duplicados</li>
+      <li>Excepciones se registran en log y no detienen el batch completo</li>
+      <li>Reejecutar el batch es seguro — procesa solo los Assets pendientes</li>
+    </ul>
+  </div>
+</div>
+
+  <div class="section">
+    <div class="section-head"><h2>🔵 5B — Coliving 0: Batch MuleSoft (TAC-10941)</h2></div>
+    <div class="section-body">
+      <div class="alert alert-warn">⚠️ Coliving 0 solo se ejecuta después de que Migración 0 haya completado y sido certificada.</div>
+      <div class="steps">
+        <div class="step">
+          <div class="step-num">1</div>
+          <div class="step-body">
+            <div class="step-title">Validación pre-batch — checks de integridad post-Migración 0</div>
+            <pre style="margin-top:8px;"><code>-- Los tres checks deben devolver COUNT = 0 antes de continuar
+SELECT COUNT(Id) FROM Asset
+WHERE Status = 'Active'
+  AND AccountId IN (SELECT Id FROM Account WHERE TMX_OM_CUC__c IN :cucList)
+  AND TMX_CROSS_LlaveUnica__c = null
+
+SELECT COUNT(Id) FROM Asset
+WHERE Status = 'Active'
+  AND AccountId IN (SELECT Id FROM Account WHERE TMX_OM_CUC__c IN :cucList)
+  AND vlocity_cmt__SubscriptionId__c = null
+
+SELECT COUNT(Id) FROM Asset
+WHERE Status = 'Active'
+  AND AccountId IN (SELECT Id FROM Account WHERE TMX_OM_CUC__c IN :cucList)
+  AND TMX_COL_BillingGroup__c = null</code></pre>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">2</div>
+          <div class="step-body">
+            <div class="step-title">MuleSoft procesa el archivo de lote (TAC-10941)</div>
+            <ul>
+              <li>Carpeta entrada: <code>[ruta pendiente — D05]</code></li>
+              <li>MuleSoft lee el archivo, procesa por lote, crea registros <code>TMX_COL_OperacionSync__c</code></li>
+              <li>Carpeta salida: <code>[ruta pendiente — D05]</code> + JSON summary</li>
+              <li>Ventana sugerida: 00:00–04:00 (4 horas) para volumen Fase 1 (~4,000–8,000 ops)</li>
+            </ul>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">3</div>
+          <div class="step-body">
+            <div class="step-title">Certificar batch (TAC-9413)</div>
+            <p>El Gestor de Migración verifica el reporte de integridad. Ver Paso 6 y tab TAC-9413.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /step5 -->
+
+<!-- ══════════════════════════════════════════════
+     TAB: STEP 6 — RECONCILIACIÓN
+══════════════════════════════════════════════ -->
+<div id="step6" class="tab-panel">
+
+  <div class="section">
+    <div class="section-head"><h2>6️⃣ Paso 6 — Reconciliación y Certificación</h2></div>
+    <div class="section-body">
+      <div class="alert alert-info">ℹ️ La reconciliación cubre ambos tracks. Se ejecuta por separado para Migración 0 (via Bulk API) y para Coliving 0 (via MuleSoft + TMX_COL_OperacionSync__c).</div>
+    </div>
+  </div>
+
+<div class="section">
+  <div class="section-head"><h2>📊 Reconciliación — Migración 0 (Batch Apex)</h2></div>
+  <div class="section-body">
+    <span class="lbl">1. Estado del job Batch Apex</span>
+    <pre><code>-- SOQL ejecutable
+SELECT Id, Status, JobItemsProcessed, TotalJobItems, NumberOfErrors,
+       CompletedDate, ExtendedStatus
+FROM AsyncApexJob
+WHERE ApexClass.Name = 'TMX_COL_MigracionCeroBackfillBatch'
+ORDER BY CompletedDate DESC
+LIMIT 1</code></pre>
+    <div class="alert alert-info" style="font-size:12.5px;">Estado esperado: <code>Completed</code>, <code>NumberOfErrors = 0</code>. Si <code>NumberOfErrors > 0</code>, revisar debug logs del batch.</div>
+
+    <span class="lbl" style="margin-top:12px;">2. Verificar Assets correctamente migrados</span>
+    <pre><code>-- SOQL ejecutable
+SELECT COUNT() FROM Asset
+WHERE Status = 'Active'
+  AND vlocity_cmt__SubscriptionId__c != null
+  AND TMX_CROSS_LlaveUnica__c != null</code></pre>
+
+    <span class="lbl" style="margin-top:12px;">3. Verificar cero Assets activos sin Suscripción</span>
+    <pre><code>-- SOQL ejecutable — resultado esperado: 0
+SELECT COUNT() FROM Asset
+WHERE Status = 'Active'
+  AND vlocity_cmt__SubscriptionId__c = null</code></pre>
+    <div class="alert alert-ok" style="font-size:12.5px;">✅ <strong>Criterio de certificación:</strong> este SOQL debe retornar 0 para considerar Migración 0 completada.</div>
+
+    <span class="lbl" style="margin-top:12px;">4. Fórmula de reconciliación</span>
+    <div style="background:var(--fog);border-radius:8px;padding:12px 16px;font-size:13px;">
+      <code>TotalEvaluados = Creados + Actualizados + Omitidos + Excepciones</code><br>
+      <code>JobItemsProcessed × tamaño_chunk ≈ TotalEvaluados</code>
+    </div>
+
+    <span class="lbl" style="margin-top:12px;">5. Revisar excepciones</span>
+    <p style="font-size:13px;">Buscar en los debug logs del batch líneas con prefijos: <code>ASSET:</code>, <code>SUB:</code>, <code>ASSET_UPD:</code>.<br>
+    Para reejecutar solo los registros fallidos: corregir el dato fuente y volver a ejecutar el batch — los ya migrados se omiten automáticamente.</p>
+
+    <p style="font-size:13px;margin-top:8px;">Ver <a class="jira" href="https://tmxrncomosi1.atlassian.net/browse/TAC-9413">TAC-9413</a> para los criterios de aceptación completos de certificación.</p>
+  </div>
+</div>
+
+  <div class="section">
+    <div class="section-head"><h2>🔵 Reconciliación — Coliving 0 (MuleSoft)</h2></div>
+    <div class="section-body">
+      <p style="font-size:13px;margin-bottom:12px;">La fuente de verdad es <code>TMX_COL_OperacionSync__c</code>. El nombre del archivo original (<code>TMX_COL_NombreArchivo__c</code>) es la clave de trazabilidad del lote.</p>
+
+      <span class="lbl">SOQL — estado por lote</span>
+      <pre><code>SELECT TMX_COL_Estado__c, COUNT(Id) cnt
+FROM TMX_COL_OperacionSync__c
+WHERE TMX_COL_LoteBatch__c = :batchId
+GROUP BY TMX_COL_Estado__c</code></pre>
+
+      <span class="lbl" style="margin-top:16px;">SOQL — detalle de errores del lote</span>
+      <pre><code>SELECT TMX_COL_IdOperacionPISA__c, TMX_COL_CUC__c,
+       TMX_COL_TipoOperacion__c, TMX_COL_CodigoError__c,
+       TMX_COL_DetalleError__c, TMX_COL_Intentos__c
+FROM TMX_COL_OperacionSync__c
+WHERE TMX_COL_LoteBatch__c = :batchId
+  AND TMX_COL_Estado__c IN ('Error', 'Error Permanente')
+ORDER BY TMX_COL_CUC__c</code></pre>
+
+      <span class="lbl" style="margin-top:16px;">SOQL — verificar creación de OrderItems para operaciones OM</span>
+      <pre><code>SELECT Id, OrderId, Product2.ProductCode, Status,
+       vlocity_cmt__SubAction__c
+FROM OrderItem
+WHERE Order.TMX_COL_IdOperacionPISA__c IN (
+  SELECT TMX_COL_IdOperacionPISA__c
+  FROM TMX_COL_OperacionSync__c
+  WHERE TMX_COL_LoteBatch__c = :batchId
+    AND TMX_COL_Estado__c = 'Exitoso'
+)</code></pre>
+      <p style="font-size:12.5px;margin-top:12px;">Para detalles completos de certificación ver <a class="jira" href="#">TAC-9413</a>.</p>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-head"><h2>✅ Criterios de Certificación (ambos tracks)</h2></div>
+    <div class="section-body">
+      <table>
+        <thead><tr><th>Criterio</th><th>Track</th><th>Verificación</th></tr></thead>
+        <tbody>
+          <tr><td>Balance numérico</td><td>Ambos</td><td>Enviados = Exitosos + Fallidos + No procesados</td></tr>
+          <tr><td>Assets con Suscripción vinculada</td><td>Migración 0</td><td><code>vlocity_cmt__SubscriptionId__c</code> != null en todos los Assets activos del lote</td></tr>
+          <tr><td>External IDs poblados</td><td>Migración 0</td><td><code>TMX_OM_Pisa_BillingAccount_Id__c</code> en Billing Group y <code>TMX_CROSS_LlaveUnica__c</code> en Assets != null</td></tr>
+          <tr><td>Suscripción con segmento correcto</td><td>Migración 0</td><td>Segmento de la Billing Account coincide con el segmento de la Suscripción (ADR-017)</td></tr>
+          <tr><td>Errores permanentes documentados</td><td>Coliving 0</td><td>Todos los registros con Estado = Error Permanente tienen CodigoError y DetalleError poblados y en la cola de revisión manual</td></tr>
+          <tr><td>Operaciones OM</td><td>Coliving 0</td><td>Order creada + vlocity_cmt__OrchestrationPlan__c generado (certificación cubre el Submit, no la completación asíncrona)</td></tr>
+        </tbody>
+      </table>
+      <div class="alert alert-warn" style="margin-top:16px;">⚠️ <strong>Orquestación OM:</strong> El plan de orquestación Coliving corre de forma asíncrona después del Submit de la Order. La certificación del batch cubre la creación de la Order y el Submit exitoso — no la completación de todos los Orchestration Items.</div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-head"><h2>📄 JSON Summary del Batch (Coliving 0)</h2></div>
+    <div class="section-body">
+      <div class="g2">
+        <div>
+          <span class="lbl">Caso exitoso</span>
+          <pre><code>{
+  "batchId": "BATCH-F1-20261124-001",
+  "pisaFileName": "coliving_batch_20261124.csv",
+  "fechaEjecucion": "2026-11-24T04:00:00Z",
+  "totalIdentificados": 1250,
+  "totalExcluidos": 48,
+  "totalEnviados": 2156,
+  "resultados": {
+    "Exitoso": 2089,
+    "Error": 0,
+    "Error Permanente": 67
+  },
+  "tasaExito": "96.9%",
+  "errorPermanenteEnCola": 67,
+  "status": "COMPLETADO_CON_ERRORES"
+}</code></pre>
+        </div>
+        <div>
+          <span class="lbl">Caso con errores críticos</span>
+          <pre><code>{
+  "batchId": "BATCH-F1-20261124-001",
+  "pisaFileName": "coliving_batch_20261124.csv",
+  "fechaEjecucion": "2026-11-24T04:00:00Z",
+  "totalIdentificados": 1250,
+  "totalExcluidos": 48,
+  "totalEnviados": 2156,
+  "resultados": {
+    "Exitoso": 0,
+    "Error": 2156,
+    "Error Permanente": 0
+  },
+  "tasaExito": "0%",
+  "errorCritico": "EPC_API_UNAVAILABLE",
+  "status": "FALLIDO_COMPLETO",
+  "accion": "Revisar disponibilidad TAC-9419 y re-ejecutar"
+}</code></pre>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /step6 -->
+
+<!-- ══════════════════════════════════════════════
+     TAB: TAC-9412 BACKFILL
+══════════════════════════════════════════════ -->
+<div id="tac9412" class="tab-panel">
+
+  <div class="section">
+    <div class="section-head"><h2>TAC-9412 — [COL] Migración interna Fase 1: Backfill de Suscripción y Billing Group</h2></div>
+    <div class="section-body">
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px;">
+        <a class="jira" href="#">TAC-9412</a>
+        <span class="badge b-back">BACKLOG</span>
+        <span class="badge b-rfn">fase-2</span>
+        <span class="badge b-info">functionally-refined</span>
+      </div>
+      <div class="alert alert-info">ℹ️ Los criterios de aceptación completos están en Jira. TAC-9412 es la implementación técnica del track <strong>Migración 0</strong>.</div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-head"><h2>📋 Rol en este Plan</h2></div>
+    <div class="section-body">
+      <p style="font-size:13px;margin-bottom:12px;">TAC-9412 implementa <strong>Migración 0</strong>. Crea Suscripción y Billing Group para todos los clientes Fase 1 con Assets activos en Salesforce, y actualiza el lookup de Asset a la nueva Suscripción.</p>
+      <table>
+        <thead><tr><th>Aspecto</th><th>Detalle</th></tr></thead>
+        <tbody>
+          <tr><td>Universo</td><td>TODOS los clientes existentes en Salesforce producción con Assets activos sin Suscripción ni Billing Group</td></tr>
+          <tr><td>Entidades creadas</td><td><code>vlocity_cmt__Subscription__c</code> (una por Asset activo) + <code>TMX_COL_GrupoFacturacion__c</code> (una por Billing Account)</td></tr>
+          <tr><td>Asset actualizado</td><td><code>vlocity_cmt__SubscriptionId__c</code> apuntando a la nueva Suscripción + <code>TMX_CROSS_LlaveUnica__c</code> poblado</td></tr>
+          <tr><td>Llave técnica</td><td>CUC (<code>TMX_OM_CUC__c</code>) — sin CURP requerido (R-03 SPEC-COL-01)</td></tr>
+          <tr><td>Segmento</td><td>Residencial o PyME según Billing Account correspondiente (ADR-017)</td></tr>
+          <tr><td>Productos</td><td>Solo servicios activos de productos activos en el catálogo EPC (R-05 SPEC-COL-01)</td></tr>
+          <tr><td>Enfoque técnico</td><td>Batch Apex autónomo (<code>TMX_COL_MigracionCeroBackfillBatch</code>) — deriva valores desde Salesforce, sin MuleSoft ni CSV externos</td></tr>
+          <tr><td>Spike recomendado</td><td>Validar campos no-nulos de <code>vlocity_cmt__Subscription__c</code> y regla de derivación de número de servicio antes de comprometer scope (Sprint 0)</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-head"><h2>🔗 Dependencias de TAC-9412</h2></div>
+    <div class="section-body">
+      <table>
+        <thead><tr><th>Historia</th><th>Resumen</th><th>Estado</th><th>Tipo</th></tr></thead>
+        <tbody>
+          <tr><td><a class="jira" href="#">TAC-9409</a></td><td>[COL] Crear objeto custom Billing Group</td><td><span class="badge b-ok">FINALIZADO</span></td><td>Prerequisito completado</td></tr>
+          <tr><td><a class="jira" href="#">TAC-9411</a></td><td>[COL] Tabla de equivalencias PISA → SF</td><td><span class="badge b-ok">FINALIZADO</span></td><td>Prerequisito completado</td></tr>
+          <tr><td><a class="jira" href="#">TAC-9401</a></td><td>SPEC-COL-01 — Modelo de Datos</td><td><span class="badge b-info">EN ANALISIS</span></td><td>Especificación fuente</td></tr>
+          <tr><td><a class="jira" href="#">TAC-9413</a></td><td>Validación post-migración Fase 1</td><td><span class="badge b-back">BACKLOG</span></td><td>Bloquea certificación</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-head"><h2>📐 Requerimientos Funcionales Clave</h2></div>
+    <div class="section-body">
+      <ul style="padding-left:20px;font-size:13px;">
+        <li><strong>§2 Escenario 2:</strong> Clientes Fase 1 — cuentas existentes en SF con assets activos sin Suscripción ni Billing Group.</li>
+        <li><strong>R-01:</strong> Suscripción y Billing Group se crean en Migración 0 (además de en ventas nuevas).</li>
+        <li><strong>R-02:</strong> Segmento (Residencial/PyME) = atributo de Service Account, Billing Account y Suscripción — no del Consumer (ADR-017).</li>
+        <li><strong>R-03:</strong> Para Coliving: excepción para cuentas sin CURP — CUC es la llave técnica.</li>
+        <li><strong>R-05:</strong> Solo servicios activos de productos activos en el catálogo EPC.</li>
+      </ul>
+    </div>
+  </div>
+
+</div><!-- /tac9412 -->
+
+<!-- ══════════════════════════════════════════════
+     TAB: TAC-9413 CERTIFICACIÓN
+══════════════════════════════════════════════ -->
+<div id="tac9413" class="tab-panel">
+
+  <div class="section">
+    <div class="section-head"><h2>TAC-9413 — [COL] Validación Post-Migración Fase 1</h2></div>
+    <div class="section-body">
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px;">
+        <a class="jira" href="#">TAC-9413</a>
+        <span class="badge b-back">BACKLOG</span>
+        <span class="badge b-rfn">fase-2</span>
+        <span class="badge b-info">functionally-refined</span>
+      </div>
+      <div class="alert alert-info">ℹ️ Los criterios de aceptación completos están en Jira. TAC-9413 cubre la certificación de <strong>ambos tracks</strong> (Migración 0 y Coliving 0).</div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-head"><h2>📋 Rol en este Plan</h2></div>
+    <div class="section-body">
+      <p style="font-size:13px;margin-bottom:12px;">TAC-9413 es el mecanismo de certificación (Paso 6). Verifica la integridad de los registros migrados por lote y enruta los registros con error a una cola de corrección para el Gestor de Migración.</p>
+      <table>
+        <thead><tr><th>Aspecto</th><th>Detalle</th></tr></thead>
+        <tbody>
+          <tr><td>Universo</td><td>Registros procesados por Migración 0 (Batch Apex) y por Coliving 0 (batch MuleSoft)</td></tr>
+          <tr><td>Verificaciones Migración 0</td><td>Assets con SubscriptionId != null; Billing Group con External ID != null; Suscripción con segmento correcto</td></tr>
+          <tr><td>Verificaciones Coliving 0</td><td>Balance numérico; errores permanentes documentados; OrderItems para operaciones OM</td></tr>
+          <tr><td>Acción sobre errores</td><td>Enrutar a cola de corrección para revisión manual del Gestor de Migración</td></tr>
+          <tr><td>Referencia</td><td>SPEC-COL-01 R-04, §2 Escenario 2</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-head"><h2>🔗 Dependencias de TAC-9413</h2></div>
+    <div class="section-body">
+      <table>
+        <thead><tr><th>Historia</th><th>Resumen</th><th>Estado</th><th>Tipo</th></tr></thead>
+        <tbody>
+          <tr><td><a class="jira" href="#">TAC-9412</a></td><td>Backfill (Migración 0)</td><td><span class="badge b-back">BACKLOG</span></td><td>Prerequisito — debe ejecutarse antes</td></tr>
+          <tr><td><a class="jira" href="#">TAC-9414</a></td><td>Vista de progreso de migración</td><td><span class="badge b-back">BACKLOG</span></td><td>TAC-9414 bloquea a TAC-9413 en Jira</td></tr>
+          <tr><td><a class="jira" href="#">TAC-10966</a></td><td>Entidad TMX_COL_OperacionSync__c</td><td><span class="badge b-rfn">REFINAMIENTO</span></td><td>Fuente de datos para verificaciones Coliving 0</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-head"><h2>✅ Verificaciones Implementadas</h2></div>
+    <div class="section-body">
+      <table>
+        <thead><tr><th>#</th><th>Verificación</th><th>Track</th><th>SOQL de Apoyo</th></tr></thead>
+        <tbody>
+          <tr><td>V1</td><td>Billing Group tiene External ID poblado</td><td>Migración 0</td><td><code>SELECT Id FROM TMX_COL_GrupoFacturacion__c WHERE TMX_OM_Pisa_BillingAccount_Id__c = null</code></td></tr>
+          <tr><td>V2</td><td>Suscripción vinculada a Billing Account con segmento correcto (ADR-017)</td><td>Migración 0</td><td>Join Suscripción - Billing Account - campo Segmento</td></tr>
+          <tr><td>V3</td><td>Asset con LlaveUnica y SubscriptionId poblados</td><td>Migración 0</td><td><code>SELECT Id FROM Asset WHERE Status = 'Active' AND (TMX_CROSS_LlaveUnica__c = null OR vlocity_cmt__SubscriptionId__c = null)</code></td></tr>
+          <tr><td>V4</td><td>Balance numérico: enviados = exitosos + fallidos</td><td>Coliving 0</td><td>Conteo sobre TMX_COL_OperacionSync__c agrupado por estado (ver Paso 6)</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div><!-- /tac9413 -->
+
+<!-- ══════════════════════════════════════════════
+     TAB: TAC-9414 LAYOUT
+══════════════════════════════════════════════ -->
+<div id="tac9414" class="tab-panel">
+
+  <div class="section">
+    <div class="section-head"><h2>TAC-9414 — [COL] Vista de Progreso de Migración</h2></div>
+    <div class="section-body">
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px;">
+        <a class="jira" href="#">TAC-9414</a>
+        <span class="badge b-back">BACKLOG</span>
+        <span class="badge b-rfn">fase-2</span>
+        <span class="badge b-info">functionally-refined</span>
+      </div>
+      <div class="alert alert-info">ℹ️ Los criterios de aceptación completos están en Jira.</div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-head"><h2>📋 Rol en este Plan</h2></div>
+    <div class="section-body">
+      <p style="font-size:13px;margin-bottom:12px;">TAC-9414 provee la herramienta operativa de monitoreo para el Gestor de Migración. Aplica a ambos tracks.</p>
+      <table>
+        <thead><tr><th>Aspecto</th><th>Detalle</th></tr></thead>
+        <tbody>
+          <tr><td>Usuario objetivo</td><td>Gestor de Migración</td></tr>
+          <tr><td>Acceso requerido</td><td>Solo lectura — sin acceso a logs técnicos de SF o MuleSoft</td></tr>
+          <tr><td>Estados por lote</td><td>Pendiente / En proceso / Validado / Con error</td></tr>
+          <tr><td>Detalle por registro</td><td>Código de error + detalle legible</td></tr>
+          <tr><td>Fuente de datos (Coliving 0)</td><td><code>TMX_COL_OperacionSync__c</code> (TAC-10966)</td></tr>
+          <tr><td>Referencia</td><td>SPEC-COL-01 §7 H7 — Visibilidad de migración operacional</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-head"><h2>🔗 Dependencias de TAC-9414</h2></div>
+    <div class="section-body">
+      <div class="alert alert-warn">⚠️ <strong>Bloqueo Jira:</strong> TAC-9414 bloquea a TAC-9413. El Layout debe construirse antes de que la historia de certificación pueda cerrarse.</div>
+      <table>
+        <thead><tr><th>Historia</th><th>Resumen</th><th>Estado</th><th>Tipo</th></tr></thead>
+        <tbody>
+          <tr><td><a class="jira" href="#">TAC-10966</a></td><td>Entidad TMX_COL_OperacionSync__c</td><td><span class="badge b-rfn">REFINAMIENTO</span></td><td>Prerequisito — provee los datos que muestra la vista</td></tr>
+          <tr><td><a class="jira" href="#">TAC-9413</a></td><td>Validación post-migración Fase 1</td><td><span class="badge b-back">BACKLOG</span></td><td>TAC-9414 debe estar listo antes que TAC-9413 cierre</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-head"><h2>🖥️ Componentes de UI a Construir</h2></div>
+    <div class="section-body">
+      <table>
+        <thead><tr><th>Componente</th><th>Tipo</th><th>Descripción</th></tr></thead>
+        <tbody>
+          <tr><td>Vista de lotes de migración</td><td>LWC o List View sobre <code>TMX_COL_OperacionSync__c</code></td><td>Muestra estado por lote (<code>TMX_COL_LoteBatch__c</code>): Pendiente / En proceso / Validado / Con error</td></tr>
+          <tr><td>Detalle de operación fallida</td><td>LWC o Record Page Layout</td><td>Muestra <code>TMX_COL_CodigoError__c</code> + <code>TMX_COL_DetalleError__c</code> + <code>TMX_COL_Intentos__c</code></td></tr>
+          <tr><td>Cola de corrección</td><td>Salesforce Queue sobre <code>TMX_COL_OperacionSync__c</code></td><td>Registros con estado Error Permanente asignados automáticamente para revisión manual</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div><!-- /tac9414 -->
+
+</div><!-- /content-area -->
+</div><!-- /app-body -->
+
+<script>
+function showTab(id,btn){
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  btn.classList.add('active');
+  document.getElementById('contentArea').scrollTop=0;
+}
+
+function savePage(){
+  const a=document.createElement('a');
+  a.download='TAC-865_Plan_Implementacion_Sincronizacion_Clientes.html';
+  a.href='data:text/html;charset=utf-8,'+encodeURIComponent(document.documentElement.outerHTML);
+  a.click();
+  const hint=document.getElementById('save-hint');
+  hint.style.display='block';
+  setTimeout(()=>hint.style.display='none',3000);
+}
+
+function renderFlujoDiagram(){
+  const el=document.getElementById('diagrama-flujo-general');
+  if(!el)return;
+  const W=960,H=420;
+  const svg=`<svg viewBox="0 0 ${W} ${H}" width="100%" style="max-width:${W}px;font-family:Inter,system-ui,sans-serif;">
+    <defs>
+      <marker id="ah" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><polygon points="0 0,8 3,0 6" fill="#0176d3"/></marker>
+      <marker id="ah2" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><polygon points="0 0,8 3,0 6" fill="#2e844a"/></marker>
+      <marker id="ah3" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><polygon points="0 0,8 3,0 6" fill="#c45f00"/></marker>
+    </defs>
+    <text x="12" y="78" fill="#2e844a" font-size="11" font-weight="800">MIGRACIÓN 0 (Bulk API — sin MuleSoft)</text>
+    <text x="12" y="258" fill="#0176d3" font-size="11" font-weight="800">COLIVING 0 (Batch MuleSoft)</text>
+    <rect x="120" y="92" width="110" height="48" rx="8" fill="#e8f5e9" stroke="#2e844a" stroke-width="2"/>
+    <text x="175" y="113" text-anchor="middle" fill="#1b5e20" font-size="11" font-weight="700">PISA</text>
+    <text x="175" y="128" text-anchor="middle" fill="#1b5e20" font-size="9">Batch Apex (4a)</text>
+    <circle cx="175" cy="82" r="10" fill="#2e844a"/>
+    <text x="175" y="86" text-anchor="middle" fill="white" font-size="9" font-weight="800">1</text>
+    <rect x="300" y="92" width="130" height="48" rx="8" fill="#e8f5e9" stroke="#2e844a" stroke-width="2"/>
+    <text x="365" y="110" text-anchor="middle" fill="#1b5e20" font-size="10" font-weight="700">Batch Apex</text>
+    <text x="365" y="124" text-anchor="middle" fill="#1b5e20" font-size="9">TMX_COL_Migracion</text>
+    <text x="365" y="135" text-anchor="middle" fill="#1b5e20" font-size="9">CeroBackfillBatch</text>
+    <circle cx="365" cy="82" r="10" fill="#2e844a"/>
+    <text x="365" y="86" text-anchor="middle" fill="white" font-size="9" font-weight="800">4a</text>
+    <line x1="230" y1="116" x2="298" y2="116" stroke="#2e844a" stroke-width="2" marker-end="url(#ah2)"/>
+    <rect x="510" y="55" width="160" height="300" rx="8" fill="#eef4ff" stroke="#0176d3" stroke-width="1.5"/>
+    <text x="590" y="75" text-anchor="middle" fill="#032d60" font-size="12" font-weight="700">Salesforce</text>
+    <rect x="525" y="82" width="130" height="18" rx="3" fill="#d8e3f4"/><text x="590" y="95" text-anchor="middle" fill="#032d60" font-size="9">Consumer Account</text>
+    <rect x="525" y="104" width="130" height="18" rx="3" fill="#d8e3f4"/><text x="590" y="117" text-anchor="middle" fill="#032d60" font-size="9">Billing / Service Account</text>
+    <rect x="525" y="126" width="130" height="18" rx="3" fill="#d8e3f4"/><text x="590" y="139" text-anchor="middle" fill="#032d60" font-size="9">Asset (existente)</text>
+    <rect x="525" y="148" width="130" height="18" rx="3" fill="#c8e6c9"/><text x="590" y="161" text-anchor="middle" fill="#1b5e20" font-size="9">Subscription (Mig 0 crea)</text>
+    <rect x="525" y="170" width="130" height="18" rx="3" fill="#c8e6c9"/><text x="590" y="183" text-anchor="middle" fill="#1b5e20" font-size="9">Billing Group (Mig 0 crea)</text>
+    <rect x="525" y="192" width="130" height="18" rx="3" fill="#c8e6c9"/><text x="590" y="205" text-anchor="middle" fill="#1b5e20" font-size="9">Asset.SubscriptionId (Mig 0)</text>
+    <rect x="525" y="214" width="130" height="18" rx="3" fill="#f3e5f5"/><text x="590" y="227" text-anchor="middle" fill="#4a148c" font-size="9">OperacionSync (Col 0)</text>
+    <rect x="525" y="236" width="130" height="18" rx="3" fill="#fff3e0"/><text x="590" y="249" text-anchor="middle" fill="#8c4a00" font-size="9">Order / OrderItem (Col 0)</text>
+    <rect x="525" y="258" width="130" height="18" rx="3" fill="#d8e3f4"/><text x="590" y="271" text-anchor="middle" fill="#032d60" font-size="9">EPC Product2 (read)</text>
+    <line x1="430" y1="116" x2="508" y2="155" stroke="#2e844a" stroke-width="2" marker-end="url(#ah2)"/>
+    <text x="470" y="130" text-anchor="middle" fill="#2e844a" font-size="8">upsert jobs</text>
+    <circle cx="455" cy="100" r="10" fill="#2e844a"/>
+    <text x="455" y="104" text-anchor="middle" fill="white" font-size="9" font-weight="800">5a</text>
+    <line x1="175" y1="140" x2="175" y2="258" stroke="#c45f00" stroke-width="2" stroke-dasharray="6,4" marker-end="url(#ah3)"/>
+    <text x="134" y="202" fill="#c45f00" font-size="8" font-weight="700">Mig0 primero</text>
+    <rect x="120" y="270" width="110" height="48" rx="8" fill="#eef4ff" stroke="#0176d3" stroke-width="2"/>
+    <text x="175" y="291" text-anchor="middle" fill="#032d60" font-size="11" font-weight="700">PISA</text>
+    <text x="175" y="306" text-anchor="middle" fill="#032d60" font-size="9">genera batch (4b)</text>
+    <circle cx="175" cy="260" r="10" fill="#0176d3"/>
+    <text x="175" y="264" text-anchor="middle" fill="white" font-size="9" font-weight="800">2</text>
+    <rect x="120" y="336" width="110" height="40" rx="8" fill="#fff3e0" stroke="#fe9339" stroke-width="1.5"/>
+    <text x="175" y="354" text-anchor="middle" fill="#8c4a00" font-size="10" font-weight="700">TAC-9419</text>
+    <text x="175" y="367" text-anchor="middle" fill="#8c4a00" font-size="9">EPC catalog API</text>
+    <line x1="175" y1="318" x2="175" y2="334" stroke="#fe9339" stroke-width="1.5" marker-end="url(#ah3)"/>
+    <text x="140" y="329" fill="#fe9339" font-size="8">Paso 3</text>
+    <rect x="300" y="270" width="130" height="48" rx="8" fill="#eef4ff" stroke="#0176d3" stroke-width="2"/>
+    <text x="365" y="291" text-anchor="middle" fill="#032d60" font-size="11" font-weight="700">MuleSoft</text>
+    <text x="365" y="306" text-anchor="middle" fill="#032d60" font-size="9">TAC-10941 Batch</text>
+    <circle cx="365" cy="260" r="10" fill="#0176d3"/>
+    <text x="365" y="264" text-anchor="middle" fill="white" font-size="9" font-weight="800">4b</text>
+    <line x1="230" y1="294" x2="298" y2="294" stroke="#0176d3" stroke-width="2" marker-end="url(#ah)"/>
+    <text x="264" y="285" text-anchor="middle" fill="#0176d3" font-size="8">batch file</text>
+    <line x1="430" y1="294" x2="508" y2="240" stroke="#0176d3" stroke-width="2" marker-end="url(#ah)"/>
+    <text x="470" y="274" text-anchor="middle" fill="#0176d3" font-size="8">upserts</text>
+    <circle cx="455" cy="275" r="10" fill="#0176d3"/>
+    <text x="455" y="279" text-anchor="middle" fill="white" font-size="9" font-weight="800">5b</text>
+    <rect x="720" y="155" width="100" height="48" rx="8" fill="#e8f5e9" stroke="#2e844a" stroke-width="1.5"/>
+    <text x="770" y="175" text-anchor="middle" fill="#1b5e20" font-size="11" font-weight="700">Paso 6</text>
+    <text x="770" y="190" text-anchor="middle" fill="#1b5e20" font-size="9">Reconciliar</text>
+    <circle cx="770" cy="145" r="10" fill="#2e844a"/>
+    <text x="770" y="149" text-anchor="middle" fill="white" font-size="9" font-weight="800">6</text>
+    <line x1="670" y1="179" x2="718" y2="179" stroke="#2e844a" stroke-width="2" marker-end="url(#ah2)"/>
+    <rect x="720" y="240" width="10" height="10" rx="2" fill="#c8e6c9" stroke="#2e844a"/>
+    <text x="735" y="250" fill="#555" font-size="9">Mig 0 crea</text>
+    <rect x="720" y="258" width="10" height="10" rx="2" fill="#d8e3f4" stroke="#0176d3"/>
+    <text x="735" y="268" fill="#555" font-size="9">Existente</text>
+  </svg>`;
+  el.innerHTML=svg;
+}
+
+function renderDepDiagram(){
+  const el=document.getElementById('diagrama-dependencias');
+  if(!el)return;
+  const W=880,H=280;
+  const svg=`<svg viewBox="0 0 ${W} ${H}" width="100%" style="max-width:${W}px;font-family:Inter,system-ui,sans-serif;">
+    <defs>
+      <marker id="dh" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><polygon points="0 0,8 3,0 6" fill="#0176d3"/></marker>
+      <marker id="dh2" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><polygon points="0 0,8 3,0 6" fill="#9c27b0"/></marker>
+      <marker id="dh3" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><polygon points="0 0,8 3,0 6" fill="#2e844a"/></marker>
+    </defs>
+    <rect x="20" y="80" width="130" height="50" rx="8" fill="#e8f5e9" stroke="#2e844a" stroke-width="1.5"/>
+    <text x="85" y="101" text-anchor="middle" fill="#1b5e20" font-size="11" font-weight="700">Deploy</text>
+    <text x="85" y="116" text-anchor="middle" fill="#1b5e20" font-size="10">SPEC-COL-01</text>
+    <line x1="150" y1="105" x2="188" y2="105" stroke="#2e844a" stroke-width="2" marker-end="url(#dh3)"/>
+    <rect x="190" y="80" width="130" height="50" rx="8" fill="#e8f5e9" stroke="#2e844a" stroke-width="2"/>
+    <text x="255" y="101" text-anchor="middle" fill="#1b5e20" font-size="11" font-weight="700">Migración 0</text>
+    <text x="255" y="116" text-anchor="middle" fill="#1b5e20" font-size="9">TAC-9412 (Batch Apex)</text>
+    <line x1="320" y1="105" x2="358" y2="105" stroke="#0176d3" stroke-width="2" marker-end="url(#dh)"/>
+    <rect x="360" y="80" width="130" height="50" rx="8" fill="#eef4ff" stroke="#0176d3" stroke-width="2"/>
+    <text x="425" y="101" text-anchor="middle" fill="#032d60" font-size="11" font-weight="700">Coliving 0</text>
+    <text x="425" y="116" text-anchor="middle" fill="#032d60" font-size="9">TAC-10941 (MuleSoft)</text>
+    <line x1="490" y1="105" x2="528" y2="105" stroke="#0176d3" stroke-width="2" marker-end="url(#dh)"/>
+    <rect x="530" y="80" width="130" height="50" rx="8" fill="#e8f5e9" stroke="#2e844a" stroke-width="1.5"/>
+    <text x="595" y="101" text-anchor="middle" fill="#1b5e20" font-size="11" font-weight="700">Certificar</text>
+    <text x="595" y="116" text-anchor="middle" fill="#1b5e20" font-size="9">TAC-9413</text>
+    <rect x="530" y="180" width="130" height="50" rx="8" fill="#f3e5f5" stroke="#9c27b0" stroke-width="1.5" stroke-dasharray="5,3"/>
+    <text x="595" y="201" text-anchor="middle" fill="#4a148c" font-size="11" font-weight="700">Layout</text>
+    <text x="595" y="216" text-anchor="middle" fill="#4a148c" font-size="9">TAC-9414 (paralelo)</text>
+    <line x1="595" y1="180" x2="595" y2="134" stroke="#9c27b0" stroke-width="1.5" stroke-dasharray="5,3" marker-end="url(#dh2)"/>
+    <text x="610" y="162" fill="#9c27b0" font-size="9">bloquea</text>
+    <rect x="360" y="180" width="130" height="50" rx="8" fill="#fff3e0" stroke="#fe9339" stroke-width="1.5" stroke-dasharray="5,3"/>
+    <text x="425" y="201" text-anchor="middle" fill="#8c4a00" font-size="11" font-weight="700">TAC-10966</text>
+    <text x="425" y="216" text-anchor="middle" fill="#8c4a00" font-size="9">OperacionSync</text>
+    <line x1="425" y1="180" x2="425" y2="134" stroke="#fe9339" stroke-width="1.5" stroke-dasharray="5,3" marker-end="url(#dh)"/>
+    <rect x="190" y="180" width="130" height="50" rx="8" fill="#fff3e0" stroke="#fe9339" stroke-width="1.5" stroke-dasharray="5,3"/>
+    <text x="255" y="201" text-anchor="middle" fill="#8c4a00" font-size="11" font-weight="700">TAC-9419</text>
+    <text x="255" y="216" text-anchor="middle" fill="#8c4a00" font-size="9">EPC catalog API</text>
+    <line x1="255" y1="180" x2="310" y2="134" stroke="#fe9339" stroke-width="1.5" stroke-dasharray="5,3" marker-end="url(#dh)"/>
+    <line x1="85" y1="80" x2="85" y2="40" stroke="#aaa" stroke-width="1.5" stroke-dasharray="4,3"/>
+    <rect x="30" y="20" width="110" height="22" rx="5" fill="#f5f5f5" stroke="#bbb"/>
+    <text x="85" y="35" text-anchor="middle" fill="#555" font-size="10">Lista CUCs PISA</text>
+    <rect x="720" y="80" width="10" height="10" rx="2" fill="#e8f5e9" stroke="#2e844a"/>
+    <text x="735" y="90" fill="#555" font-size="9">Migración 0</text>
+    <rect x="720" y="100" width="10" height="10" rx="2" fill="#eef4ff" stroke="#0176d3"/>
+    <text x="735" y="110" fill="#555" font-size="9">Coliving 0</text>
+    <line x1="720" y1="122" x2="730" y2="122" stroke="#fe9339" stroke-width="1.5" stroke-dasharray="4,3"/>
+    <text x="735" y="126" fill="#555" font-size="9">Prerequisito paralelo</text>
+  </svg>`;
+  el.innerHTML=svg;
+}
+
+document.addEventListener('DOMContentLoaded',function(){
+  renderFlujoDiagram();
+  renderDepDiagram();
+});
+</script>
+
+</body>
+</html>
