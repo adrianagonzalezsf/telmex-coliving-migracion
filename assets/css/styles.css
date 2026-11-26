@@ -108,6 +108,30 @@ nav { display: flex; flex-direction: column; gap: 0.5rem; }
 .badge-coliving  { background: #dbeafe; color: #1e40af; }
 .badge-migration { background: #d1fae5; color: #065f46; }
 .badge-both      { background: #ede9fe; color: #5b21b6; }
+.badge-mapping   { background: #fef3c7; color: #92400e; }
+
+/* Top section header (Coliving / Migración / Mapping) */
+.top-section {
+  grid-column: 1 / -1;
+  display: flex; align-items: baseline; gap: 0.75rem;
+  padding-top: 0.5rem;
+  border-top: 2px solid var(--soft);
+  margin-top: 0.25rem;
+}
+.top-section:first-of-type { border-top: none; margin-top: 0; padding-top: 0; }
+.top-section h2 { font-size: 1.15rem; color: var(--sidebar); }
+
+/* Subsection header (Implementación / Estrategia / Documentación adicional) */
+.subsection-header {
+  grid-column: 1 / -1;
+  display: flex; align-items: center; gap: 0.5rem;
+  font-size: 0.82rem; font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase; letter-spacing: 0.08em;
+  padding: 0.1rem 0;
+}
+.subsection-header .sub-icon { font-size: 1rem; }
+.subsection-header .count { font-size: 0.75rem; font-weight: 400; text-transform: none; letter-spacing: 0; margin-left: 0.35rem; }
 
 .open-btn {
   display: inline-flex; align-items: center; gap: 0.4rem;

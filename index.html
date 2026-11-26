@@ -21,6 +21,7 @@
         <div class="nav-section">Secciones</div>
         <button class="nav-item" data-filter="coliving">Coliving</button>
         <button class="nav-item" data-filter="migration">Migración</button>
+        <button class="nav-item" data-filter="mapping">Mapping</button>
       </nav>
     </aside>
 
@@ -46,206 +47,187 @@
           </div>
         </div>
 
-        <!-- Search + filter -->
+        <!-- Search + filter chips -->
         <div class="search-bar">
           <input type="text" id="search-input" placeholder="Buscar por título o descripción…" autocomplete="off">
           <div class="filter-chips">
             <button class="chip active" data-filter="all">Todos</button>
             <button class="chip" data-filter="coliving">Coliving</button>
             <button class="chip" data-filter="migration">Migración</button>
+            <button class="chip" data-filter="mapping">Mapping</button>
           </div>
         </div>
 
-        <!-- Coliving section header -->
-        <div class="section-header" data-section-label="coliving">
+        <!-- ══════════════════════════════════════
+             COLIVING
+        ══════════════════════════════════════ -->
+        <div class="section-header top-section" data-section-label="coliving">
           <h2>Coliving</h2>
-          <span class="count" id="count-coliving"></span>
         </div>
 
-        <!-- Coliving doc cards -->
-        <div class="doc-grid" id="grid-coliving">
+        <!-- Coliving · Implementación -->
+        <div class="subsection-header" data-parent="coliving" data-sub="col-impl">
+          <span class="sub-icon">⚙️</span> Implementación
+          <span class="count" id="count-col-impl"></span>
+        </div>
+        <div class="doc-grid" id="grid-col-impl">
 
           <a class="doc-card" href="docs/coliving/spec-col03-mulesoft.html" target="_blank"
              data-title="SPEC-COL-03: MuleSoft Solution Design"
              data-desc="Diseño de solución MuleSoft para Coliving — integraciones, patrones y contratos de API."
-             data-section="coliving">
+             data-section="coliving" data-sub="col-impl">
             <div class="doc-title">SPEC-COL-03: MuleSoft Solution Design</div>
             <div class="doc-desc">Diseño de solución MuleSoft para Coliving — integraciones, patrones y contratos de API.</div>
-            <div class="doc-meta">
-              <span class="badge badge-coliving">Coliving</span>
-            </div>
-            <span class="open-btn">Abrir →</span>
-          </a>
-
-          <a class="doc-card" href="docs/coliving/spec-col01-rom.html" target="_blank"
-             data-title="ROM · SPEC-COL-01 · Modelo de Datos Coliving"
-             data-desc="Rough Order of Magnitude para el modelo de datos Coliving."
-             data-section="coliving">
-            <div class="doc-title">ROM · SPEC-COL-01 · Modelo de Datos Coliving</div>
-            <div class="doc-desc">Rough Order of Magnitude para el modelo de datos Coliving.</div>
-            <div class="doc-meta">
-              <span class="badge badge-coliving">Coliving</span>
-            </div>
+            <div class="doc-meta"><span class="badge badge-coliving">Coliving</span></div>
             <span class="open-btn">Abrir →</span>
           </a>
 
           <a class="doc-card" href="docs/coliving/hdu-coliving-reporte.html" target="_blank"
              data-title="HDUs Coliving SPEC-COL-01/02/03"
              data-desc="43 HDUs a través de 3 SPECs con funcionalidad de búsqueda y filtrado."
-             data-section="coliving">
+             data-section="coliving" data-sub="col-impl">
             <div class="doc-title">HDUs Coliving SPEC-COL-01/02/03</div>
             <div class="doc-desc">43 HDUs a través de 3 SPECs con funcionalidad de búsqueda y filtrado.</div>
-            <div class="doc-meta">
-              <span class="badge badge-coliving">Coliving</span>
-            </div>
+            <div class="doc-meta"><span class="badge badge-coliving">Coliving</span></div>
             <span class="open-btn">Abrir →</span>
           </a>
 
           <a class="doc-card" href="docs/coliving/hdu-om-fase2.html" target="_blank"
              data-title="HDUs OM · Fase 2"
              data-desc="Especificaciones de Order Management Fase 2 — Telmex TAC."
-             data-section="coliving">
+             data-section="coliving" data-sub="col-impl">
             <div class="doc-title">HDUs OM · Fase 2</div>
             <div class="doc-desc">Especificaciones de Order Management Fase 2 — Telmex TAC.</div>
-            <div class="doc-meta">
-              <span class="badge badge-coliving">Coliving</span>
-            </div>
+            <div class="doc-meta"><span class="badge badge-coliving">Coliving</span></div>
             <span class="open-btn">Abrir →</span>
           </a>
 
           <a class="doc-card" href="docs/coliving/catalogo-api-spec.html" target="_blank"
              data-title="Catálogo API Spec"
              data-desc="Especificación de APIs del catálogo de productos."
-             data-section="coliving">
+             data-section="coliving" data-sub="col-impl">
             <div class="doc-title">Catálogo API Spec</div>
             <div class="doc-desc">Especificación de APIs del catálogo de productos.</div>
-            <div class="doc-meta">
-              <span class="badge badge-coliving">Coliving</span>
-            </div>
+            <div class="doc-meta"><span class="badge badge-coliving">Coliving</span></div>
             <span class="open-btn">Abrir →</span>
           </a>
+
+        </div><!-- /#grid-col-impl -->
+
+        <!-- Coliving · Estrategia -->
+        <div class="subsection-header" data-parent="coliving" data-sub="col-strat">
+          <span class="sub-icon">🗺️</span> Estrategia
+          <span class="count" id="count-col-strat"></span>
+        </div>
+        <div class="doc-grid" id="grid-col-strat">
 
           <a class="doc-card" href="docs/coliving/coliving-strategy-v4.html" target="_blank"
              data-title="Coliving PISA-Salesforce Strategy v4"
              data-desc="Estrategia de ejecución Coliving PISA-Salesforce — versión 4."
-             data-section="coliving">
+             data-section="coliving" data-sub="col-strat">
             <div class="doc-title">Coliving PISA-Salesforce Strategy v4</div>
             <div class="doc-desc">Estrategia de ejecución Coliving PISA-Salesforce — versión 4.</div>
-            <div class="doc-meta">
-              <span class="badge badge-coliving">Coliving</span>
-            </div>
+            <div class="doc-meta"><span class="badge badge-coliving">Coliving</span></div>
+            <span class="open-btn">Abrir →</span>
+          </a>
+
+          <a class="doc-card" href="docs/coliving/plan-coliving-migracion.html" target="_blank"
+             data-title="Estrategia de Ejecución: Coliving y Migración 2026"
+             data-desc="Plan completo de ejecución Coliving y Migración PISA-Salesforce."
+             data-section="coliving" data-sub="col-strat">
+            <div class="doc-title">Estrategia de Ejecución: Coliving y Migración 2026</div>
+            <div class="doc-desc">Plan completo de ejecución Coliving y Migración PISA-Salesforce.</div>
+            <div class="doc-meta"><span class="badge badge-both">Coliving + Migración</span></div>
             <span class="open-btn">Abrir →</span>
           </a>
 
           <a class="doc-card" href="docs/coliving/plan-alcance.html" target="_blank"
              data-title="Plan Coliving Migración — Alcance"
              data-desc="Alcance y matriz de responsabilidades del plan de Coliving y Migración."
-             data-section="both">
+             data-section="coliving" data-sub="col-strat">
             <div class="doc-title">Plan Coliving Migración — Alcance</div>
             <div class="doc-desc">Alcance y matriz de responsabilidades del plan de Coliving y Migración.</div>
-            <div class="doc-meta">
-              <span class="badge badge-both">Coliving + Migración</span>
-            </div>
+            <div class="doc-meta"><span class="badge badge-both">Coliving + Migración</span></div>
             <span class="open-btn">Abrir →</span>
           </a>
 
-          <a class="doc-card" href="docs/coliving/plan-coliving-migracion.html" target="_blank"
-             data-title="Estrategia de Ejecución: Coliving y Migración PISA-Salesforce 2026"
-             data-desc="Plan completo de ejecución Coliving y Migración PISA-Salesforce."
-             data-section="both">
-            <div class="doc-title">Estrategia de Ejecución: Coliving y Migración 2026</div>
-            <div class="doc-desc">Plan completo de ejecución Coliving y Migración PISA-Salesforce.</div>
-            <div class="doc-meta">
-              <span class="badge badge-both">Coliving + Migración</span>
-            </div>
-            <span class="open-btn">Abrir →</span>
-          </a>
+        </div><!-- /#grid-col-strat -->
 
-        </div>
-
-        <!-- Migration section header -->
-        <div class="section-header" data-section-label="migration">
+        <!-- ══════════════════════════════════════
+             MIGRACIÓN
+        ══════════════════════════════════════ -->
+        <div class="section-header top-section" data-section-label="migration">
           <h2>Migración</h2>
-          <span class="count" id="count-migration"></span>
         </div>
 
-        <!-- Migration doc cards -->
-        <div class="doc-grid" id="grid-migration">
+        <!-- Migración · Estrategia -->
+        <div class="subsection-header" data-parent="migration" data-sub="mig-strat">
+          <span class="sub-icon">🗺️</span> Estrategia
+          <span class="count" id="count-mig-strat"></span>
+        </div>
+        <div class="doc-grid" id="grid-mig-strat">
 
-          <a class="doc-card" href="docs/migration/data-migration-mapping-v4.html" target="_blank"
-             data-title="Mapeo Migración de Datos v4"
-             data-desc="Mapeo detallado: Consumer, Billing, Service Accounts, Contact, Asset, Suscripción."
-             data-section="migration">
-            <div class="doc-title">Mapeo Migración de Datos v4</div>
-            <div class="doc-desc">Mapeo detallado: Consumer, Billing, Service Accounts, Contact, Asset, Suscripción.</div>
-            <div class="doc-meta">
-              <span class="badge badge-migration">Migración</span>
-            </div>
+          <a class="doc-card" href="docs/migration/migracion-strategy-v1.html" target="_blank"
+             data-title="Migración Strategy v1"
+             data-desc="Estrategia de migración — versión 1."
+             data-section="migration" data-sub="mig-strat">
+            <div class="doc-title">Migración Strategy v1</div>
+            <div class="doc-desc">Estrategia de migración — versión 1.</div>
+            <div class="doc-meta"><span class="badge badge-migration">Migración</span></div>
             <span class="open-btn">Abrir →</span>
           </a>
+
+        </div><!-- /#grid-mig-strat -->
+
+        <!-- Migración · Documentación adicional -->
+        <div class="subsection-header" data-parent="migration" data-sub="mig-docs">
+          <span class="sub-icon">📄</span> Documentación adicional
+          <span class="count" id="count-mig-docs"></span>
+        </div>
+        <div class="doc-grid" id="grid-mig-docs">
 
           <a class="doc-card" href="docs/migration/data-retention-cloud-framework.html" target="_blank"
              data-title="Data Retention Cloud Framework"
              data-desc="Marco de retención de datos en la nube — 10 secciones con tabla de contenidos."
-             data-section="migration">
+             data-section="migration" data-sub="mig-docs">
             <div class="doc-title">Data Retention Cloud Framework</div>
             <div class="doc-desc">Marco de retención de datos en la nube — 10 secciones con tabla de contenidos.</div>
-            <div class="doc-meta">
-              <span class="badge badge-migration">Migración</span>
-            </div>
+            <div class="doc-meta"><span class="badge badge-migration">Migración</span></div>
             <span class="open-btn">Abrir →</span>
           </a>
 
           <a class="doc-card" href="docs/migration/data-retention-framework.html" target="_blank"
              data-title="Data Retention Framework"
              data-desc="Marco de retención de datos."
-             data-section="migration">
+             data-section="migration" data-sub="mig-docs">
             <div class="doc-title">Data Retention Framework</div>
             <div class="doc-desc">Marco de retención de datos.</div>
-            <div class="doc-meta">
-              <span class="badge badge-migration">Migración</span>
-            </div>
+            <div class="doc-meta"><span class="badge badge-migration">Migración</span></div>
             <span class="open-btn">Abrir →</span>
           </a>
 
-          <a class="doc-card" href="docs/migration/migracion-strategy-v1.html" target="_blank"
-             data-title="Migración Strategy v1"
-             data-desc="Estrategia de migración — versión 1."
-             data-section="migration">
-            <div class="doc-title">Migración Strategy v1</div>
-            <div class="doc-desc">Estrategia de migración — versión 1.</div>
-            <div class="doc-meta">
-              <span class="badge badge-migration">Migración</span>
-            </div>
-            <span class="open-btn">Abrir →</span>
-          </a>
+        </div><!-- /#grid-mig-docs -->
 
-          <!-- Also show the "both" docs in migration grid -->
-          <a class="doc-card" href="docs/coliving/plan-alcance.html" target="_blank"
-             data-title="Plan Coliving Migración — Alcance"
-             data-desc="Alcance y matriz de responsabilidades del plan de Coliving y Migración."
-             data-section="both">
-            <div class="doc-title">Plan Coliving Migración — Alcance</div>
-            <div class="doc-desc">Alcance y matriz de responsabilidades del plan de Coliving y Migración.</div>
-            <div class="doc-meta">
-              <span class="badge badge-both">Coliving + Migración</span>
-            </div>
-            <span class="open-btn">Abrir →</span>
-          </a>
-
-          <a class="doc-card" href="docs/coliving/plan-coliving-migracion.html" target="_blank"
-             data-title="Estrategia de Ejecución: Coliving y Migración PISA-Salesforce 2026"
-             data-desc="Plan completo de ejecución Coliving y Migración PISA-Salesforce."
-             data-section="both">
-            <div class="doc-title">Estrategia de Ejecución: Coliving y Migración 2026</div>
-            <div class="doc-desc">Plan completo de ejecución Coliving y Migración PISA-Salesforce.</div>
-            <div class="doc-meta">
-              <span class="badge badge-both">Coliving + Migración</span>
-            </div>
-            <span class="open-btn">Abrir →</span>
-          </a>
-
+        <!-- ══════════════════════════════════════
+             MAPPING
+        ══════════════════════════════════════ -->
+        <div class="section-header top-section" data-section-label="mapping">
+          <h2>Mapping</h2>
         </div>
+
+        <div class="doc-grid" id="grid-mapping">
+
+          <a class="doc-card" href="docs/migration/data-migration-mapping-v4.html" target="_blank"
+             data-title="Mapeo Migración de Datos v4"
+             data-desc="Mapeo detallado de migración: Consumer, Billing, Service Accounts, Contact, Asset, Suscripción, Grupo Facturación."
+             data-section="mapping" data-sub="mapping">
+            <div class="doc-title">Mapeo Migración de Datos v4</div>
+            <div class="doc-desc">Mapeo detallado de migración: Consumer, Billing, Service Accounts, Contact, Asset, Suscripción, Grupo Facturación.</div>
+            <div class="doc-meta"><span class="badge badge-mapping">Mapping</span></div>
+            <span class="open-btn">Abrir →</span>
+          </a>
+
+        </div><!-- /#grid-mapping -->
 
         <!-- Empty state -->
         <div class="no-results" id="no-results" hidden>No se encontraron documentos.</div>
@@ -255,42 +237,41 @@
   </div><!-- /.app -->
 
   <script>
-    // ── State ──
     let activeFilter = 'all';
     let searchQuery  = '';
 
-    // ── Elements ──
-    const searchInput   = document.getElementById('search-input');
-    const navItems      = document.querySelectorAll('.nav-item');
-    const chips         = document.querySelectorAll('.chip');
-    const sectionTitle  = document.getElementById('section-title');
-    const noResults     = document.getElementById('no-results');
+    const searchInput  = document.getElementById('search-input');
+    const navItems     = document.querySelectorAll('.nav-item');
+    const chips        = document.querySelectorAll('.chip');
+    const sectionTitle = document.getElementById('section-title');
+    const noResults    = document.getElementById('no-results');
+    const allCards     = Array.from(document.querySelectorAll('.doc-card'));
 
-    // All cards (both grids)
-    const allCards = Array.from(document.querySelectorAll('.doc-card'));
+    // Map of sub-grid id → parent section filter
+    const grids = [
+      { id: 'grid-col-impl',  parent: 'coliving',  countId: 'count-col-impl',  sub: 'col-impl'  },
+      { id: 'grid-col-strat', parent: 'coliving',  countId: 'count-col-strat', sub: 'col-strat' },
+      { id: 'grid-mig-strat', parent: 'migration', countId: 'count-mig-strat', sub: 'mig-strat' },
+      { id: 'grid-mig-docs',  parent: 'migration', countId: 'count-mig-docs',  sub: 'mig-docs'  },
+      { id: 'grid-mapping',   parent: 'mapping',   countId: null,              sub: 'mapping'   },
+    ];
 
-    // Section containers and labels
-    const sectionColiving  = document.querySelector('[data-section-label="coliving"]');
-    const sectionMigration = document.querySelector('[data-section-label="migration"]');
-    const gridColiving     = document.getElementById('grid-coliving');
-    const gridMigration    = document.getElementById('grid-migration');
-
-    // ── Render ──
     function render() {
       const q = searchQuery.toLowerCase();
 
-      let visibleColiving  = 0;
-      let visibleMigration = 0;
+      // Count visible cards per sub-grid
+      const counts = {};
+      grids.forEach(g => { counts[g.id] = 0; });
 
       allCards.forEach(card => {
-        const section = card.dataset.section; // 'coliving' | 'migration' | 'both'
+        const section = card.dataset.section;
+        const sub     = card.dataset.sub;
         const title   = card.dataset.title.toLowerCase();
         const desc    = card.dataset.desc.toLowerCase();
 
         const matchesFilter =
           activeFilter === 'all' ||
-          section === activeFilter ||
-          section === 'both';
+          section === activeFilter;
 
         const matchesSearch = !q || title.includes(q) || desc.includes(q);
 
@@ -298,33 +279,48 @@
         card.hidden = !visible;
 
         if (visible) {
-          if (card.closest('#grid-coliving'))  visibleColiving++;
-          if (card.closest('#grid-migration')) visibleMigration++;
+          const gridId = 'grid-' + sub;
+          if (counts[gridId] !== undefined) counts[gridId]++;
         }
       });
 
-      // Show/hide section headers and grids based on filter
-      const showColiving  = activeFilter === 'all' || activeFilter === 'coliving';
-      const showMigration = activeFilter === 'all' || activeFilter === 'migration';
+      // Show/hide each sub-grid + its subsection header
+      grids.forEach(g => {
+        const parentVisible = activeFilter === 'all' || activeFilter === g.parent;
+        const hasCards      = counts[g.id] > 0;
+        const show          = parentVisible && hasCards;
 
-      sectionColiving.hidden  = !showColiving  || visibleColiving === 0;
-      gridColiving.hidden     = !showColiving  || visibleColiving === 0;
-      sectionMigration.hidden = !showMigration || visibleMigration === 0;
-      gridMigration.hidden    = !showMigration || visibleMigration === 0;
+        document.getElementById(g.id).hidden = !show;
 
-      // Update counts
-      document.getElementById('count-coliving').textContent  = visibleColiving  ? `${visibleColiving} documento${visibleColiving  !== 1 ? 's' : ''}` : '';
-      document.getElementById('count-migration').textContent = visibleMigration ? `${visibleMigration} documento${visibleMigration !== 1 ? 's' : ''}` : '';
+        const subHeader = document.querySelector(`[data-sub="${g.sub}"]`);
+        if (subHeader) subHeader.hidden = !show;
 
-      // No results
-      noResults.hidden = (visibleColiving + visibleMigration) > 0;
+        if (g.countId) {
+          const n = counts[g.id];
+          document.getElementById(g.countId).textContent = n ? `${n} doc${n !== 1 ? 's' : ''}` : '';
+        }
+      });
 
-      // Section title
-      const labels = { all: 'Documentación', coliving: 'Coliving', migration: 'Migración' };
+      // Show/hide top section headers
+      ['coliving', 'migration', 'mapping'].forEach(sec => {
+        const header = document.querySelector(`[data-section-label="${sec}"]`);
+        if (!header) return;
+        const sectionVisible = activeFilter === 'all' || activeFilter === sec;
+        const anyGrid = grids
+          .filter(g => g.parent === sec)
+          .some(g => !document.getElementById(g.id).hidden);
+        header.hidden = !(sectionVisible && anyGrid);
+      });
+
+      // Total visible
+      const total = Object.values(counts).reduce((a, b) => a + b, 0);
+      noResults.hidden = total > 0;
+
+      // Topbar title
+      const labels = { all: 'Documentación', coliving: 'Coliving', migration: 'Migración', mapping: 'Mapping' };
       sectionTitle.textContent = labels[activeFilter] || 'Documentación';
     }
 
-    // ── Event: nav items ──
     navItems.forEach(btn => {
       btn.addEventListener('click', () => {
         activeFilter = btn.dataset.filter;
@@ -334,7 +330,6 @@
       });
     });
 
-    // ── Event: filter chips ──
     chips.forEach(chip => {
       chip.addEventListener('click', () => {
         activeFilter = chip.dataset.filter;
@@ -344,13 +339,11 @@
       });
     });
 
-    // ── Event: search ──
     searchInput.addEventListener('input', () => {
       searchQuery = searchInput.value;
       render();
     });
 
-    // ── Init ──
     render();
   </script>
 </body>
