@@ -269,7 +269,7 @@ summary::-webkit-details-marker{display:none;}
             <td><a class="jira" href="#" title="TAC-10962">TAC-10962</a></td>
             <td>Actualización de datos fiscales y dirección de facturación</td>
             <td>Billing Account, Billing Group</td>
-            <td>Upsert Billing Account por <code>TMX_OM_PisaBillingAccount_Id__c</code> + Upsert Billing Group por <code>TMX_OM_Pisa_BillingAccount_Id</code></td>
+            <td>Upsert Billing Account por <code>TMX_COL_RFC_CP__c</code> + Upsert Billing Group por <code>TMX_OM_Pisa_BillingAccount_Id</code></td>
             <td>No</td>
             <td><span class="badge b-upsert">Upsert directo</span></td>
           </tr>
@@ -371,7 +371,7 @@ summary::-webkit-details-marker{display:none;}
           <div class="step-num">4</div>
           <div class="step-body">
             <div class="step-title">Validación de catálogo EPC (solo operaciones OM, ops 1–4)</div>
-            <p>Cruzar cada <code>relatedEntities.assets[i].characteristic[name=ProductCode].value</code> contra <code>Product2.ProductCode</code>. Si algún código no existe → fallout con error <code>PRODUCT_NOT_IN_EPC</code> + el ProductCode faltante. Este paso bloquea la creación de la Order para todos los assets del payload. Para operaciones de upsert directo (ops 5–10), este paso se omite.</p>
+            <p>Cruzar cada <code>relatedEntities.assets[i].ProductCode</code> (campo a nivel del Asset, no dentro de <code>characteristic</code>) contra <code>Product2.ProductCode</code>. Si algún código no existe → fallout con error <code>PRODUCT_NOT_IN_EPC</code> + el ProductCode faltante. Este paso bloquea la creación de la Order para todos los assets del payload. Para operaciones de upsert directo (ops 5–10), este paso se omite.</p>
           </div>
         </div>
         <div class="step">
@@ -666,12 +666,17 @@ transformEntity(chars, EXTERNAL_ID_FIELD, extVal)
           <li>✅ <strong>Order.Type = "Coliving"</strong> — acordado; campo estándar Picklist, necesita nuevo valor en org Setup. Record Type dedicado <code>TMX_COL_ColivingOrder</code>: pendiente creación (D25).</li>
           <li>✅ <strong>Pricebook</strong> — acordado: Pricebook estándar (<code>IsStandard = true</code>). No se requiere Pricebook nuevo.</li>
           <li><strong>Campo action y subAction en OrderItem</strong> — API names exactos en Communications Cloud. Propuesta: <code>vlocity_cmt__Action__c</code>, <code>vlocity_cmt__SubAction__c</code>. <em>(D08, TAC-11102 §3)</em></li>
-          <li><strong>Mecanismo de submit desde MuleSoft</strong> — Endpoint REST exacto para invocar <code>CPQ_SubmitOrder</code>. Si aplica para Coliving o requiere IP específica. <em>(D21, TAC-11102 §2)</em></li>
+          <li>✅ <strong>Billing Group API name</strong> — Confirmado: <code>TMX_COL_GrupoFacturacion__c</code> (D11 cerrado).</li>
+          <li>✅ <strong>Picklist TMX_VNT_PrivacidadNumero__c</strong> — Confirmados: NL / NP / PB (D12 parcialmente cerrado).</li>
+          <li>✅ <strong>Submit de la Order</strong> — Confirmado: PATCH Status=Activated + <code>decomposeAndCreatePlan</code> (D21 cerrado). Pendiente: crear endpoint Apex REST en el org.</li>
+          <li>✅ <strong>Cesión de derechos</strong> — Upsert directo confirmado. Consumer destino debe tener Contact relacionado (D13 cerrado).</li>
           <li><strong>Cesión de derechos</strong> — ¿Flujo de upserts directos o requiere Order OM? Confirmar con TA. <em>(TAC-10960, TAC-11116)</em></li>
           <li><strong>Límite de reintentos</strong> — propuesta inicial: 3 antes de Error Permanente. Confirmar con TA. <em>(SPEC-COL-03 §10)</em></li>
           <li><strong>SLA near-realtime</strong> — tiempo máximo de respuesta para <code>prioridadRealtime = true</code>. <em>(TAC-10941)</em></li>
           <li><strong>Escenarios de Cesión de derechos</strong> — acotar los 3 escenarios (ambos en SF / destino nuevo / origen no en SF). <em>(TAC-10960)</em></li>
           <li>✅ <strong>Política de campos</strong> — no hay filtrado de campos en MuleSoft. PISA es responsable del contrato de API names. SF rechaza campos inválidos vía SaveResult; MuleSoft reporta.</li>
+          <li>✅ <strong>Billing Group</strong> — API name del objeto confirmado: <code>TMX_COL_GrupoFacturacion__c</code> (D11 cerrado).</li>
+          <li>✅ <strong>Picklist TMX_VNT_PrivacidadNumero__c</strong> — valores confirmados: <code>NL</code> (libre), <code>NP</code> (privado), <code>PB</code> (publicado). PISA siempre provee <code>currentPhone</code> (D12 cerrado).</li>
         </ul>
       </div>
     </div>
@@ -691,6 +696,7 @@ transformEntity(chars, EXTERNAL_ID_FIELD, extVal)
     </div>
     <div class="section-body">
       <div id="seq-op1" style="margin-bottom:14px;overflow-x:auto;"></div>
+      <div id="re-op1" class="resultado-esperado-container" style="margin-bottom:16px;"></div>
       <div class="g2" style="margin-bottom:16px;">
         <div>
           <span class="lbl">Jira</span> <a class="jira" href="#">TAC-10956</a> — REFINAMIENTO<br><br>
@@ -752,23 +758,22 @@ transformEntity(chars, EXTERNAL_ID_FIELD, extVal)
         "sfId": "02idm000008UHBhAAO",
         "externalId": "5521217686_PQI37",
         "action": "Disconnect",
+        "ProductCode": "OFF_TMX_PAQUETE_CONECTES_NEGOCIO",
         "characteristic": [
-          { "name": "TMX_CROSS_LlaveUnica__c", "type": "string", "value": "5521217686_PQI37" },
-          { "name": "ProductCode",             "type": "string", "value": "OFF_TMX_PAQUETE_CONECTES_NEGOCIO" }
+          { "name": "TMX_CROSS_LlaveUnica__c", "type": "string", "value": "5521217686_PQI37" }
         ]
       },
       {
         "sfId": null,
         "externalId": null,
         "action": "Add",
-        "characteristic": [
-          { "name": "ProductCode", "type": "string", "value": "OFF_TMX_PAQUETE_CONECTES_NEGOCIO_PLUS" }
-        ]
+        "ProductCode": "OFF_TMX_PAQUETE_CONECTES_NEGOCIO_PLUS",
+        "characteristic": []
       }
     ]
   }
 }</code></pre>
-      <div class="alert alert-info" style="margin-top:8px;">📤 <strong>MuleSoft genera los OrderItems:</strong> El payload inbound no contiene <code>orderItem</code>. MuleSoft construye los OrderItems a partir de los datos de <code>relatedEntities.assets</code> al crear la Order en Salesforce OM. Ver tab <strong>🏭 Creación de Orden OM</strong>.</div>
+      <div class="alert alert-info" style="margin-top:8px;">📤 <strong>MuleSoft genera los OrderItems:</strong> El payload inbound no contiene <code>orderItem</code>. <code>ProductCode</code> va a nivel del Asset (junto a <code>action</code>) — MuleSoft lo lee desde <code>relatedEntities.assets[i].ProductCode</code> para la consulta EPC y la construcción del OrderItem. Ver tab <strong>🏭 Creación de Orden OM</strong>.</div>
       </details>
 
       <details>
@@ -778,7 +783,7 @@ transformEntity(chars, EXTERNAL_ID_FIELD, extVal)
             <div class="step-num">1</div>
             <div class="step-body">
               <div class="step-title">Resolver Product2Id de cada ProductCode</div>
-              <p>SOQL: <code>SELECT Id FROM Product2 WHERE ProductCode IN ('OFF_TMX_PAQUETE_CONECTES_NEGOCIO','OFF_TMX_PAQUETE_CONECTES_NEGOCIO_PLUS')</code>. Si alguno no existe → fallout.</p>
+              <p>MuleSoft lee <code>relatedEntities.assets[i].ProductCode</code>. SOQL: <code>SELECT Id FROM Product2 WHERE ProductCode IN ('OFF_TMX_PAQUETE_CONECTES_NEGOCIO','OFF_TMX_PAQUETE_CONECTES_NEGOCIO_PLUS')</code>. Si alguno no existe → fallout.</p>
             </div>
           </div>
           <div class="step">
@@ -840,7 +845,7 @@ transformEntity(chars, EXTERNAL_ID_FIELD, extVal)
               <div class="step-title">Activar Order → Submit</div>
               <pre><code>PATCH /services/data/v62.0/sobjects/Order/&lt;orderId&gt;
 { "Status": "Activated" }</code></pre>
-              <p>Resultado esperado: Orchestration Plan generado por OM. OM desconecta el Asset anterior, crea el nuevo Asset y actualiza la Suscripción.</p>
+              <p>Resultado esperado: Orchestration Plan generado por OM. OM desconecta el Asset anterior (Status = "Inactive"), crea el nuevo Asset y actualiza la Suscripción. <code>vlocity_cmt__SubscriptionNumber__c</code> en la Suscripción = número de teléfono del servicio (confirmado).</p>
             </div>
           </div>
         </div>
@@ -863,6 +868,7 @@ transformEntity(chars, EXTERNAL_ID_FIELD, extVal)
     </div>
     <div class="section-body">
       <div id="seq-op2" style="margin-bottom:14px;overflow-x:auto;"></div>
+      <div id="re-op2" class="resultado-esperado-container" style="margin-bottom:16px;"></div>
       <p style="font-size:13px;margin-bottom:14px;">Mismo patrón OM que UpsellDownsell (TAC-10957 es Derived de TAC-10956). Un OrderItem Add para OTT nuevo o un OrderItem Disconnect para OTT cancelado. El Asset OTT es <code>jerarquia: "independiente"</code>.</p>
       <details open>
         <summary><span class="tri">▶</span> JSON inbound — Add OTT</summary>
@@ -891,9 +897,9 @@ transformEntity(chars, EXTERNAL_ID_FIELD, extVal)
         "sfId": null,
         "externalId": null,
         "action": "Add",
+        "ProductCode": "OFF_TMX_NETFLIX",
         "characteristic": [
-          { "name": "ProductCode",          "type": "string", "value": "OFF_TMX_NETFLIX" },
-          { "name": "TMX_CROSS_LlaveUnica__c","type": "string","value": null }
+          { "name": "TMX_CROSS_LlaveUnica__c", "type": "string", "value": null }
         ]
       }
     ]
@@ -928,8 +934,8 @@ transformEntity(chars, EXTERNAL_ID_FIELD, extVal)
         "sfId": "02idm000008UHBqAAO",
         "externalId": "5521217686_PQI37_ott",
         "action": "Disconnect",
+        "ProductCode": "OFF_TMX_HBOMAX",
         "characteristic": [
-          { "name": "ProductCode",             "type": "string", "value": "OFF_TMX_HBOMAX" },
           { "name": "TMX_CROSS_LlaveUnica__c", "type": "string", "value": "5521217686_PQI37_ott" }
         ]
       }
@@ -955,6 +961,7 @@ transformEntity(chars, EXTERNAL_ID_FIELD, extVal)
     </div>
     <div class="section-body">
       <div id="seq-op3" style="margin-bottom:14px;overflow-x:auto;"></div>
+      <div id="re-op3" class="resultado-esperado-container" style="margin-bottom:16px;"></div>
       <p style="font-size:13px;margin-bottom:14px;">Patrón OM idéntico a OTT (TAC-10958 Derived de TAC-10956). Asset de tipo Línea Adicional con <code>jerarquia: "independiente"</code>. Add = línea nueva, Disconnect = baja de línea. La Suscripción es gestionada por OM.</p>
       <details open>
         <summary><span class="tri">▶</span> JSON inbound — Add Línea Adicional</summary>
@@ -983,8 +990,8 @@ transformEntity(chars, EXTERNAL_ID_FIELD, extVal)
         "sfId": null,
         "externalId": null,
         "action": "Add",
+        "ProductCode": "OFF_TMX_LINEAS_ADICIONALESS_NEGOCIO",
         "characteristic": [
-          { "name": "ProductCode",             "type": "string", "value": "OFF_TMX_LINEAS_ADICIONALESS_NEGOCIO" },
           { "name": "TMX_CROSS_LlaveUnica__c", "type": "string", "value": null }
         ]
       }
@@ -1010,6 +1017,7 @@ transformEntity(chars, EXTERNAL_ID_FIELD, extVal)
     </div>
     <div class="section-body">
       <div id="seq-op4" style="margin-bottom:14px;overflow-x:auto;"></div>
+      <div id="re-op4" class="resultado-esperado-container" style="margin-bottom:16px;"></div>
       <p style="font-size:13px;margin-bottom:14px;">Baja total del servicio (tipo B2). Todos los Assets activos del cliente reciben un OrderItem <code>Disconnect</code>. MuleSoft construye un OrderItem por cada Asset en <code>relatedEntities.assets</code>. PISA típicamente indica <code>prioridadRealtime: true</code> para bajas.</p>
       <details open>
         <summary><span class="tri">▶</span> JSON inbound — Baja total</summary>
@@ -1048,18 +1056,18 @@ transformEntity(chars, EXTERNAL_ID_FIELD, extVal)
         "sfId": "02idm000008UHBhAAO",
         "externalId": "5521217686_PQI37",
         "action": "Disconnect",
+        "ProductCode": "OFF_TMX_PAQUETE_CONECTES_NEGOCIO",
         "characteristic": [
-          { "name": "TMX_CROSS_LlaveUnica__c", "type": "string", "value": "5521217686_PQI37" },
-          { "name": "ProductCode",             "type": "string", "value": "OFF_TMX_PAQUETE_CONECTES_NEGOCIO" }
+          { "name": "TMX_CROSS_LlaveUnica__c", "type": "string", "value": "5521217686_PQI37" }
         ]
       },
       {
         "sfId": "02idm000008UHBqAAO",
         "externalId": "5521217686_PQI37_ott",
         "action": "Disconnect",
+        "ProductCode": "OFF_TMX_HBOMAX",
         "characteristic": [
-          { "name": "TMX_CROSS_LlaveUnica__c", "type": "string", "value": "5521217686_PQI37_ott" },
-          { "name": "ProductCode",             "type": "string", "value": "OFF_TMX_HBOMAX" }
+          { "name": "TMX_CROSS_LlaveUnica__c", "type": "string", "value": "5521217686_PQI37_ott" }
         ]
       }
     ]
@@ -1094,6 +1102,7 @@ transformEntity(chars, EXTERNAL_ID_FIELD, extVal)
     </div>
     <div class="section-body">
       <div id="seq-op5" style="margin-bottom:14px;overflow-x:auto;"></div>
+      <div id="re-op5" class="resultado-esperado-container" style="margin-bottom:16px;"></div>
       <div class="alert alert-warn"><span class="pend">[PENDIENTE — confirmar con TA]</span> TAC-10960 define este movimiento como upsert directo vía sync-account + sync-asset. TAC-11103 lo clasifica como "OM (orquestación)". Esta discrepancia debe resolverse antes de construcción. Este diseño asume <strong>upsert directo</strong> per TAC-11116 y TAC-10520 §5.</div>
       <p style="font-size:13px;margin:12px 0;">Traspaso de titularidad: Suscripción y Assets pasan del Consumer origen al Consumer destino.</p>
 
@@ -1144,7 +1153,7 @@ transformEntity(chars, EXTERNAL_ID_FIELD, extVal)
         "action": "Change",
         "characteristic": [
           { "name": "vlocity_cmt__SubscriptionNumber__c", "type": "string", "value": "5521217686" },
-          { "name": "TMX_COL_CuentaMaestra__c",           "type": "string", "value": "SIM0120999" }
+          { "name": "vlocity_cmt__AccountId__c",          "type": "string", "value": "001dm00000tdxtZZZZ" }
         ]
       }
     ],
@@ -1205,7 +1214,7 @@ transformEntity(chars, EXTERNAL_ID_FIELD, extVal)
         "action": "Change",
         "characteristic": [
           { "name": "vlocity_cmt__SubscriptionNumber__c", "type": "string", "value": "5521217686" },
-          { "name": "TMX_COL_CuentaMaestra__c",           "type": "string", "value": "SIM9999999" }
+          { "name": "vlocity_cmt__AccountId__c",           "type": "string", "value": null }
         ]
       }
     ],
@@ -1224,10 +1233,11 @@ transformEntity(chars, EXTERNAL_ID_FIELD, extVal)
 }</code></pre>
       </details>
       <div class="steps" style="margin-top:14px;">
-        <div class="step"><div class="step-num">1</div><div class="step-body"><div class="step-title">Upsert Consumer destino (si action=Add)</div><p>Upsert Account por <code>TMX_OM_CUC__c</code>. El <code>AccountId</code> resultante se usa en los pasos siguientes.</p></div></div>
-        <div class="step"><div class="step-num">2</div><div class="step-body"><div class="step-title">Upsert Suscripción</div><p>Upsert <code>vlocity_cmt__Subscription__c</code> por <code>vlocity_cmt__SubscriptionNumber__c</code>. Actualizar <code>TMX_COL_CuentaMaestra__c</code> con CUC del destino.</p></div></div>
-        <div class="step"><div class="step-num">3</div><div class="step-body"><div class="step-title">Upsert Assets — cambio de <code>AccountId</code></div><p>Upsert Asset por <code>TMX_CROSS_LlaveUnica__c</code>. Escribir <code>AccountId</code> del Consumer destino. En Escenario B: usar el Id obtenido en el paso 1.</p></div></div>
-        <div class="step"><div class="step-num">4</div><div class="step-body"><div class="step-title">Homologación TMF666 PATCH</div><p>Tras confirmar upserts exitosos, disparar Homologación agnostica (TAC-11104).</p></div></div>
+        <div class="step"><div class="step-num">1</div><div class="step-body"><div class="step-title">Upsert Consumer destino (si action=Add)</div><p>Upsert Account por <code>TMX_OM_CUC__c</code>. El <code>AccountId</code> resultante se usa en los pasos siguientes. Prerequisito: el Consumer destino <strong>debe tener un Contact principal o relacionado</strong>. Si se crea en este paso, MuleSoft debe crear el Contact asociado en el mismo flujo — de lo contrario reportar error <code>CONTACT_REQUERIDO</code>.</p></div></div>
+        <div class="step"><div class="step-num">2</div><div class="step-body"><div class="step-title">Verificar Contact del Consumer destino</div><p>SOQL: <code>SELECT Id FROM Contact WHERE AccountId = :consumerDestinoId LIMIT 1</code>. Si 0 resultados y el Consumer destino es existente → error <code>CONTACT_REQUERIDO + CUC_destino</code>. Si el Consumer fue creado en paso 1, crear el Contact en este paso.</p></div></div>
+        <div class="step"><div class="step-num">3</div><div class="step-body"><div class="step-title">Upsert Suscripción</div><p>Upsert <code>vlocity_cmt__Subscription__c</code> por <code>vlocity_cmt__SubscriptionNumber__c</code>. Escribir <code>vlocity_cmt__AccountId__c</code> = Id del Consumer Account destino (obtenido en paso 1 para Escenario B, o del payload para Escenario A). La Suscripción queda referenciada al nuevo titular.</p></div></div>
+        <div class="step"><div class="step-num">4</div><div class="step-body"><div class="step-title">Upsert Assets — cambio de <code>AccountId</code></div><p>Upsert Asset por <code>TMX_CROSS_LlaveUnica__c</code>. Escribir <code>AccountId</code> del Consumer destino. Los Assets quedan referenciados al nuevo titular. En Escenario B: usar el Id obtenido en el paso 1.</p></div></div>
+        <div class="step"><div class="step-num">5</div><div class="step-body"><div class="step-title">Homologación TMF666 PATCH</div><p>Tras confirmar todos los upserts exitosos, disparar Homologación agnostica (TAC-11104).</p></div></div>
       </div>
       <div class="alert alert-warn"><span class="pend">[PENDIENTE]</span> Confirmar: (1) si Cesión va por upsert directo o OM — decisión TA pendiente; (2) qué campos de Asset/Suscripción cambian ownership; (3) si Escenario C (origen no existe en SF) aplica a Coliving o solo a PISA-Only.</div>
     </div>
@@ -1246,6 +1256,7 @@ transformEntity(chars, EXTERNAL_ID_FIELD, extVal)
     </div>
     <div class="section-body">
       <div id="seq-op6" style="margin-bottom:14px;overflow-x:auto;"></div>
+      <div id="re-op6" class="resultado-esperado-container" style="margin-bottom:16px;"></div>
       <div class="alert alert-warn"><span class="pend">[BLOQUEANTE]</span> Depende de TAC-11108 — campo <code>TMX_COL_RegionIdDomicilio__c</code> en Service Account aún no desplegado. Esta operación no puede construirse en producción hasta que ese campo exista y esté marcado como External ID.</div>
       <p style="font-size:13px;margin:12px 0;">Cambio de dirección de instalación (tipo D2). MuleSoft hace upsert de la Service Account destino. Los campos de dirección van en <code>characteristic</code>. <code>relatedEntities.serviceAccounts</code> puede contener dos entradas: <code>role: "origen"</code> (referencia solo) y <code>role: "destino"</code> (upsert).</p>
       <details open>
@@ -1317,10 +1328,25 @@ transformEntity(chars, EXTERNAL_ID_FIELD, extVal)
             <p>External ID: <code>TMX_COL_RegionIdDomicilio__c = "MEX000013399001"</code></p>
             <p><code>PATCH /services/data/v62.0/sobjects/Account/TMX_COL_RegionIdDomicilio__c/MEX000013399001</code></p>
             <p>Body: todos los campos mapeados desde <code>characteristic</code> del destino via DataWeave (<code>transformEntity</code> con <code>ALLOWED_SERVICE_ACCOUNT</code>).</p></div></div>
-          <div class="step"><div class="step-num">3</div><div class="step-body"><div class="step-title">Homologación TMF666 PATCH</div><p>Disparar tras confirmar upsert exitoso (TAC-11104).</p></div></div>
+          <div class="step"><div class="step-num">3</div><div class="step-body"><div class="step-title">PATCH Assets — actualizar <code>vlocity_cmt__ServiceAccountId__c</code> con nueva SA</div>
+            <p><strong>MuleSoft</strong> actualiza cada Asset activo del cliente con el Id de la Service Account destino creada o resuelta en el paso 2.</p>
+            <pre><code>PATCH /services/data/v62.0/sobjects/Asset/&lt;assetId&gt;
+{ "vlocity_cmt__ServiceAccountId__c": "&lt;Service Account destino Id&gt;" }</code></pre>
+            <p style="font-size:12.5px;margin-top:4px;">MuleSoft consulta los Assets del cliente <strong>antes</strong> de este paso:<br>
+            <code>SELECT Id FROM Asset WHERE AccountId = :consumerAccountId</code><br>
+            Dependencia: el Id de la SA destino se obtiene del SaveResult del paso 2.</p>
+          </div></div>
+          <div class="step"><div class="step-num">4</div><div class="step-body"><div class="step-title">PATCH Suscripción — actualizar <code>vlocity_cmt__ServiceAccountId__c</code></div>
+            <p><strong>MuleSoft</strong> actualiza la Suscripción del cliente con el Id de la Service Account destino.</p>
+            <pre><code>PATCH /services/data/v62.0/sobjects/vlocity_cmt__Subscription__c/&lt;subscriptionId&gt;
+{ "vlocity_cmt__ServiceAccountId__c": "&lt;Service Account destino Id&gt;" }</code></pre>
+            <p style="font-size:12.5px;margin-top:4px;">La Suscripción se resuelve por <code>vlocity_cmt__SubscriptionNumber__c</code> del payload.</p>
+          </div></div>
+          <div class="step"><div class="step-num">5</div><div class="step-body"><div class="step-title">Homologación TMF666 PATCH</div><p>Disparar tras confirmar todos los pasos exitosos (TAC-11104).</p></div></div>
         </div>
       </details>
-      <div class="alert alert-info"><strong>Insert gate:</strong> si la Service Account destino no existe, el upsert la crea con la nueva dirección. Esto es el comportamiento esperado para un domicilio nuevo en PISA. Confirmar que <code>ParentId</code> (Consumer Account) se incluye en <code>characteristic</code> o se inyecta desde el contexto del cliente.</div>
+      <div class="alert alert-info"><strong>Insert gate:</strong> si la Service Account destino no existe, el upsert la crea con la nueva dirección (comportamiento esperado para un domicilio nuevo en PISA). <code>ParentId</code> (Consumer Account) debe incluirse en <code>characteristic</code> o inyectarse desde el contexto.</div>
+      <div class="alert alert-info" style="margin-top:8px;font-size:12.5px;"><strong>Caso Billing Account nueva:</strong> si el cambio de domicilio implica crear una nueva Billing Account, MuleSoft también debe: (1) crear/actualizar la Billing Account vía <code>relatedEntities.billingAccounts</code>, (2) actualizar <code>vlocity_cmt__BillingAccountId__c</code> en cada Asset y en la Suscripción, (3) actualizar el lookup de la Billing Account en el Billing Group. PISA indica el caso mediante una entrada en <code>relatedEntities.billingAccounts</code> con <code>action: "Add"</code> o <code>"Change"</code>.</div>
     </div>
   </div>
 </div>
@@ -1337,6 +1363,7 @@ transformEntity(chars, EXTERNAL_ID_FIELD, extVal)
     </div>
     <div class="section-body">
       <div id="seq-op7" style="margin-bottom:14px;overflow-x:auto;"></div>
+      <div id="re-op7" class="resultado-esperado-container" style="margin-bottom:16px;"></div>
       <p style="font-size:13px;margin-bottom:14px;">Actualización de datos fiscales y dirección de facturación. Dos upserts: Billing Account por <code>TMX_OM_PisaBillingAccount_Id__c</code> y Billing Group por <code>TMX_OM_Pisa_BillingAccount_Id</code>.</p>
       <details open>
         <summary><span class="tri">▶</span> JSON inbound</summary>
@@ -1366,7 +1393,7 @@ transformEntity(chars, EXTERNAL_ID_FIELD, extVal)
         "externalId": "PSBL0120263",
         "action": "Change",
         "characteristic": [
-          { "name": "TMX_OM_PisaBillingAccount_Id__c",    "type": "string", "value": "PSBL0120263"                     },
+          { "name": "TMX_COL_RFC_CP__c",                  "type": "string", "value": "XAXX010101000_06500"             },
           { "name": "Name",                               "type": "string", "value": "ANA LAURA GUERRA MONTES"         },
           { "name": "TMX_VNT_NombreRazonSocial__c",       "type": "string", "value": "PUBLICO EN GENERAL"              },
           { "name": "TMX_VNT_RFC__c",                     "type": "string", "value": "XAXX010101000"                   },
@@ -1403,15 +1430,15 @@ transformEntity(chars, EXTERNAL_ID_FIELD, extVal)
         <summary><span class="tri">▶</span> Secuencia de llamadas SF</summary>
         <div class="steps" style="margin-top:12px;">
           <div class="step"><div class="step-num">1</div><div class="step-body"><div class="step-title">Upsert Billing Account</div>
-            <p>External ID: <code>TMX_OM_PisaBillingAccount_Id__c = "PSBL0120263"</code><br>
-            <code>PATCH /services/data/v62.0/sobjects/Account/TMX_OM_PisaBillingAccount_Id__c/PSBL0120263</code><br>
-            Body generado por <code>transformEntity(chars, "TMX_OM_PisaBillingAccount_Id__c", "PSBL0120263")</code> — itera cada <code>characteristic</code> directamente.<br>
+            <p>Matching key: <code>TMX_COL_RFC_CP__c</code> (RFC + Código Postal fiscal)<br>
+            <code>PATCH /services/data/v62.0/sobjects/Account/TMX_COL_RFC_CP__c/&lt;RFC_CP&gt;</code><br>
+            Body generado por <code>transformEntity(chars, "TMX_COL_RFC_CP__c", "&lt;RFC_CP&gt;")</code> — itera cada <code>characteristic</code> directamente.<br>
             Resultado esperado: 204 (update) o 201 (insert si no existe — alerta si <code>action=Change</code>).</p>
           </div></div>
           <div class="step"><div class="step-num">2</div><div class="step-body"><div class="step-title">Upsert Billing Group</div>
             <p>External ID: <code>TMX_OM_Pisa_BillingAccount_Id = "PSBL0120263"</code><br>
             <code>PATCH /services/data/v62.0/sobjects/TMX_COL_GrupoFacturacion__c/TMX_OM_Pisa_BillingAccount_Id/PSBL0120263</code><br>
-            <span class="assumed">(⚠ Nombre del objeto Billing Group asumido como <code>TMX_COL_GrupoFacturacion__c</code> — confirmar API name con TA)</span></p>
+            <span class="assumed">✅ Objeto Billing Group: <code>TMX_COL_GrupoFacturacion__c</code> (API name confirmado — D11 cerrado)</span></p>
           </div></div>
           <div class="step"><div class="step-num">3</div><div class="step-body"><div class="step-title">Homologación TMF666 PATCH</div><p>Tras confirmar ambos upserts exitosos.</p></div></div>
         </div>
@@ -1433,7 +1460,11 @@ transformEntity(chars, EXTERNAL_ID_FIELD, extVal)
     </div>
     <div class="section-body">
       <div id="seq-op8" style="margin-bottom:14px;overflow-x:auto;"></div>
-      <p style="font-size:13px;margin-bottom:14px;">Actualización de datos del titular (nombre, número telefónico). PISA consulta con la llave que incluye el teléfono viejo y envía el teléfono nuevo. MuleSoft actualiza la llave después del upsert exitoso.</p>
+      <div id="re-op8" class="resultado-esperado-container" style="margin-bottom:16px;"></div>
+      <p style="font-size:13px;margin-bottom:14px;">Actualización del nombre del titular (Consumer Account) y del teléfono (Contact). El Consumer Account es la referencia del cliente. El Contact es la entidad que almacena los datos de comunicación. MuleSoft hace upsert del Account por CUC y luego busca el Contact por teléfono viejo (clave de match) para actualizar el teléfono nuevo.</p>
+      <div class="alert alert-info" style="margin-bottom:12px;font-size:12.5px;">
+        <strong>Estructura del payload:</strong> <code>consumerAccounts</code> lleva solo los datos del titular (nombre). <code>contacts</code> lleva la clave de búsqueda (<code>currentPhone</code>) y los nuevos valores a persistir. <code>Phone</code> no va en el Consumer Account.
+      </div>
       <details open>
         <summary><span class="tri">▶</span> JSON inbound</summary>
         <pre><code>{
@@ -1466,45 +1497,64 @@ transformEntity(chars, EXTERNAL_ID_FIELD, extVal)
           { "name": "Name",                        "type": "string", "value": "MARIA LAURA GUERRA MONTES" },
           { "name": "TMX_VNT_Nombre__c",           "type": "string", "value": "MARIA LAURA"            },
           { "name": "TMX_VNT_Apellido_Paterno__c", "type": "string", "value": "GUERRA"                 },
-          { "name": "TMX_VNT_Apellido_Materno__c", "type": "string", "value": "MONTES"                 },
-          { "name": "Phone",                       "type": "string", "value": "5541234567"             }
-        ],
-        "_note_contact_matching": "MuleSoft usa Phone como clave de match del Contact (SOQL por AccountId+Phone). PENDIENTE: confirmar si PISA envía el teléfono viejo para la búsqueda en un campo separado (ej. 'oldPhone') y el nuevo en 'Phone'."
+          { "name": "TMX_VNT_Apellido_Materno__c", "type": "string", "value": "MONTES"                 }
+        ]
+      }
+    ],
+    "contacts": [
+      {
+        "sfId": null,
+        "action": "Change",
+        "currentPhone": "7791007473",
+        "characteristic": [
+          { "name": "Phone",      "type": "string", "value": "5541234567" },
+          { "name": "FirstName",  "type": "string", "value": "MARIA LAURA" },
+          { "name": "LastName",   "type": "string", "value": "GUERRA MONTES" }
+        ]
       }
     ]
   }
 }</code></pre>
+        <div class="alert alert-info" style="margin-top:8px;font-size:12.5px;">
+          <strong>Rutas JSON usadas por MuleSoft:</strong><br>
+          • Buscar Consumer Account: <code>relatedEntities.consumerAccounts[0].externalId</code> → lookup por <code>TMX_OM_CUC__c</code><br>
+          • Buscar Contact: <code>relatedEntities.contacts[0].currentPhone</code> → SOQL <code>WHERE Account.TMX_OM_CUC__c = :cuc AND Phone = :currentPhone</code><br>
+          • Teléfono nuevo: <code>relatedEntities.contacts[0].characteristic[name=Phone].value</code> = <code>"5541234567"</code><br>
+          • <code>currentPhone</code> = teléfono viejo usado solo para match, nunca escrito en SF.
+        </div>
+        <div class="alert alert-warn" style="margin-top:8px;font-size:12.5px;"><span class="pend">[PENDIENTE — D12]</span> Confirmar: (1) si PISA puede siempre proveer el teléfono actual (<code>currentPhone</code>) como clave de búsqueda; (2) formato del número (10 dígitos, sin código país); (3) si SF dispara alguna automation que notifique a PISA del cambio.</div>
       </details>
       <details>
         <summary><span class="tri">▶</span> Secuencia de llamadas SF</summary>
         <div class="steps" style="margin-top:12px;">
           <div class="step"><div class="step-num">1</div><div class="step-body"><div class="step-title">Upsert Consumer Account (datos de nombre)</div>
-            <p>External ID: <code>TMX_OM_CUC__c = "SIM0120263"</code><br>
-            <code>PATCH /services/data/v62.0/sobjects/Account/TMX_OM_CUC__c/SIM0120263</code></p>
+            <p>External ID: <code>TMX_OM_CUC__c</code> = <code>relatedEntities.consumerAccounts[0].externalId</code> = <code>"SIM0120263"</code><br>
+            <code>PATCH /services/data/v62.0/sobjects/Account/TMX_OM_CUC__c/SIM0120263</code><br>
+            Body: campos de nombre de <code>characteristic</code> (sin <code>Phone</code>).</p>
           </div></div>
-          <div class="step"><div class="step-num">2</div><div class="step-body"><div class="step-title">Matching y actualización del Contact por teléfono</div>
-            <p>Contact.Phone es la clave de match (campo estándar, sin flag External ID — no es posible upsert nativo). MuleSoft hace SOQL + PATCH:</p>
-            <pre><code>// SOQL — query Contact por AccountId + teléfono viejo
-SELECT Id, Phone, Name FROM Contact
+          <div class="step"><div class="step-num">2</div><div class="step-body"><div class="step-title">Matching y actualización del Contact por teléfono actual</div>
+            <p><code>Contact.Phone</code> es la clave de match (campo estándar — no tiene flag External ID, no es posible upsert nativo). MuleSoft usa <code>currentPhone</code> del payload para localizar el Contact:</p>
+            <pre><code>// SOQL — buscar Contact por CUC + currentPhone (teléfono actual)
+// currentPhone = relatedEntities.contacts[0].currentPhone = "7791007473"
+SELECT Id, Phone, FirstName, LastName FROM Contact
 WHERE AccountId = :consumerAccountId
-  AND Phone = :oldPhone
+  AND Phone = :currentPhone
 LIMIT 1
 
-// Si encontrado: PATCH REST
+// Si encontrado: PATCH con los nuevos valores
 PATCH /services/data/v62.0/sobjects/Contact/&lt;contactId&gt;
 {
-  "Phone":      "5541234567",
-  "FirstName":  "MARIA LAURA",
-  "LastName":   "GUERRA MONTES"
+  "Phone":     "5541234567",
+  "FirstName": "MARIA LAURA",
+  "LastName":  "GUERRA MONTES"
 }
 
-// 0 resultados → error CONTACT_NOT_FOUND + Phone</code></pre>
-            <div class="alert alert-warn" style="margin-top:6px;font-size:12.5px;"><span class="pend">[PENDIENTE]</span> Confirmar: (1) si PISA envía el teléfono viejo y el nuevo en campos separados del JSON inbound (ej. <code>oldPhone</code> y <code>newPhone</code> en characteristic); (2) formato del número (10 dígitos, sin código país, sin guiones); (3) si la actualización del Contact en SF dispara alguna automation que actualice la clave en PISA (si no, es responsabilidad de PISA en su propio ciclo). D12 registra esta decisión.</div>
+// 0 resultados → error CONTACT_NOT_FOUND + currentPhone</code></pre>
           </div></div>
-          <div class="step"><div class="step-num">3</div><div class="step-body"><div class="step-title">Homologación TMF666 PATCH</div><p>Tras confirmar upserts exitosos.</p></div></div>
+          <div class="step"><div class="step-num">3</div><div class="step-body"><div class="step-title">Homologación TMF666 PATCH → PISA</div><p>Tras confirmar upserts exitosos.</p></div></div>
         </div>
       </details>
-      <div class="alert alert-warn"><span class="pend">[PENDIENTE]</span> Confirmar: (1) si el Contact tiene un External ID propio (CUC o combinado CUC+Phone); (2) si PISA envía el teléfono viejo en un campo separado para la resolución de la llave; (3) cómo se actualiza la llave de búsqueda en PISA tras el upsert exitoso.</div>
+      <div class="alert alert-warn"><span class="pend">[PENDIENTE — D12]</span> Confirmar: (1) si PISA siempre provee <code>currentPhone</code> para la búsqueda; (2) formato exacto del número (candidato: 10 dígitos sin código país); (3) qué ocurre si no existe ningún Contact con ese teléfono.</div>
     </div>
   </div>
 </div>
@@ -1521,6 +1571,7 @@ PATCH /services/data/v62.0/sobjects/Contact/&lt;contactId&gt;
     </div>
     <div class="section-body">
       <div id="seq-op9" style="margin-bottom:14px;overflow-x:auto;"></div>
+      <div id="re-op9" class="resultado-esperado-container" style="margin-bottom:16px;"></div>
       <p style="font-size:13px;margin-bottom:14px;">Cambio de preferencias de pago y facturación: Domiciliación (pago automático) y Paperless (factura electrónica). Solo afecta Billing Group. <strong>No genera Homologación TMF666.</strong></p>
       <details open>
         <summary><span class="tri">▶</span> JSON inbound</summary>
@@ -1586,6 +1637,7 @@ PATCH /services/data/v62.0/sobjects/Contact/&lt;contactId&gt;
     </div>
     <div class="section-body">
       <div id="seq-op10" style="margin-bottom:14px;overflow-x:auto;"></div>
+      <div id="re-op10" class="resultado-esperado-container" style="margin-bottom:16px;"></div>
       <p style="font-size:13px;margin-bottom:14px;">Cambio de número público/privado en la Suscripción. Solo afecta <code>vlocity_cmt__Subscription__c</code> por External ID <code>vlocity_cmt__SubscriptionNumber__c</code>. <strong>No genera Homologación TMF666.</strong></p>
       <details open>
         <summary><span class="tri">▶</span> JSON inbound</summary>
@@ -1616,7 +1668,7 @@ PATCH /services/data/v62.0/sobjects/Contact/&lt;contactId&gt;
         "action": "Change",
         "characteristic": [
           { "name": "vlocity_cmt__SubscriptionNumber__c", "type": "string", "value": "5521217686" },
-          { "name": "TMX_VNT_PrivacidadNumero__c",        "type": "string", "value": "Privado"    }
+          { "name": "TMX_VNT_PrivacidadNumero__c",        "type": "string", "value": "NP"         }
         ]
       }
     ]
@@ -1629,11 +1681,11 @@ PATCH /services/data/v62.0/sobjects/Contact/&lt;contactId&gt;
           <div class="step"><div class="step-num">1</div><div class="step-body"><div class="step-title">Upsert Suscripción</div>
             <p>External ID: <code>vlocity_cmt__SubscriptionNumber__c = "5521217686"</code><br>
             <code>PATCH /services/data/v62.0/sobjects/vlocity_cmt__Subscription__c/vlocity_cmt__SubscriptionNumber__c/5521217686</code><br>
-            Body: <code>{ "vlocity_cmt__SubscriptionNumber__c": "5521217686", "TMX_VNT_PrivacidadNumero__c": "Privado" }</code></p>
+            Body: <code>{ "vlocity_cmt__SubscriptionNumber__c": "5521217686", "TMX_VNT_PrivacidadNumero__c": "NP" }</code> (valores confirmados: <code>NL</code> = libre, <code>NP</code> = privado, <code>PB</code> = publicado)</p>
           </div></div>
         </div>
         <div class="alert alert-ok" style="margin-top:12px;">✅ <strong>Sin Homologación:</strong> cambio de número público/privado no genera IDs — no aplica TMF666 PATCH (SPEC-COL-03 §5).</div>
-        <div class="alert alert-warn" style="margin-top:8px;"><span class="pend">[PENDIENTE]</span> Confirmar valores exactos de picklist <code>TMX_VNT_PrivacidadNumero__c</code> (candidatos: "Publico", "Privado" — verificar en org). Este es un campo de picklist restringida en Suscripción.</div>
+        <div class="alert alert-ok" style="margin-top:8px;">✅ <strong>Valores de picklist confirmados:</strong> <code>TMX_VNT_PrivacidadNumero__c</code> — <code>NL</code> (número libre), <code>NP</code> (número privado), <code>PB</code> (publicado). Campo de picklist restringida en Suscripción (D12 parcialmente cerrado).</div>
       </details>
     </div>
   </div>
@@ -1699,7 +1751,7 @@ LIMIT 1</code></pre>
           <table style="margin-top:6px;font-size:12.5px;">
             <thead><tr><th>Parámetro</th><th>Fuente</th></tr></thead>
             <tbody>
-              <tr><td><code>:productCode</code></td><td><code>relatedEntities.assets[i].characteristic[name=ProductCode].value</code></td></tr>
+              <tr><td><code>:productCode</code></td><td><code>relatedEntities.assets[i].ProductCode</code> (campo a nivel del Asset)</td></tr>
             </tbody>
           </table>
           <div class="alert alert-warn" style="margin-top:8px;font-size:12.5px;">
@@ -1854,53 +1906,52 @@ Content-Type: application/json
       <div class="step">
         <div class="step-num">D</div>
         <div class="step-body">
-          <div class="step-title">Submit de la Order — IP CPQ_SubmitOrder</div>
+          <div class="step-title">Submit de la Order — confirmado: PATCH Activated + decomposeAndCreatePlan</div>
 
-          <p style="font-size:13px;margin-bottom:10px;">MuleSoft inicia el submit invocando la Integration Procedure <code>CPQ_SubmitOrder</code> de Communications Cloud. Esta es la ruta probada en el org para Alta Nueva y se propone reutilizar para Coliving. <strong>MuleSoft la invoca directamente</strong> — sin pasar por <code>TMX_CEX_SubmitOrderHelper</code> (que es Apex interno de SF, no invocable desde MuleSoft directamente).</p>
+          <div class="alert alert-ok" style="margin-bottom:10px;font-size:12.5px;">✅ <strong>Mecanismo confirmado (D21 cerrado).</strong> Verificado en ejecución real del org mediante Execute Anonymous. MuleSoft replica estos dos pasos de forma secuencial.</div>
 
-          <span class="lbl">Prerrequisitos de la Order antes del submit</span>
-          <p style="font-size:13px;margin:4px 0 8px;">Los siguientes campos deben estar establecidos en la Order <em>antes</em> de llamar a <code>CPQ_SubmitOrder</code> (evidencia: <code>TMX_VNT_Submit_Order</code> IP, elemento "Limpiar campos requeridos para Submit" — DataRaptor Post Action bundle <code>TMX_VNT_Update_Order</code>). Se establecen al crear la Order en el paso B:</p>
-          <table style="font-size:12.5px;margin-bottom:8px;">
-            <thead><tr><th>Campo</th><th>Valor requerido</th></tr></thead>
-            <tbody>
-              <tr><td><code>vlocity_cmt__FulfilmentStatus__c</code></td><td><code>"Draft"</code></td></tr>
-              <tr><td><code>vlocity_cmt__IsChangesAccepted__c</code></td><td><code>true</code></td></tr>
-              <tr><td><code>vlocity_cmt__OrderStatus__c</code></td><td><code>"Ready To Submit"</code></td></tr>
-            </tbody>
-          </table>
-
-          <span class="lbl">Invocación desde MuleSoft — REST OmniStudio</span>
-          <pre><code>// MuleSoft invoca CPQ_SubmitOrder via REST API de OmniStudio:
-POST /services/apexrest/v1/integrationprocedure/CPQ_SubmitOrder
+          <span class="lbl">Paso D-1 — PATCH Order.Status = "Activated"</span>
+          <p style="font-size:13px;margin:4px 0 8px;">MuleSoft actualiza el estado de la Order. Este cambio dispara los triggers estándar de Vlocity OM.</p>
+          <pre><code>PATCH /services/data/v62.0/sobjects/Order/&lt;orderId&gt;
 Content-Type: application/json
 
-{
-  "ContextId": "801XX000000XXXAAA",
-  "cartId":    "801XX000000XXXAAA",
-  "orderId":   "801XX000000XXXAAA"
-}
+{ "Status": "Activated" }</code></pre>
+
+          <span class="lbl" style="margin-top:12px;">Paso D-2 — Invocar motor de descomposición</span>
+          <p style="font-size:13px;margin:4px 0 8px;">MuleSoft invoca <code>vlocity_cmt.SimpleDecompositionController.decomposeAndCreatePlan(orderId)</code> para generar el Orchestration Plan. Evidencia de funcionamiento en este org (Execute Anonymous):</p>
+          <pre><code>// Execute Anonymous — referencia de funcionamiento confirmado
+// PASO 1: Cambiar estado a ACTIVATED
+ord.Status = 'Activated';
+update ord;
+
+// PASO 2: Invocar motor de descomposición (el "Submit" real)
+// Genera el Orchestration Plan de Coliving
+vlocity_cmt.SimpleDecompositionController.decomposeAndCreatePlan(ord.Id);</code></pre>
+
+          <span class="lbl" style="margin-top:12px;">Invocación desde MuleSoft — REST Apex endpoint</span>
+          <p style="font-size:13px;margin:4px 0 8px;">MuleSoft replica el paso D-2 invocando el controlador Apex mediante un endpoint REST expuesto en el org:</p>
+          <pre><code>// MuleSoft — POST Apex REST para decomposeAndCreatePlan
+POST /services/apexrest/coliving/decompose
+Content-Type: application/json
+Authorization: Bearer {access_token}
+
+{ "orderId": "801XX000000XXXAAA" }
 
 // Respuesta esperada (éxito):
-{
-  "message": {
-    "message": "Submission of order 801XX000000XXXAAA was successful.",
-    "severity": "INFO",
-    "code": "200"
-  },
-  "hasError": false,
-  "cpqCreateAssetsValue": "OM"
-}
+{ "success": true, "orderId": "801XX000000XXXAAA" }
 
-// MuleSoft verifica: message.code == "200" || "SUBMIT-1008" || severity == "INFO"
-// → Éxito: Order queda en Status = Activated, OM genera el Orchestration Plan
-// → Error: message contiene el detalle — actualizar tracking Estado = Error</code></pre>
+// MuleSoft verifica: success == true
+// → Continuar a paso E: verificar generación del Orchestration Plan
+// → Error: actualizar tracking Estado = Error</code></pre>
 
           <div class="alert alert-info" style="margin-top:8px;font-size:12.5px;">
-            <strong>Flujo interno de CPQ_SubmitOrder (evidencia DataPack):</strong> (1) <code>canSubmitOrder</code> — Remote Action <code>SubmitOrderService.canSubmitOrder</code> con <code>cartId=%ContextId%</code>; (2) <code>SetCreateAssetsValue</code> — determina si flujo es CPQ, CPQ-OM u OM; (3) <code>DecomposeAndSubmit</code> — Remote Action <code>XOMDecompositionController.decompose</code> con <code>orderId=%ContextId%</code> (se ejecuta solo cuando <code>createAssetsFlow='OM'</code>). Para Coliving el flujo debe ser OM.
+            <strong>Notas de implementación:</strong><br>
+            • El endpoint <code>/services/apexrest/coliving/decompose</code> debe crearse en el org como clase Apex con <code>@RestResource</code> que llame a <code>vlocity_cmt.SimpleDecompositionController.decomposeAndCreatePlan(orderId)</code>.<br>
+            • La clase debe tener acceso del Integration User y ser desplegada junto con el Record Type <code>TMX_COL_ColivingOrder</code> (D25).
           </div>
 
           <div class="alert alert-warn" style="margin-top:8px;font-size:12.5px;">
-            <span class="pend">[PENDIENTE — confirmar con TA/OM]</span> (1) Endpoint REST exacto para invocar el IP desde MuleSoft (el endpoint mostrado asume OmniStudio REST Apex; confirmar el path exacto para este org). (2) Si <code>CPQ_SubmitOrder</code> puede procesar Orders Coliving o si requiere una IP específica con Type="Coliving" en su condicional. (3) Si es necesario un PATCH adicional <code>Status="Activated"</code> además de llamar al IP. TAC-11102 §2 registra esta decisión abierta (D21).
+            <span class="pend">[PENDIENTE]</span> (1) Crear y desplegar el endpoint Apex REST <code>/coliving/decompose</code> en el org. (2) Confirmar timeout N para la verificación del Orchestration Plan (SOQL 5). D21 actualizado — ver decisiones.
           </div>
         </div>
       </div>
@@ -1951,6 +2002,19 @@ LIMIT 1</code></pre>
      STYLES FOR DECISIONS + ACCORDION
 ════════════════════════════════════════════ -->
 <style>
+/* ── RESULTADO ESPERADO ── */
+.re-section{background:var(--paper);border:1.5px solid var(--line);border-radius:10px;overflow:hidden;margin-bottom:4px;}
+.re-head{background:linear-gradient(135deg,#032d60 0%,#0a4b8a 100%);color:#fff;padding:9px 16px;display:flex;align-items:center;gap:8px;}
+.re-head h3{font-size:13px;font-weight:800;font-family:var(--disp);margin:0;}
+.re-body{padding:12px 16px;}
+.re-table{width:100%;border-collapse:collapse;font-size:12.5px;}
+.re-table th{background:var(--mist);padding:7px 10px;text-align:left;font-weight:700;border-bottom:2px solid var(--line);}
+.re-table td{padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top;}
+.re-table tr:last-child td{border-bottom:none;}
+.re-who-ms{color:#2e844a;font-weight:700;}
+.re-who-om{color:#0176d3;font-weight:700;}
+.re-pend-sm{color:#7b1fa2;font-size:11.5px;font-weight:700;}
+
 /* ── ACCORDION ── */
 .acc-item{border:1.5px solid var(--line);border-radius:10px;margin-bottom:10px;overflow:hidden;}
 .acc-header{display:flex;align-items:center;gap:10px;padding:12px 16px;cursor:pointer;
@@ -2098,7 +2162,7 @@ const DECISIONS = [
     title: 'Matching de registros SF — External IDs, Pricebook y referencias no resueltas',
     initialStatus: 'Pendiente de Revisión',
     rationale: 'Cada entidad requiere una clave de match única. Sin ella los upserts fallan o crean duplicados. El Pricebook y el Contact matching se resuelven en esta decisión.',
-    impact: 'External IDs acordados: Consumer→TMX_OM_CUC__c; ServiceAccount→TMX_COL_RegionIdDomicilio__c (bloqueante: TAC-11108 no desplegado); BillingAccount→TMX_OM_PisaBillingAccount_Id__c; BillingGroup→TMX_OM_Pisa_BillingAccount_Id; Subscription→vlocity_cmt__SubscriptionNumber__c; Asset→TMX_CROSS_LlaveUnica__c. Contact: se resuelve por SOQL usando AccountId + Phone (Contact.Phone campo estándar, sin flag External ID — no es posible upsert nativo; MuleSoft hace query + update). Pricebook: Pricebook estándar (IsStandard = true) — mismo que usa la solución existente. MuleSoft resuelve el Id por ambiente con SELECT Id FROM Pricebook2 WHERE IsStandard = true LIMIT 1. No se necesita un Pricebook nuevo. Referencia no resuelta cuando action=Change: política = bloquear + error (no insert silencioso).',
+    impact: 'External IDs acordados: Consumer→TMX_OM_CUC__c; ServiceAccount→TMX_COL_RegionIdDomicilio__c (bloqueante: TAC-11108 no desplegado); BillingAccount→TMX_COL_RFC_CP__c (RFC + CP fiscal); BillingGroup→TMX_OM_Pisa_BillingAccount_Id; Subscription→vlocity_cmt__SubscriptionNumber__c; Asset→TMX_CROSS_LlaveUnica__c. Contact: se resuelve por SOQL usando AccountId + Phone (Contact.Phone campo estándar, sin flag External ID — no es posible upsert nativo; MuleSoft hace query + update). Pricebook: Pricebook estándar (IsStandard = true) — mismo que usa la solución existente. MuleSoft resuelve el Id por ambiente con SELECT Id FROM Pricebook2 WHERE IsStandard = true LIMIT 1. No se necesita un Pricebook nuevo. Referencia no resuelta cuando action=Change: política = bloquear + error (no insert silencioso).',
     question: '¿Qué clave usa MuleSoft para hacer match de cada entidad? ¿Qué hace cuando la referencia no se puede resolver?',
     outcome: 'Acordado: External IDs por entidad documentados. Pricebook: estándar (IsStandard=true). Contact: query por AccountId+Phone, no upsert nativo. Referencia no resuelta = error explícito. TMX_COL_RegionIdDomicilio__c: bloqueante hasta TAC-11108.',
     refs: ['TAC-11108', 'TAC-11102 §5', 'SPEC-COL-01 S2', 'SPEC-COL-01 S3', 'Contact/fields/Phone.field-meta.xml'],
@@ -2117,34 +2181,34 @@ const DECISIONS = [
   },
   {
     id: 'D11',
-    title: 'Nombre del objeto Billing Group en Salesforce',
-    initialStatus: 'Pendiente de Revisión',
-    rationale: 'El objeto Billing Group es nuevo (COL-01). Su API name definitivo debe confirmarse para construir upserts y la ruta REST.',
-    impact: 'El endpoint PATCH de Billing Group usa el API name del objeto. Si el nombre real difiere del asumido (TMX_COL_GrupoFacturacion__c), todos los upserts de Billing Group fallan con INVALID_TYPE.',
+    title: 'Nombre del objeto Billing Group en Salesforce — confirmado',
+    initialStatus: 'Acordada',
+    rationale: 'El objeto Billing Group es nuevo (COL-01). Su API name debe ser conocido para construir upserts y la ruta REST.',
+    impact: 'El endpoint PATCH de Billing Group usa el API name del objeto. Con el nombre confirmado, todos los upserts y los ejemplos del diseño están alineados.',
     question: '¿Cuál es el API name definitivo del objeto custom Billing Group?',
-    outcome: 'Asumido como TMX_COL_GrupoFacturacion__c — pendiente confirmación con TA tras despliegue de COL-01.',
+    outcome: 'Confirmado: <code>TMX_COL_GrupoFacturacion__c</code>. Todos los mapeos, ejemplos y secciones "Resultado Esperado" han sido actualizados con este API name.',
     refs: ['COL-01', 'SPEC-COL-01 S1'],
     ops: ['Coliving_ActualizacionDatos_Fiscales', 'Coliving_ActualizacionDatos_BillingGroup']
   },
   {
     id: 'D12',
-    title: 'Matching del Contact — teléfono como clave, SOQL query (no External ID nativo)',
-    initialStatus: 'Pendiente de Revisión',
-    rationale: 'El número de teléfono es la clave de negocio que PISA usa para identificar al titular. Contact.Phone es el campo estándar del org. No está ni puede estar configurado como External ID en Salesforce (el estándar no lo permite). Por tanto MuleSoft no puede usar upsert nativo por External ID.',
-    impact: 'Mecanismo acordado: MuleSoft consulta el Contact con SELECT Id FROM Contact WHERE AccountId = :consumerAccountId AND Phone = :oldPhone LIMIT 1 usando el teléfono viejo recibido de PISA. Si lo encuentra, hace PATCH REST con el teléfono nuevo y los demás campos. Si no lo encuentra = error CONTACT_NOT_FOUND + Phone. Formato del número: pendiente confirmar si PISA normaliza (10 dígitos, sin código país) antes de enviar. Actualización de la llave en PISA: tras el PATCH exitoso, PISA lee el ack y actualiza su propia clave en el siguiente ciclo — es responsabilidad de PISA, no de MuleSoft.',
-    question: '¿Qué formato de teléfono envía PISA (con/sin código país, con/sin guiones)? ¿Envía PISA el teléfono viejo y el nuevo en campos separados del JSON?',
-    outcome: 'Contact.Phone es la clave de match. No es External ID. MuleSoft hace query previo + PATCH. Formato y campos separados viejo/nuevo: pendientes de confirmar con PISA.',
-    refs: ['TAC-10963', 'SPEC-COL-03 §6', 'Contact/fields/Phone.field-meta.xml'],
-    ops: ['Coliving_ActualizacionDatos_Contacto']
+    title: 'Matching del Contact y picklist TMX_VNT_PrivacidadNumero__c — cerrado',
+    initialStatus: 'Acordada',
+    rationale: 'Agrupa dos preguntas relacionadas con la identificación del titular y la picklist de privacidad de número. Ambas confirmadas.',
+    impact: 'Contact matching: Contact.Phone es la clave. PISA siempre envía currentPhone (teléfono actual para match), incluso cuando la operación solo cambia el nombre sin cambiar el teléfono. La integración no valida el formato del número. MuleSoft hace SOQL (CUC + currentPhone) + PATCH. Si la operación cambia el teléfono, currentPhone localiza el Contact y Phone en characteristic es el nuevo valor a persistir. Picklist TMX_VNT_PrivacidadNumero__c: valores "NL" (número libre), "NP" (número privado), "PB" (publicado).',
+    question: '¿Puede PISA siempre proveer currentPhone cuando la operación solo cambia el nombre sin cambiar el teléfono?',
+    outcome: 'Acordado: Sí — PISA siempre provee currentPhone. Mecanismo completo acordado: currentPhone para match, Phone en characteristic para nuevo valor, picklist NL/NP/PB confirmada, sin validación de formato en MuleSoft.',
+    refs: ['TAC-10963', 'TAC-10965', 'SPEC-COL-03 §6', 'Contact/fields/Phone.field-meta.xml'],
+    ops: ['Coliving_ActualizacionDatos_Contacto', 'Coliving_ActualizacionDatos_AssetSuscripcion']
   },
   {
     id: 'D13',
-    title: 'Escenarios de Cesión de derechos — alcance y flujo',
-    initialStatus: 'Pendiente de Revisión',
-    rationale: 'TAC-10960 define 3 escenarios pero indica "ACOTAR ESCENARIOS". Dos fuentes dan rutas de ejecución contradictorias.',
-    impact: 'Si va por OM: MuleSoft construye una Order con OrderItems que transfieren titularidad. Si va por upsert: MuleSoft hace upsert de Consumer, Suscripción y Assets directamente. Las dos rutas producen escrituras y registros de orquestación distintos.',
-    question: '¿Los 3 escenarios están acotados? ¿El flujo es upsert directo (TAC-11116) u OM (TAC-11103)? ¿El Escenario C (origen no existe en SF) aplica a Coliving?',
-    outcome: 'Diseño actual asume upsert directo (TAC-11116, TAC-10520 §5). Pendiente decisión TA. Escenarios B y C requieren confirmación antes de construcción.',
+    title: 'Cesión de derechos — upsert directo confirmado, Consumer destino con Contact',
+    initialStatus: 'Acordada',
+    rationale: 'El flujo de Cesión de derechos opera por upsert directo, sin Order OM. Los Assets y la Suscripción deben quedar referenciados al nuevo Consumer Account (titular destino).',
+    impact: 'Mecanismo acordado: upsert directo (TAC-11116). MuleSoft actualiza el Consumer Account destino, la Suscripción (vlocity_cmt__AccountId__c → nuevo Consumer) y cada Asset (AccountId → nuevo Consumer). Prerequisito adicional confirmado: el Consumer Account destino DEBE tener un Contact principal o relacionado antes de completar la cesión — si no existe, MuleSoft debe crearlo o reportar error CONTACT_REQUERIDO. Los Assets y Suscripción deben quedar referenciados al nuevo Consumer Account destino.',
+    question: '¿Los 3 escenarios están acotados? ¿El flujo es upsert directo u OM?',
+    outcome: 'Acordado: upsert directo. Assets y Suscripción referencian al nuevo Consumer. Consumer destino debe tener Contact relacionado (prerequisito a verificar antes o durante la cesión). Escenario C (origen no en SF) no aplica a Coliving — PISA no envía la operación si el origen no existe en SF.',
     refs: ['TAC-10960', 'TAC-11116', 'TAC-11103'],
     ops: ['Coliving_CesionDerechos']
   },
@@ -2227,13 +2291,13 @@ const DECISIONS = [
   },
   {
     id: 'D21',
-    title: 'Procesamiento posterior al submit de la Order — nueva flow, no reintento',
-    initialStatus: 'Pendiente de Revisión',
-    rationale: 'Una vez que MuleSoft envía el submit (PATCH Status=Activated o IP CPQ_SubmitOrder), Salesforce OM toma el control. MuleSoft no puede ni debe interferir con la orquestación en curso.',
-    impact: 'Límite de responsabilidad: MuleSoft crea Order + OrderItems y envía el submit. OM ejecuta la orquestación (crear/modificar/desconectar Assets, Suscripción, TMF666 PATCH). MuleSoft no sondea el plan — solo verifica su generación (SOQL 5, paso E). Timeout de verificación: si SOQL 5 no encuentra el plan en <N segundos, MuleSoft registra una alerta en tracking pero no reintenta el submit (evitar doble submit). Verificación antes de resubmit: si MuleSoft necesita saber si un submit anterior tuvo éxito antes de enviar otro, ejecuta SOQL 5 primero. Si el plan ya existe (Status = Queued/In Progress), no reenvía. Si el plan no existe y el Order está en Draft, reenvía. Si el Order ya está en Activated y sin plan, escala para revisión manual. Triggers de procesamiento posterior (Homologación TMF666, actualización de Assets): son responsabilidad de OM, no de MuleSoft.',
-    question: '¿Cuál es el timeout N para SOQL 5? ¿Qué hará MuleSoft si el Order está en Activated pero sin plan de orquestación? ¿Cuándo y qué dispara el procesamiento posterior a la orquestación?',
-    outcome: 'Límite: MuleSoft envía submit via IP CPQ_SubmitOrder (método vlocity_cmt.IntegrationProcedureService.runIntegrationService o endpoint REST OmniStudio). Prerrequisitos de la Order antes del submit: vlocity_cmt__FulfilmentStatus="Draft", vlocity_cmt__IsChangesAccepted=true, vlocity_cmt__OrderStatus="Ready To Submit" (evidencia: TMX_VNT_Submit_Order IP, Limpiar campos requeridos para Submit, elemento DataRaptor Post Action con bundle TMX_VNT_Update_Order). El mecanismo de invocación directo desde MuleSoft (sin pasar por TMX_CEX_SubmitOrderHelper que es Apex) está pendiente de confirmación. Timeout N y comportamiento ante Order Activated-sin-plan: pendientes.',
-    refs: ['TAC-11102 §6', 'TAC-11103', 'CPQ_SubmitOrder DataPack', 'TMX_VNT_Submit_Order DataPack'],
+    title: 'Mecanismo de submit de la Order — confirmado: PATCH Activated + decomposeAndCreatePlan',
+    initialStatus: 'Acordada',
+    rationale: 'El submit de una Order Coliving requiere dos pasos: (1) actualizar Status a Activated, (2) invocar el motor de descomposición de Vlocity OM para generar el Orchestration Plan.',
+    impact: 'Mecanismo confirmado en ejecución real del org: (1) PATCH Order.Status = "Activated" — dispara triggers estándar de Vlocity OM. (2) Invocar vlocity_cmt.SimpleDecompositionController.decomposeAndCreatePlan(orderId) — genera el Orchestration Plan. MuleSoft ejecuta ambos pasos. Desde Apex anónimo el flujo es: ord.Status = "Activated"; update ord; vlocity_cmt.SimpleDecompositionController.decomposeAndCreatePlan(ord.Id). MuleSoft replica estos dos pasos: PATCH REST para Status, luego llamada al controlador. Verificación post-submit: SOQL sobre vlocity_cmt__OrchestrationPlan__c WHERE OrderId = :orderId. Timeout N: pendiente de confirmar. Procesamiento posterior (assetización, Homologación TMF666): responsabilidad de OM.',
+    question: '¿Cuál es el timeout N para verificar el Orchestration Plan? ¿Cómo invoca MuleSoft vlocity_cmt.SimpleDecompositionController desde fuera de Apex (REST endpoint o Invocable Action)?',
+    outcome: 'Acordado: PATCH Status=Activated + decomposeAndCreatePlan. Evidencia: ejecución exitosa en Execute Anonymous. MuleSoft debe replicar vía REST Apex o Invocable Action. Timeout N y endpoint de invocación remota desde MuleSoft: pendientes.',
+    refs: ['TAC-11102 §6', 'TAC-11103', 'CPQ_SubmitOrder DataPack', 'TMX_VNT_Submit_Order DataPack', 'Execute Anonymous confirmado'],
     ops: ['Coliving_UpsellDownsell', 'Coliving_AddDeleteOTT', 'Coliving_AddDeleteLíneasAdicionales', 'Coliving_Baja']
   },
   {
@@ -2544,6 +2608,17 @@ function scrollToDecision(id) {
         if (header) header.classList.add('open');
       }
     }
+  },
+  {
+    id: 'D26',
+    title: 'CambioDomicilio — MuleSoft actualiza lookups SA, y BA cuando nueva',
+    initialStatus: 'Acordada',
+    rationale: 'El cambio de domicilio no solo crea o actualiza la Service Account destino — MuleSoft debe actualizar todos los registros relacionados del cliente para que referencien el nuevo domicilio.',
+    impact: 'Escrituras adicionales de MuleSoft tras crear/actualizar la Service Account destino: (1) PATCH en cada Asset activo del cliente: vlocity_cmt__ServiceAccountId__c = Id SA destino. (2) PATCH en la Suscripción: vlocity_cmt__ServiceAccountId__c = Id SA destino. Si la operación implica crear también una nueva Billing Account: (3) PATCH Asset: vlocity_cmt__BillingAccountId__c = Id BA nueva. (4) PATCH Suscripción: vlocity_cmt__BillingAccountId__c = Id BA nueva. (5) PATCH Billing Group: actualizar lookup a la nueva Billing Account. PISA indica el caso de Billing Account nueva mediante relatedEntities.billingAccounts con action Add o Change.',
+    question: '¿Quién actualiza los lookups de SA y BA en Asset, Suscripción y Billing Group al cambiar el domicilio?',
+    outcome: 'Acordado: MuleSoft actualiza todos los lookups. SA siempre. BA y Billing Group solo cuando la operación crea una nueva Billing Account. Las escrituras de SA se ejecutan después del upsert de SA destino, usando el Id del SaveResult.',
+    refs: ['TAC-10961', 'TAC-11108'],
+    ops: ['Coliving_CambioDomicilio']
   }, 100);
 }
 
@@ -2913,13 +2988,16 @@ const OP_DIAGRAMS = {
   ],
   // Upsert-only operations with Homologación → PISA (actor 3)
   'seq-op5': [
-    { label:'Upsert Consumer destino', color:'green', from:0, to:1 },
-    { label:'Upsert Suscripción', color:'green', from:0, to:1 },
-    { label:'Upsert Asset(s)', color:'green', from:0, to:1 },
+    { label:'Upsert Consumer destino (si Add)', color:'green', from:0, to:1 },
+    { label:'Verificar/crear Contact destino', color:'blue', from:0, to:1 },
+    { label:'Upsert Suscripción (AccountId→destino)', color:'green', from:0, to:1 },
+    { label:'Upsert Asset(s) (AccountId→destino)', color:'green', from:0, to:1 },
     { label:'Homologación TMF666 PATCH', color:'purple', from:0, to:3 },
   ],
   'seq-op6': [
     { label:'Upsert Service Account destino', color:'green', from:0, to:1 },
+    { label:'PATCH Assets → ServiceAccountId', color:'green', from:0, to:1 },
+    { label:'PATCH Suscripción → ServiceAccountId', color:'green', from:0, to:1 },
     { label:'Homologación TMF666 PATCH', color:'purple', from:0, to:3 },
   ],
   'seq-op7': [
@@ -2958,7 +3036,173 @@ showTab = function(id, btn) {
   if (id === 'global') renderGlobalDiagram();
   const seqId = 'seq-' + id;
   if (OP_DIAGRAMS[seqId]) renderOpDiagram(seqId);
+  if (RE_DATA[id]) buildResultadoEsperado(id);
 };
+
+// ── RESULTADO ESPERADO DATA ────────────────────────────────────────────────
+// Row schema: { entity, action, campo, estado, owner, note }
+// owner: 'ms' = MuleSoft directo | 'om' = Salesforce OM durante orquestación
+// campo: field or relationship updated  |  estado: expected final value
+const RE_DATA = {
+  'op1': {
+    title: 'Resultado Esperado — Coliving_UpsellDownsell',
+    jira: 'TAC-10956',
+    note: 'OM gestiona el estado de Assets y Suscripción durante la orquestación. MuleSoft crea la Order y verifica la generación del plan. Los Assets afectados conservan sus referencias existentes a Billing Account y Service Account, salvo que el plan Coliving las actualice explícitamente.',
+    rows: [
+      { entity:'Order (nueva)', action:'Creada por MuleSoft', campo:'<code>Status</code>', estado:'"Activated" (tras submit)', owner:'ms', note:'<code>Type</code> = "Coliving" · <code>TMX_COL_IdOperacionPISA__c</code> = clave idempotencia' },
+      { entity:'OrchestrationPlan', action:'Generado por OM', campo:'<code>vlocity_cmt__Status__c</code>', estado:'"Queued" o "In Progress"', owner:'om', note:'MuleSoft verifica existencia (SOQL 5); no espera completar' },
+      { entity:'Asset — plan anterior', action:'Desconectado por OM', campo:'<code>Status</code>', estado:'"Inactive" (Inactivo)', owner:'om', note:'TAC-10956 confirmado' },
+      { entity:'Asset — plan anterior', action:'Desconectado por OM', campo:'<code>AccountId</code> / <code>vlocity_cmt__BillingAccountId__c</code> / SA', estado:'Referencias existentes preservadas', owner:'om', note:'OM no modifica estas referencias al desconectar' },
+      { entity:'Asset — plan nuevo', action:'Creado por OM', campo:'<code>Status</code>', estado:'"Active" (Activo)', owner:'om', note:'<span class="re-pend-sm">[PENDIENTE]</span> Confirmar campos adicionales requeridos por plan Coliving' },
+      { entity:'Asset — plan nuevo', action:'Creado por OM', campo:'<code>AccountId</code> / <code>vlocity_cmt__BillingAccountId__c</code> / SA', estado:'Heredadas del contexto del cliente', owner:'om', note:'<span class="re-pend-sm">Heredadas del contexto del cliente' },
+      { entity:'Suscripción', action:'Actualizada por OM', campo:'<code>vlocity_cmt__SubscriptionNumber__c</code>', estado:'Número de teléfono del servicio (confirmado)', owner:'om', note:'TAC-10956 confirmado' },
+    ]
+  },
+  'op2': {
+    title: 'Resultado Esperado — Coliving_AddDeleteOTT',
+    jira: 'TAC-10957',
+    note: 'Mismo patrón OM que Upsell/Downsell. Los Assets afectados conservan referencias a Billing Account y Service Account salvo indicación del plan Coliving.',
+    rows: [
+      { entity:'Order (nueva)', action:'Creada por MuleSoft', campo:'<code>Status</code>', estado:'"Activated"', owner:'ms', note:'<code>Type</code> = "Coliving"' },
+      { entity:'OrchestrationPlan', action:'Generado por OM', campo:'<code>vlocity_cmt__Status__c</code>', estado:'"Queued" o "In Progress"', owner:'om', note:'MuleSoft verifica existencia' },
+      { entity:'Asset OTT — Add', action:'Creado por OM', campo:'<code>Status</code>', estado:'"Active" (Activo)', owner:'om', note:'TAC-10957 confirmado' },
+      { entity:'Asset OTT — Add', action:'Creado por OM', campo:'<code>AccountId</code> / SA / Billing Account', estado:'Heredadas del contexto del cliente', owner:'om', note:'<span class="re-pend-sm">' },
+      { entity:'Asset OTT — Disconnect', action:'Desconectado por OM', campo:'<code>Status</code>', estado:'"Inactive" (Inactivo)', owner:'om', note:'TAC-10957 confirmado' },
+    ]
+  },
+  'op3': {
+    title: 'Resultado Esperado — Coliving_AddDeleteLíneasAdicionales',
+    jira: 'TAC-10958',
+    note: 'Mismo patrón OM. Los Assets afectados conservan referencias a Billing Account y Service Account salvo indicación del plan Coliving.',
+    rows: [
+      { entity:'Order (nueva)', action:'Creada por MuleSoft', campo:'<code>Status</code>', estado:'"Activated"', owner:'ms', note:'<code>Type</code> = "Coliving"' },
+      { entity:'OrchestrationPlan', action:'Generado por OM', campo:'<code>vlocity_cmt__Status__c</code>', estado:'"Queued" o "In Progress"', owner:'om', note:'MuleSoft verifica existencia' },
+      { entity:'Asset Línea — Add', action:'Creado por OM', campo:'<code>Status</code>', estado:'"Active" (Activo)', owner:'om', note:'<span class="re-pend-sm">' },
+      { entity:'Asset Línea — Disconnect', action:'Desconectado por OM', campo:'<code>Status</code>', estado:'"Inactive" (Inactivo)', owner:'om', note:'' },
+    ]
+  },
+  'op4': {
+    title: 'Resultado Esperado — Coliving_Baja',
+    jira: 'TAC-10959',
+    note: 'Baja total. Todos los Assets en el payload quedan desconectados por OM.',
+    rows: [
+      { entity:'Order (nueva)', action:'Creada por MuleSoft', campo:'<code>Status</code>', estado:'"Activated" — prioridadRealtime = true', owner:'ms', note:'Procesada de inmediato' },
+      { entity:'OrchestrationPlan', action:'Generado por OM', campo:'<code>vlocity_cmt__Status__c</code>', estado:'"Queued" o "In Progress"', owner:'om', note:'MuleSoft verifica existencia' },
+      { entity:'Todos los Assets activos', action:'Desconectados por OM', campo:'<code>Status</code>', estado:'"Inactive" (Inactivo)', owner:'om', note:'<span class="re-pend-sm">[PENDIENTE]</span> Confirmar con plan Coliving (TAC-10959)' },
+      { entity:'Suscripción', action:'Cancelada por OM', campo:'Campo de estado (a confirmar)', estado:'Desvinculada de Assets dados de baja', owner:'om', note:'<span class="re-pend-sm">[PENDIENTE]</span> Confirmar campo de estado en Suscripción con plan Coliving' },
+    ]
+  },
+  'op5': {
+    title: 'Resultado Esperado — Coliving_CesionDerechos',
+    jira: 'TAC-10960',
+    note: 'Flujo upsert directo confirmado (D13 cerrado). Prerequisito: el Consumer Account destino debe tener un Contact principal o relacionado antes de completar la cesión.',
+    rows: [
+      { entity:'Consumer Account destino', action:'Creado (si Add) o referenciado (si Existing)', campo:'<code>TMX_OM_CUC__c</code> / campos de nombre', estado:'CUC destino + nombre actualizados al crear', owner:'ms', note:'Solo Escenario B' },
+      { entity:'Contact del Consumer destino', action:'Verificado o creado por MuleSoft', campo:'<code>AccountId</code> → Consumer destino', estado:'Contact existe y está relacionado al Consumer destino', owner:'ms', note:'Prerequisito: si no existe → error <code>CONTACT_REQUERIDO</code>' },
+      { entity:'Suscripción', action:'Actualizada por MuleSoft', campo:'<code>vlocity_cmt__AccountId__c</code>', estado:'Id del Consumer Account destino', owner:'ms', note:'Matching key: <code>vlocity_cmt__SubscriptionNumber__c</code>' },
+      { entity:'Assets', action:'Actualizados por MuleSoft', campo:'<code>AccountId</code>', estado:'Id del Consumer Account destino', owner:'ms', note:'Matching key: <code>TMX_CROSS_LlaveUnica__c</code>' },
+      { entity:'Homologación TMF666', action:'MuleSoft → PISA', campo:'—', estado:'Notificación de IDs actualizados', owner:'ms', note:'TAC-11104' },
+    ]
+  },
+'op6': {
+    title: 'Resultado Esperado — Coliving_CambioDomicilio',
+    jira: 'TAC-10961',
+    note: 'Bloqueante: requiere TMX_COL_RegionIdDomicilio__c desplegado (TAC-11108). MuleSoft actualiza los Assets y la Suscripción para referenciar la nueva Service Account. Si la operación crea también una nueva Billing Account, MuleSoft actualiza Asset, Suscripción y Billing Group para referenciarla.',
+    rows: [
+      { entity:'Service Account destino', action:'Creada o actualizada por MuleSoft', campo:'<code>TMX_COL_RegionIdDomicilio__c</code>', estado:'"MEX000013399001" (External ID)', owner:'ms', note:'Upsert — se crea si no existe' },
+      { entity:'Service Account destino', action:'Actualizada por MuleSoft', campo:'Campos de dirección (Calle, Colonia, CP…)', estado:'Valores de <code>characteristic</code> del destino', owner:'ms', note:'Todos los campos del payload aplicados' },
+      { entity:'Service Account origen', action:'Solo referencia — no se escribe', campo:'—', estado:'Sin cambios', owner:'ms', note:'<code>action: "Existing"</code>' },
+      { entity:'Assets del cliente', action:'Actualizado por MuleSoft', campo:'<code>vlocity_cmt__ServiceAccountId__c</code>', estado:'Id de la nueva Service Account destino', owner:'ms', note:'Dependencia: SA destino debe existir (paso 2)' },
+      { entity:'Suscripción', action:'Actualizada por MuleSoft', campo:'<code>vlocity_cmt__ServiceAccountId__c</code>', estado:'Id de la nueva Service Account destino', owner:'ms', note:'Matching key: vlocity_cmt__SubscriptionNumber__c' },
+      { entity:'Homologación TMF666', action:'MuleSoft → PISA', campo:'—', estado:'Notificación tras upsert exitoso', owner:'ms', note:'TAC-11104' },
+    ]
+  },
+  'op7': {
+    title: 'Resultado Esperado — Coliving_ActualizacionDatos_Fiscales',
+    jira: 'TAC-10962',
+    note: 'Los campos enviados en characteristic se actualizan con los valores recibidos. TMX_COL_GrupoFacturacion__c es el API name confirmado del objeto Billing Group (D11 cerrado).',
+    rows: [
+      { entity:'Billing Account', action:'Actualizada por MuleSoft', campo:'<code>TMX_VNT_RFC__c</code>', estado:'Valor de characteristic', owner:'ms', note:'Matching key: <code>TMX_COL_RFC_CP__c</code>' },
+      { entity:'Billing Account', action:'Actualizada por MuleSoft', campo:'<code>TMX_VNT_Sin_RFC__c</code>', estado:'Boolean (cast desde string)', owner:'ms', note:'' },
+      { entity:'Billing Account', action:'Actualizada por MuleSoft', campo:'<code>TMX_VNT_NombreRazonSocial__c</code>', estado:'Valor de characteristic', owner:'ms', note:'' },
+      { entity:'Billing Account', action:'Actualizada por MuleSoft', campo:'<code>TMX_VNT_Regimen_Fiscal__c</code>', estado:'Picklist — valor de characteristic', owner:'ms', note:'' },
+      { entity:'Billing Account', action:'Actualizada por MuleSoft', campo:'<code>TMX_VNT_Uso_de_CDFI__c</code>', estado:'Picklist — valor de characteristic', owner:'ms', note:'' },
+      { entity:'Billing Account', action:'Actualizada por MuleSoft', campo:'Dirección fiscal (Calle, CP, Colonia…)', estado:'Valores de characteristic', owner:'ms', note:'' },
+      { entity:'Billing Group (TMX_COL_GrupoFacturacion__c)', action:'Actualizado por MuleSoft', campo:'<code>TMX_COL_Domiciliacion__c</code> / <code>TMX_COL_Paperless__c</code>', estado:'Boolean — valores de characteristic', owner:'ms', note:'Matching key: <code>TMX_OM_Pisa_BillingAccount_Id</code>' },
+      { entity:'Homologación TMF666', action:'MuleSoft → PISA', campo:'—', estado:'Notificación tras ambos upserts exitosos', owner:'ms', note:'TAC-11104' },
+    ]
+  },
+  'op8': {
+    title: 'Resultado Esperado — Coliving_ActualizacionDatos_Contacto',
+    jira: 'TAC-10963',
+    note: 'Los campos enviados en characteristic del Contact se actualizan con los valores recibidos. PISA provee currentPhone para el match y el nuevo Phone como valor a persistir.',
+    rows: [
+      { entity:'Consumer Account', action:'Actualizado por MuleSoft', campo:'<code>Name</code> / <code>TMX_VNT_Nombre__c</code> / apellidos', estado:'Valores de characteristic del Account', owner:'ms', note:'Matching key: <code>TMX_OM_CUC__c</code>' },
+      { entity:'Contact', action:'Actualizado por MuleSoft', campo:'<code>Phone</code>', estado:'Nuevo número de teléfono (characteristic[name=Phone].value)', owner:'ms', note:'Match: <code>TMX_OM_CUC__c</code> + <code>currentPhone</code>. MuleSoft resuelve el Consumer por CUC y busca el Contact por CUC y currentPhone.' },
+      { entity:'Contact', action:'Actualizado por MuleSoft', campo:'<code>FirstName</code> / <code>LastName</code>', estado:'Valores de characteristic si se envían', owner:'ms', note:'' },
+      { entity:'Homologación TMF666', action:'MuleSoft → PISA', campo:'—', estado:'Notificación tras actualización exitosa', owner:'ms', note:'TAC-11104' },
+    ]
+  },
+  'op9': {
+    title: 'Resultado Esperado — Coliving_ActualizacionDatos_BillingGroup',
+    jira: 'TAC-10964',
+    note: 'Sin Homologación TMF666 — esta operación no genera ni deshabilita IDs (SPEC-COL-03 §5).',
+    rows: [
+      { entity:'Billing Group (TMX_COL_GrupoFacturacion__c)', action:'Actualizado por MuleSoft', campo:'<code>TMX_COL_Domiciliacion__c</code>', estado:'Boolean — valor de characteristic (cast desde string)', owner:'ms', note:'Matching key: <code>TMX_OM_Pisa_BillingAccount_Id</code>' },
+      { entity:'Billing Group (TMX_COL_GrupoFacturacion__c)', action:'Actualizado por MuleSoft', campo:'<code>TMX_COL_Paperless__c</code>', estado:'Boolean — valor de characteristic (cast desde string)', owner:'ms', note:'' },
+    ]
+  },
+  'op10': {
+    title: 'Resultado Esperado — Coliving_ActualizacionDatos_AssetSuscripcion',
+    jira: 'TAC-10965',
+    note: 'Sin Homologación TMF666 — cambio de número público/privado no genera IDs (SPEC-COL-03 §5). Valores de picklist confirmados.',
+    rows: [
+      { entity:'Suscripción', action:'Actualizada por MuleSoft', campo:'<code>TMX_VNT_PrivacidadNumero__c</code>', estado:'"NL" (número libre) | "NP" (número privado) | "PB" (publicado)', owner:'ms', note:'Matching key: <code>vlocity_cmt__SubscriptionNumber__c</code>' },
+    ]
+  },
+};
+
+function buildResultadoEsperado(opId) {
+  const container = document.getElementById('re-' + opId);
+  if (!container || container.children.length > 0) return;
+  const d = RE_DATA[opId];
+  if (!d) return;
+
+  let rowsHtml = d.rows.map(r => `
+    <tr>
+      <td style="font-weight:600;">${r.entity}</td>
+      <td>${r.action}</td>
+      <td><code>${r.campo}</code></td>
+      <td>${r.estado}</td>
+      <td><span class="${r.owner === 'ms' ? 're-who-ms' : 're-who-om'}">${r.owner === 'ms' ? 'MuleSoft' : 'Salesforce OM'}</span></td>
+      <td style="font-size:11.5px;color:var(--muted);">${r.note}</td>
+    </tr>`).join('');
+
+  container.innerHTML = `
+    <div class="re-section">
+      <div class="re-head">
+        <span>🎯</span>
+        <h3>${d.title}</h3>
+        <a class="jira" href="#" title="${d.jira}" style="margin-left:auto;">${d.jira}</a>
+      </div>
+      <div class="re-body">
+        ${d.note ? `<div class="alert alert-info" style="margin-bottom:10px;font-size:12.5px;">${d.note}</div>` : ''}
+        <table class="re-table">
+          <thead>
+            <tr>
+              <th>Entidad</th>
+              <th>Acción</th>
+              <th>Campo</th>
+              <th>Estado final esperado</th>
+              <th>Quién aplica</th>
+              <th>Nota</th>
+            </tr>
+          </thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+      </div>
+    </div>`;
+}
 
 // Build on initial load if on global or order tab
 document.addEventListener('DOMContentLoaded', () => {
@@ -2966,6 +3210,8 @@ document.addEventListener('DOMContentLoaded', () => {
   renderGlobalDiagram();
   // Render all op diagrams immediately so they appear without tab switch
   Object.keys(OP_DIAGRAMS).forEach(id => renderOpDiagram(id));
+  // Render all Resultado Esperado sections
+  Object.keys(RE_DATA).forEach(id => buildResultadoEsperado(id));
 });
 </script>
 </body>
